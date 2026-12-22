@@ -1,0 +1,44 @@
+name: Проверки
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: '0'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run aw -- doctor
+      - name: Проверить согласования функций
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if ! git diff --quiet "$BASE" HEAD -- apps packages e2e; then
+            [[ "$BRANCH" =~ ^feature/[0-9]{3}-[a-z0-9-]+$ ]] || exit 1
+            node scripts/aw.mjs stop "${BRANCH#feature/}"
+          fi
+      - run: node scripts/env.mjs
+      - run: docker compose up -d --wait db
+      - run: npm run db:generate && npm run db:check
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - if: always()
+        run: docker compose down

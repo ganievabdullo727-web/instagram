@@ -1,0 +1,5 @@
+set -e
+if git rev-parse --verify HEAD >/dev/null 2>&1 && ! git diff --cached --quiet -- apps packages e2e; then
+  node scripts/aw.mjs check
+fi
+npx --no-install lint-staged
