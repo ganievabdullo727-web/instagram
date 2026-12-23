@@ -17,7 +17,7 @@
 | 011 | Личные диалоги                 | Daler    | [spec](011-direct/spec.md) · [review](011-direct/review.md) · [plan](011-direct/plan.md)                      |
 | 012 | Уведомления и события          | Daler    | [spec](012-notifications/spec.md) · [review](012-notifications/review.md) · [plan](012-notifications/plan.md) |
 | 013 | Загрузка и выдача медиа        | Daler    | [spec](013-media/spec.md) · [review](013-media/review.md) · [plan](013-media/plan.md)                         |
-| 014 | Навигация и визуальная приёмка | Daler    | [spec](014-interface/spec.md) · [review](014-interface/review.md) · [plan](014-interface/plan.md)             |
+| 014 | Навигация и визуальная приёмка | Abdullo  | [spec](014-interface/spec.md) · [review](014-interface/review.md) · [plan](014-interface/plan.md)             |
 | 015 | Язык и оформление              | Daler    | [spec](015-preferences/spec.md) · [review](015-preferences/review.md) · [plan](015-preferences/plan.md)       |
 
 ## Текущий статус

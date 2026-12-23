@@ -1,6 +1,6 @@
 # Матрица приёмки · Instagram
 
-Читать слева направо. Одна задача может проверять несколько критериев. Номер задачи уникален внутри плана. Указанные файлы тестов и ручных протоколов предстоит создать.
+Читать слева направо. Одна задача может проверять несколько критериев. Номер задачи уникален внутри плана. Указанные файлы тестов и ручных протоколов предстоит создать. И1 и И2 — совместные задачи из раздела [«Интеграция»](step-4.md#интеграция), они обязательны при общей сборке.
 
 ## 001 · Аккаунт и сеанс · Abdullo
 
@@ -13,11 +13,14 @@
 | R-001      | 001-AC3  | T2         | `apps/backend/test/account.test.ts`                                                        |
 | R-002      | 001-AC4  | T4, T9     | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
 | R-002      | 001-AC5  | T4         | `apps/backend/test/account.test.ts`                                                        |
-| R-003      | 001-AC6  | T3, T8     | `apps/frontend/src/features/account/account.test.tsx`, `e2e/account.spec.ts`               |
-| R-003      | 001-AC7  | T5, T8     | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
+| R-003      | 001-AC6  | T3, И1     | `apps/frontend/src/features/account/account.test.tsx`, `e2e/account.spec.ts`               |
+| R-003      | 001-AC7  | T5, И1     | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
 | R-004      | 001-AC8  | T6         | `apps/backend/test/account.test.ts`                                                        |
 | R-004      | 001-AC9  | T6, T9     | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
-| R-004      | 001-AC10 | T7, T8, T9 | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
+| R-004      | 001-AC10 | T7, T9, И1 | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
+| R-049      | 001-AC11 | T10        | `apps/backend/test/account.test.ts`                                                        |
+| R-049      | 001-AC12 | T11        | `apps/backend/test/account.test.ts`                                                        |
+| R-049      | 001-AC13 | T12        | `apps/backend/test/account.test.ts`                                                        |
 
 ## 002 · Профиль · Abdullo
 
@@ -32,6 +35,8 @@
 | R-006      | 002-AC5  | T3, T6 | `apps/backend/test/profile.test.ts`, `e2e/profile.spec.ts` |
 | R-006      | 002-AC6  | T4, T6 | `apps/backend/test/profile.test.ts`, `e2e/profile.spec.ts` |
 | R-007      | 002-AC7  | T4, T6 | `apps/backend/test/profile.test.ts`, `e2e/profile.spec.ts` |
+| R-050      | 002-AC8  | T7     | `apps/backend/test/profile.test.ts`, `e2e/profile.spec.ts` |
+| R-050      | 002-AC9  | T8     | `e2e/profile.spec.ts`                                      |
 
 ## 003 · Подписки и доступ · Abdullo
 
@@ -46,11 +51,14 @@
 | R-008      | 003-AC5  | T1, T2, T3 | `apps/backend/test/access.test.ts`                       |
 | R-009      | 003-AC6  | T4, T7     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
 | R-009      | 003-AC7  | T4, T7     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
-| R-010      | 003-AC8  | T6, T8     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
-| R-010      | 003-AC9  | T6, T8     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
-| R-011      | 003-AC10 | T5, T8     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
-| R-011      | 003-AC11 | T5, T8     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
+| R-010      | 003-AC8  | T6, И2     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
+| R-010      | 003-AC9  | T6, И2     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
+| R-011      | 003-AC10 | T5, И2     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
+| R-011      | 003-AC11 | T5, И2     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
 | R-008      | 003-AC12 | T3, T7     | `apps/backend/test/access.test.ts`, `e2e/access.spec.ts` |
+| R-051      | 003-AC13 | T9         | `apps/backend/test/access.test.ts`                       |
+| R-051      | 003-AC14 | T10        | `apps/backend/test/access.test.ts`                       |
+| R-051      | 003-AC15 | T11        | `e2e/access.spec.ts`                                     |
 
 ## 004 · Поиск пользователей · Abdullo
 
@@ -98,6 +106,8 @@
 | R-020      | 006-AC9  | T6, T8 | `apps/backend/test/posts.test.ts`, `e2e/posts.spec.ts` |
 | R-020      | 006-AC10 | T6, T8 | `apps/backend/test/posts.test.ts`, `e2e/posts.spec.ts` |
 | R-020      | 006-AC11 | T7, T8 | `apps/backend/test/posts.test.ts`, `e2e/posts.spec.ts` |
+| R-052      | 006-AC12 | T9     | `e2e/posts.spec.ts`                                    |
+| R-052      | 006-AC13 | T10    | `e2e/posts.spec.ts`                                    |
 
 ## 007 · Лента, лайки и обсуждения · Murod
 
@@ -117,6 +127,9 @@
 | R-024      | 007-AC10 | T7, T9 | `apps/backend/test/feed.test.ts`, `e2e/feed.spec.ts` |
 | R-022      | 007-AC11 | T8     | `apps/backend/test/feed.test.ts`                     |
 | R-023      | 007-AC12 | T8     | `apps/backend/test/feed.test.ts`                     |
+| R-053      | 007-AC13 | T10    | `apps/backend/test/feed.test.ts`, `e2e/feed.spec.ts` |
+| R-054      | 007-AC14 | T11    | `e2e/feed.spec.ts`                                   |
+| R-054      | 007-AC15 | T12    | `apps/backend/test/feed.test.ts`                     |
 
 ## 008 · Explore и личные закладки · Murod
 
@@ -152,6 +165,9 @@
 | R-030      | 009-AC9  | T1, T6 | `apps/backend/test/stories-reels.test.ts`, `e2e/stories-reels.spec.ts` |
 | R-030      | 009-AC10 | T1, T6 | `apps/backend/test/stories-reels.test.ts`, `e2e/stories-reels.spec.ts` |
 | R-029      | 009-AC11 | T4, T7 | `apps/backend/test/stories-reels.test.ts`, `e2e/stories-reels.spec.ts` |
+| R-055      | 009-AC12 | T8     | `apps/backend/test/stories-reels.test.ts`, `e2e/stories-reels.spec.ts` |
+| R-055      | 009-AC13 | T9     | `e2e/stories-reels.spec.ts`                                            |
+| R-055      | 009-AC14 | T10    | `apps/backend/test/stories-reels.test.ts`                              |
 
 ## 010 · Демонстрационные данные · Murod
 
@@ -185,22 +201,26 @@
 | R-037      | 011-AC12 | T8     | `e2e/direct.spec.ts`                                     |
 | R-037      | 011-AC13 | T9     | `e2e/direct.spec.ts`                                     |
 | R-037      | 011-AC14 | T9     | `e2e/direct.spec.ts`                                     |
+| R-056      | 011-AC15 | T10    | `apps/backend/test/direct.test.ts`, `e2e/direct.spec.ts` |
+| R-056      | 011-AC16 | T11    | `e2e/direct.spec.ts`                                     |
+| R-056      | 011-AC17 | T12    | `e2e/direct.spec.ts`                                     |
 
 ## 012 · Уведомления и доставка событий · Daler
 
 [Спецификация](../changes/012-notifications/spec.md) · [План](../changes/012-notifications/plan.md)
 
-| Требование | Критерий | Задачи | Проверка                                  |
-| ---------- | -------- | ------ | ----------------------------------------- |
-| R-038      | 012-AC1  | T1     | `apps/backend/test/notifications.test.ts` |
-| R-038      | 012-AC2  | T1     | `apps/backend/test/notifications.test.ts` |
-| R-038      | 012-AC3  | T2     | `apps/backend/test/notifications.test.ts` |
-| R-038      | 012-AC4  | T2     | `apps/backend/test/notifications.test.ts` |
-| R-039      | 012-AC5  | T4     | `e2e/notifications.spec.ts`               |
-| R-039      | 012-AC6  | T3     | `apps/backend/test/notifications.test.ts` |
-| R-040      | 012-AC7  | T5     | `e2e/notifications.spec.ts`               |
-| R-040      | 012-AC8  | T6     | `e2e/notifications.spec.ts`               |
-| R-039      | 012-AC9  | T4     | `e2e/notifications.spec.ts`               |
+| Требование | Критерий | Задачи | Проверка                                                          |
+| ---------- | -------- | ------ | ----------------------------------------------------------------- |
+| R-038      | 012-AC1  | T1     | `apps/backend/test/notifications.test.ts`                         |
+| R-038      | 012-AC2  | T1     | `apps/backend/test/notifications.test.ts`                         |
+| R-038      | 012-AC3  | T2     | `apps/backend/test/notifications.test.ts`                         |
+| R-038      | 012-AC4  | T2     | `apps/backend/test/notifications.test.ts`                         |
+| R-039      | 012-AC5  | T4     | `e2e/notifications.spec.ts`                                       |
+| R-039      | 012-AC6  | T3     | `apps/backend/test/notifications.test.ts`                         |
+| R-040      | 012-AC7  | T5     | `e2e/notifications.spec.ts`                                       |
+| R-040      | 012-AC8  | T6     | `e2e/notifications.spec.ts`                                       |
+| R-039      | 012-AC9  | T4     | `e2e/notifications.spec.ts`                                       |
+| R-057      | 012-AC10 | T7     | `apps/frontend/src/features/notifications/notifications.test.tsx` |
 
 ## 013 · Загрузка и выдача медиа · Daler
 
@@ -219,7 +239,7 @@
 | R-043      | 013-AC9  | T6     | `apps/backend/test/media.test.ts`                      |
 | R-043      | 013-AC10 | T5     | `apps/backend/test/media.test.ts`                      |
 
-## 014 · Навигация и визуальная приёмка · Daler
+## 014 · Навигация и визуальная приёмка · Abdullo
 
 [Спецификация](../changes/014-interface/spec.md) · [План](../changes/014-interface/plan.md)
 
@@ -232,6 +252,8 @@
 | R-045      | 014-AC5  | T4     | `e2e/interface.spec.ts` |
 | R-046      | 014-AC6  | T2     | `e2e/interface.spec.ts` |
 | R-046      | 014-AC7  | T3     | `e2e/interface.spec.ts` |
+| R-058      | 014-AC8  | T7     | `e2e/interface.spec.ts` |
+| R-058      | 014-AC9  | T8     | `e2e/interface.spec.ts` |
 
 ## 015 · Язык и оформление · Daler
 
