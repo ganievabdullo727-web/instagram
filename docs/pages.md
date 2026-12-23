@@ -6,18 +6,18 @@
 
 ## Dev 1 · Abdullo — 10 страниц
 
-| Адрес                           | Файл страницы                           | Компонент              | Функция |
-| ------------------------------- | --------------------------------------- | ---------------------- | ------- |
-| `/login`                        | `login/page.tsx`                        | `LoginPage`            | 001     |
-| `/register`                     | `register/page.tsx`                     | `RegisterPage`         | 001     |
-| `/settings/password`            | `settings/password/page.tsx`            | `PasswordSettingsPage` | 001     |
-| `/profile/[username]`           | `profile/[username]/page.tsx`           | `ProfilePage`          | 002     |
-| `/profile/[username]/followers` | `profile/[username]/followers/page.tsx` | `FollowersPage`        | 002     |
-| `/profile/[username]/following` | `profile/[username]/following/page.tsx` | `FollowingPage`        | 002     |
-| `/settings/profile`             | `settings/profile/page.tsx`             | `ProfileSettingsPage`  | 002     |
-| `/follow-requests`              | `follow-requests/page.tsx`              | `FollowRequestsPage`   | 003     |
-| `/search`                       | `search/page.tsx`                       | `SearchPage`           | 004     |
-| `/settings`                     | `settings/page.tsx`                     | `SettingsPage`         | 014     |
+| Адрес                           | Файл страницы                           | Компонент              | Функция | Дизайн                                         |
+| ------------------------------- | --------------------------------------- | ---------------------- | ------- | ---------------------------------------------- |
+| `/login`                        | `login/page.tsx`                        | `LoginPage`            | 001     | [снимки 001](../changes/001-account/plan.md)   |
+| `/register`                     | `register/page.tsx`                     | `RegisterPage`         | 001     | [снимки 001](../changes/001-account/plan.md)   |
+| `/settings/password`            | `settings/password/page.tsx`            | `PasswordSettingsPage` | 001     | [снимки 001](../changes/001-account/plan.md)   |
+| `/profile/[username]`           | `profile/[username]/page.tsx`           | `ProfilePage`          | 002     | [снимки 002](../changes/002-profile/plan.md)   |
+| `/profile/[username]/followers` | `profile/[username]/followers/page.tsx` | `FollowersPage`        | 002     | [снимки 002](../changes/002-profile/plan.md)   |
+| `/profile/[username]/following` | `profile/[username]/following/page.tsx` | `FollowingPage`        | 002     | [снимки 002](../changes/002-profile/plan.md)   |
+| `/settings/profile`             | `settings/profile/page.tsx`             | `ProfileSettingsPage`  | 002     | [снимки 002](../changes/002-profile/plan.md)   |
+| `/follow-requests`              | `follow-requests/page.tsx`              | `FollowRequestsPage`   | 003     | [снимки 003](../changes/003-access/plan.md)    |
+| `/search`                       | `search/page.tsx`                       | `SearchPage`           | 004     | [снимки 004](../changes/004-search/plan.md)    |
+| `/settings`                     | `settings/page.tsx`                     | `SettingsPage`         | 014     | [снимки 014](../changes/014-interface/plan.md) |
 
 Ещё файлы Abdullo:
 
@@ -30,20 +30,20 @@
 
 ## Dev 2 · Murod — 12 страниц
 
-| Адрес                 | Файл страницы                 | Компонент          | Функция |
-| --------------------- | ----------------------------- | ------------------ | ------- |
-| `/`                   | `page.tsx` (уже есть)         | `Home`             | 007     |
-| `/create`             | `create/page.tsx`             | `CreatePostPage`   | 006     |
-| `/p/[postId]`         | `p/[postId]/page.tsx`         | `PostPage`         | 006     |
-| `/archive`            | `archive/page.tsx`            | `PostArchivePage`  | 006     |
-| `/explore`            | `explore/page.tsx`            | `ExplorePage`      | 008     |
-| `/saved`              | `saved/page.tsx`              | `SavedPage`        | 008     |
-| `/create/story`       | `create/story/page.tsx`       | `CreateStoryPage`  | 009     |
-| `/create/reel`        | `create/reel/page.tsx`        | `CreateReelPage`   | 009     |
-| `/stories/[username]` | `stories/[username]/page.tsx` | `StoryViewerPage`  | 009     |
-| `/archive/stories`    | `archive/stories/page.tsx`    | `StoryArchivePage` | 009     |
-| `/reels`              | `reels/page.tsx`              | `ReelsPage`        | 009     |
-| `/reels/[reelId]`     | `reels/[reelId]/page.tsx`     | `ReelPage`         | 009     |
+| Адрес                 | Файл страницы                 | Компонент          | Функция | Дизайн                                             |
+| --------------------- | ----------------------------- | ------------------ | ------- | -------------------------------------------------- |
+| `/`                   | `page.tsx` (уже есть)         | `Home`             | 007     | [снимки 007](../changes/007-feed/plan.md)          |
+| `/create`             | `create/page.tsx`             | `CreatePostPage`   | 006     | [снимки 006](../changes/006-posts/plan.md)         |
+| `/p/[postId]`         | `p/[postId]/page.tsx`         | `PostPage`         | 006     | [снимки 006](../changes/006-posts/plan.md)         |
+| `/archive`            | `archive/page.tsx`            | `PostArchivePage`  | 006     | [снимки 006](../changes/006-posts/plan.md)         |
+| `/explore`            | `explore/page.tsx`            | `ExplorePage`      | 008     | [снимки 008](../changes/008-explore/plan.md)       |
+| `/saved`              | `saved/page.tsx`              | `SavedPage`        | 008     | [снимки 008](../changes/008-explore/plan.md)       |
+| `/create/story`       | `create/story/page.tsx`       | `CreateStoryPage`  | 009     | [снимки 009](../changes/009-stories-reels/plan.md) |
+| `/create/reel`        | `create/reel/page.tsx`        | `CreateReelPage`   | 009     | [снимки 009](../changes/009-stories-reels/plan.md) |
+| `/stories/[username]` | `stories/[username]/page.tsx` | `StoryViewerPage`  | 009     | [снимки 009](../changes/009-stories-reels/plan.md) |
+| `/archive/stories`    | `archive/stories/page.tsx`    | `StoryArchivePage` | 009     | [снимки 009](../changes/009-stories-reels/plan.md) |
+| `/reels`              | `reels/page.tsx`              | `ReelsPage`        | 009     | [снимки 009](../changes/009-stories-reels/plan.md) |
+| `/reels/[reelId]`     | `reels/[reelId]/page.tsx`     | `ReelPage`         | 009     | [снимки 009](../changes/009-stories-reels/plan.md) |
 
 Ещё файлы Murod:
 
@@ -53,12 +53,12 @@
 
 ## Dev 3 · Daler — 4 страницы
 
-| Адрес                      | Файл страницы                      | Компонент           | Функция |
-| -------------------------- | ---------------------------------- | ------------------- | ------- |
-| `/direct`                  | `direct/page.tsx`                  | `DirectPage`        | 011     |
-| `/direct/[conversationId]` | `direct/[conversationId]/page.tsx` | `ConversationPage`  | 011     |
-| `/notifications`           | `notifications/page.tsx`           | `NotificationsPage` | 012     |
-| `/settings/preferences`    | `settings/preferences/page.tsx`    | `PreferencesPage`   | 015     |
+| Адрес                      | Файл страницы                      | Компонент           | Функция | Дизайн                                             |
+| -------------------------- | ---------------------------------- | ------------------- | ------- | -------------------------------------------------- |
+| `/direct`                  | `direct/page.tsx`                  | `DirectPage`        | 011     | [снимки 011](../changes/011-direct/plan.md)        |
+| `/direct/[conversationId]` | `direct/[conversationId]/page.tsx` | `ConversationPage`  | 011     | [снимки 011](../changes/011-direct/plan.md)        |
+| `/notifications`           | `notifications/page.tsx`           | `NotificationsPage` | 012     | [снимки 012](../changes/012-notifications/plan.md) |
+| `/settings/preferences`    | `settings/preferences/page.tsx`    | `PreferencesPage`   | 015     | [снимки 015](../changes/015-preferences/plan.md)   |
 
 Ещё файлы Daler:
 

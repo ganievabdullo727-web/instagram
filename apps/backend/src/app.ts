@@ -1,7 +1,44 @@
-import express from 'express'
+import express, { type NextFunction, type Request, type Response } from 'express'
+import { isNotReady } from './lib/not-ready.js'
+import { requireUser } from './lib/require-user.js'
+import { sendError } from './lib/send-error.js'
+import { accessRouter } from './modules/access/access.router.js'
+import { accountRouter, authRouter } from './modules/account/account.router.js'
+import { directRouter } from './modules/direct/direct.router.js'
+import { exploreRouter } from './modules/explore/explore.router.js'
+import { feedRouter } from './modules/feed/feed.router.js'
+import { mediaRouter } from './modules/media/media.router.js'
+import { notificationsRouter } from './modules/notifications/notifications.router.js'
+import { postsRouter } from './modules/posts/posts.router.js'
+import { profileRouter } from './modules/profile/profile.router.js'
+import { searchRouter } from './modules/search/search.router.js'
+import { storiesReelsRouter } from './modules/stories-reels/stories-reels.router.js'
 
 export const app = express()
 app.disable('x-powered-by')
+app.use(express.json({ limit: '100kb' }))
+
 app.get('/health', (_request, response) => {
   response.json({ status: 'ok' })
+})
+
+// Без входа открыты только регистрация и вход.
+app.use('/api', authRouter)
+app.use('/api', requireUser)
+
+// Dev 1 · Abdullo
+app.use('/api', accountRouter, profileRouter, accessRouter, searchRouter)
+// Dev 2 · Murod
+app.use('/api', postsRouter, feedRouter, exploreRouter, storiesReelsRouter)
+// Dev 3 · Daler
+app.use('/api', directRouter, notificationsRouter, mediaRouter)
+
+app.use((_request, response) => sendError(response, 'NOT_FOUND'))
+
+app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
+  if (response.headersSent) return next(error)
+  if (isNotReady(error)) return sendError(response, 'NOT_READY')
+  if (error instanceof SyntaxError) return sendError(response, 'VALIDATION')
+  console.error(error)
+  sendError(response, 'SERVER_ERROR')
 })

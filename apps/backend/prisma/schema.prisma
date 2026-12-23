@@ -1,9 +1,441 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
   importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// Файл меняет только Dev 1 · Abdullo. Нужно новое поле — опишите его Abdullo.
+// После правки: npm run db:migrate, затем npm run db:generate.
+
+// ---------- Dev 1 · Abdullo · 001 Аккаунт, 002 Профиль ----------
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  // email и username храните в нижнем регистре: так работает 001-AC12.
+  email        String   @unique
+  username     String   @unique
+  fullName     String
+  passwordHash String
+  bio          String   @default("")
+  website      String   @default("")
+  gender       Gender?
+  isPrivate    Boolean  @default(false)
+  avatarId     String?  @unique @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  avatar                Media?            @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  sessions              Session[]
+  following             Follow[]          @relation("Follower")
+  followers             Follow[]          @relation("Owner")
+  chatRestrictions      ChatRestriction[]
+  searches              SearchHistory[]
+  media                 Media[]           @relation("MediaOwner")
+  posts                 Post[]
+  comments              Comment[]
+  postLikes             PostLike[]
+  commentLikes          CommentLike[]
+  savedPosts            SavedPost[]
+  savedReels            SavedReel[]
+  stories               Story[]
+  storyLikes            StoryLike[]
+  storyViews            StoryView[]
+  reels                 Reel[]
+  reelLikes             ReelLike[]
+  firstConversations    Conversation[]    @relation("FirstUser")
+  secondConversations   Conversation[]    @relation("SecondUser")
+  messages              Message[]
+  reactions             MessageReaction[]
+  receivedNotifications Notification[]    @relation("Recipient")
+  sentNotifications     Notification[]    @relation("Actor")
+
+  @@index([fullName])
+}
+
+model Session {
+  // Хеш токена из cookie. Сам токен в базу не пишите.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Только неудачные входы: 10 за 15 минут для пары логин и адрес, 001-AC13.
+model LoginAttempt {
+  id        String   @id @default(uuid()) @db.Uuid
+  login     String
+  address   String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([login, address, createdAt])
+}
+
+// ---------- Dev 1 · Abdullo · 003 Подписки и доступ ----------
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+model Follow {
+  id         String       @id @default(uuid()) @db.Uuid
+  followerId String       @db.Uuid
+  ownerId    String       @db.Uuid
+  status     FollowStatus
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+
+  follower User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  owner    User @relation("Owner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, ownerId])
+  @@index([ownerId, status, createdAt, id])
+  @@index([followerId, status, createdAt, id])
+}
+
+// Запрет писать после отписки от закрытого профиля ownerId.
+model ChatRestriction {
+  conversationId String @db.Uuid
+  ownerId        String @db.Uuid
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  owner        User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, ownerId])
+}
+
+// ---------- Dev 1 · Abdullo · 004 Поиск ----------
+
+model SearchHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  query     String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, query])
+  @@index([userId, createdAt])
+}
+
+// ---------- Dev 2 · Murod · 006 Публикации ----------
+
+model Post {
+  id               String    @id @default(uuid()) @db.Uuid
+  authorId         String    @db.Uuid
+  caption          String    @default("")
+  hideLikes        Boolean   @default(false)
+  commentsDisabled Boolean   @default(false)
+  // Пусто — пост активен. Дата — пост в архиве.
+  archivedAt       DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+
+  author   User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media    PostMedia[]
+  likes    PostLike[]
+  comments Comment[]
+  saved    SavedPost[]
+  messages Message[]
+
+  notifications Notification[]
+
+  @@index([createdAt, id])
+  @@index([authorId, createdAt, id])
+}
+
+model PostMedia {
+  postId   String @db.Uuid
+  position Int
+  mediaId  String @unique @db.Uuid
+
+  post  Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([postId, position])
+}
+
+// ---------- Dev 2 · Murod · 007 Лента, лайки, комментарии ----------
+
+model PostLike {
+  userId    String   @db.Uuid
+  postId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId, createdAt, userId])
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  authorId  String   @db.Uuid
+  // Пусто — обычный комментарий. Заполнено — ответ на комментарий того же поста.
+  parentId  String?  @db.Uuid
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?      @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]     @relation("Replies")
+  likes   CommentLike[]
+
+  notifications Notification[]
+
+  @@index([postId, createdAt, id])
+  @@index([parentId, createdAt, id])
+}
+
+model CommentLike {
+  userId    String   @db.Uuid
+  commentId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commentId])
+  @@index([commentId])
+}
+
+// ---------- Dev 2 · Murod · 008 Сохранённое ----------
+
+model SavedPost {
+  userId    String   @db.Uuid
+  postId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([userId, createdAt])
+}
+
+model SavedReel {
+  userId    String   @db.Uuid
+  reelId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@id([userId, reelId])
+  @@index([userId, createdAt])
+}
+
+// ---------- Dev 2 · Murod · 009 Stories и Reels ----------
+
+// Активна, пока прошло меньше 24 часов от createdAt. Поля «архив» нет: его даёт время.
+model Story {
+  id        String   @id @default(uuid()) @db.Uuid
+  authorId  String   @db.Uuid
+  mediaId   String   @unique @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media  Media       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  likes  StoryLike[]
+  views  StoryView[]
+
+  notifications Notification[]
+
+  @@index([authorId, createdAt, id])
+}
+
+model StoryLike {
+  userId    String   @db.Uuid
+  storyId   String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storyId])
+  @@index([storyId])
+}
+
+model StoryView {
+  userId    String   @db.Uuid
+  storyId   String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storyId])
+  @@index([storyId, createdAt, userId])
+}
+
+model Reel {
+  id        String   @id @default(uuid()) @db.Uuid
+  authorId  String   @db.Uuid
+  mediaId   String   @unique @db.Uuid
+  caption   String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media  Media       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  likes  ReelLike[]
+  saved  SavedReel[]
+
+  notifications Notification[]
+
+  @@index([createdAt, id])
+  @@index([authorId, createdAt, id])
+}
+
+model ReelLike {
+  userId    String   @db.Uuid
+  reelId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@id([userId, reelId])
+  @@index([reelId])
+}
+
+// ---------- Dev 3 · Daler · 011 Direct ----------
+
+model Conversation {
+  id           String   @id @default(uuid()) @db.Uuid
+  // Меньший ID всегда первый, иначе у пары появятся два диалога.
+  firstUserId  String   @db.Uuid
+  secondUserId String   @db.Uuid
+  updatedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  firstUser    User              @relation("FirstUser", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser   User              @relation("SecondUser", fields: [secondUserId], references: [id], onDelete: Cascade)
+  messages     Message[]
+  restrictions ChatRestriction[]
+
+  @@unique([firstUserId, secondUserId])
+  @@index([secondUserId])
+}
+
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @db.Uuid
+  senderId       String    @db.Uuid
+  text           String    @default("")
+  // Фото или голос. Вид файла записан в Media.kind.
+  mediaId        String?   @unique @db.Uuid
+  // Пост, которым поделились, 006-AC12.
+  postId         String?   @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  readAt         DateTime? @db.Timestamptz(3)
+
+  conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  media        Media?            @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  post         Post?             @relation(fields: [postId], references: [id], onDelete: SetNull)
+  reactions    MessageReaction[]
+
+  @@index([conversationId, createdAt, id])
+}
+
+model MessageReaction {
+  messageId String @db.Uuid
+  userId    String @db.Uuid
+  emoji     String
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+// ---------- Dev 3 · Daler · 012 Уведомления ----------
+
+enum NotificationKind {
+  POST_LIKE
+  COMMENT_LIKE
+  STORY_LIKE
+  REEL_LIKE
+  COMMENT
+  REPLY
+  FOLLOW
+  FOLLOW_REQUEST
+  REQUEST_ACCEPTED
+}
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @db.Uuid
+  actorId     String           @db.Uuid
+  kind        NotificationKind
+  // Заполняется одно поле по виду. У подписок все четыре пустые.
+  postId      String?          @db.Uuid
+  commentId   String?          @db.Uuid
+  storyId     String?          @db.Uuid
+  reelId      String?          @db.Uuid
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  readAt      DateTime?        @db.Timestamptz(3)
+
+  recipient User     @relation("Recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User     @relation("Actor", fields: [actorId], references: [id], onDelete: Cascade)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  story     Story?   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  reel      Reel?    @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt, id])
+  @@index([recipientId, readAt])
+}
+
+// ---------- Dev 3 · Daler · 013 Медиа ----------
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+enum MediaPurpose {
+  AVATAR
+  POST
+  STORY
+  REEL
+  MESSAGE
+}
+
+model Media {
+  id        String       @id @default(uuid()) @db.Uuid
+  ownerId   String       @db.Uuid
+  purpose   MediaPurpose
+  kind      MediaKind
+  // Фактический тип по содержимому, например image/jpeg.
+  mimeType  String
+  // Имя файла в закрытой папке. Его создаёт сервер, клиенту не отдавать.
+  fileName  String       @unique
+  size      Int
+  // Миллисекунды. У фото пусто.
+  duration  Int?
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+
+  owner     User       @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  avatarOf  User?      @relation("Avatar")
+  postMedia PostMedia?
+  story     Story?
+  reel      Reel?
+  message   Message?
+
+  @@index([ownerId, createdAt])
 }

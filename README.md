@@ -2,7 +2,7 @@
 
 **Учебный fullstack-проект · экзаменационная работа**
 
-> **Сейчас:** каркас шага 0 готов · план шага 4 на согласовании · реализация функций ещё не начата.
+> **Сейчас:** каркас шага 0 готов · план шага 4 на согласовании · файлы сервера подготовлены, логика функций ещё не написана.
 > Команда: Abdullo (Dev 1), Murod (Dev 2) и Daler (Dev 3). Текущие владельцы и ограничения по файлам собраны в [плане команды](docs/step-4.md) и [карте владения](docs/ownership.md).
 
 | Команда                 | Масштаб                                | Цель                                                |
@@ -18,6 +18,7 @@
 - [Матрица приёмки](docs/acceptance.md)
 - [Порядок работы](docs/workflow.md)
 - [Кто какую страницу делает](docs/pages.md)
+- [Кто какой файл сервера пишет](docs/backend.md)
 - [Правила кода](docs/code-rules.md) — прочтите до первой строки кода
 - [Промпт для ИИ-помощника](docs/prompt.md)
 - [Список снимков-образцов](docs/samples/README.md)
@@ -31,6 +32,7 @@ npm ci
 node scripts/env.mjs
 docker compose up -d --wait db
 npm run db:generate
+npm run db:deploy
 npm run db:check
 npm run aw -- doctor
 npm run dev

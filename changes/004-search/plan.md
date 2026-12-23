@@ -1,5 +1,17 @@
 **Abdullo** · Ветка `feature/004-search` · [Спецификация](spec.md) · [Ревью](review.md) · [Порядок работы](../../docs/step-4.md)
 
+**Сервер этой задачи:** [файлы, функции и адреса](../../docs/backend.md#004--поиск). Логику пишите в service вместо `notReady`.
+
+**Дизайн этой задачи:** [экраны и имена файлов](../../docs/samples/README.md#004--поиск-пользователей--abdullo). Вёрстку делай только по снимкам из этой таблицы.
+
+| Страница  | Экран             | Компьютер                                                                                                                     | iPhone                                                                                                                                      | Android                                                                                                                                       |
+| --------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/search` | Результаты поиска | [светлая](../../docs/samples/004/search-results-web-light.png) · [тёмная](../../docs/samples/004/search-results-web-dark.png) | [светлая](../../docs/samples/004/search-results-iphone-web-light.png) · [тёмная](../../docs/samples/004/search-results-iphone-web-dark.png) | [светлая](../../docs/samples/004/search-results-android-web-light.png) · [тёмная](../../docs/samples/004/search-results-android-web-dark.png) |
+| `/search` | Ничего не найдено | [светлая](../../docs/samples/004/search-empty-web-light.png) · [тёмная](../../docs/samples/004/search-empty-web-dark.png)     | [светлая](../../docs/samples/004/search-empty-iphone-web-light.png) · [тёмная](../../docs/samples/004/search-empty-iphone-web-dark.png)     | [светлая](../../docs/samples/004/search-empty-android-web-light.png) · [тёмная](../../docs/samples/004/search-empty-android-web-dark.png)     |
+| `/search` | История и очистка | [светлая](../../docs/samples/004/search-history-web-light.png) · [тёмная](../../docs/samples/004/search-history-web-dark.png) | [светлая](../../docs/samples/004/search-history-iphone-web-light.png) · [тёмная](../../docs/samples/004/search-history-iphone-web-dark.png) | [светлая](../../docs/samples/004/search-history-android-web-light.png) · [тёмная](../../docs/samples/004/search-history-android-web-dark.png) |
+
+Снимка нет: ошибка загрузки результатов. Не придумывай этот вид, спроси тимлида.
+
 ## Что получим
 
 Пользователь находит аккаунты, видит историю своих запросов и удаляет записи без влияния на историю других людей.

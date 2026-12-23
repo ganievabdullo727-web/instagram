@@ -15,6 +15,7 @@ npm ci
 node scripts/env.mjs
 docker compose up -d --wait db
 npm run db:generate
+npm run db:deploy
 npm run db:check
 npm run aw -- doctor
 npm run dev

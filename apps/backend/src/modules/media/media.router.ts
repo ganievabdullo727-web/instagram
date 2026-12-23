@@ -1,0 +1,34 @@
+// 013 · Медиа · Dev 3 · Daler
+// Адреса и проверка входа готовы. Логику пишите в media.service.ts.
+import { Router } from 'express'
+import { z } from 'zod'
+import { getUserId } from '../../lib/require-user.js'
+import { sendError } from '../../lib/send-error.js'
+import { getMediaFile, saveMedia } from './media.service.js'
+
+const uploadQuery = z.object({ purpose: z.enum(['AVATAR', 'POST', 'STORY', 'REEL', 'MESSAGE']) })
+const mediaIdParams = z.object({ mediaId: z.uuid() })
+
+export const mediaRouter = Router()
+
+// Тело запроса — сам файл, без формы. Поэтому отдельная библиотека для загрузки не нужна.
+mediaRouter.post('/media', async (request, response) => {
+  const query = uploadQuery.safeParse(request.query)
+  if (!query.success) return sendError(response, 'VALIDATION', 'purpose')
+
+  const result = await saveMedia(getUserId(response), query.data.purpose, request)
+  if (typeof result === 'string') return sendError(response, result)
+  response.status(201).json(result)
+})
+
+// sendFile сам отвечает на Range, без него iPhone не проиграет видео.
+mediaRouter.get('/media/:mediaId', async (request, response) => {
+  const params = mediaIdParams.safeParse(request.params)
+  if (!params.success) return sendError(response, 'NOT_FOUND')
+
+  const result = await getMediaFile(getUserId(response), params.data.mediaId)
+  if (typeof result === 'string') return sendError(response, result)
+  response.set('Cache-Control', 'private, no-store')
+  response.set('X-Content-Type-Options', 'nosniff')
+  response.type(result.mimeType).sendFile(result.path)
+})

@@ -1,0 +1,33 @@
+// 011 · Dev 3 · Daler
+import type { UserCard } from './access.js'
+
+export type Message = {
+  id: string
+  conversationId: string
+  senderId: string
+  text: string
+  mediaId: string | null
+  mediaKind: 'IMAGE' | 'AUDIO' | null
+  postId: string | null
+  createdAt: string
+  readAt: string | null
+  reactions: { userId: string; emoji: string }[]
+}
+
+export type MessagePage = { items: Message[]; nextCursor: string | null }
+
+export type Conversation = {
+  id: string
+  // Второй участник, не я.
+  user: UserCard
+  lastMessage: Message | null
+  unreadCount: number
+  online: boolean
+  // false — вместо поля ввода показать причину, 011-AC7.
+  canSend: boolean
+}
+
+export type ConversationPage = { items: Conversation[]; nextCursor: string | null }
+
+// Хотя бы одно поле должно быть заполнено.
+export type SendMessageInput = { text?: string; mediaId?: string; postId?: string }

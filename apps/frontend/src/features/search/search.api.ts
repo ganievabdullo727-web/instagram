@@ -1,0 +1,29 @@
+// 004 · Поиск · Dev 1 · Abdullo
+// Запросы из браузера: кнопки, формы и догрузка списков.
+import type { ErrorCode, UserCard } from '@instagram/shared'
+import { api, getErrorCode } from '@/lib/api'
+
+export async function searchUsers(q: string) {
+  try {
+    const { data } = await api.get<UserCard[]>('/search/users', { params: { q } })
+    return data
+  } catch {
+    return null
+  }
+}
+
+export async function clearSearchHistory(): Promise<ErrorCode | undefined> {
+  try {
+    await api.delete('/me/search-history')
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
+export async function deleteSearch(searchId: string): Promise<ErrorCode | undefined> {
+  try {
+    await api.delete(`/me/search-history/${searchId}`)
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}

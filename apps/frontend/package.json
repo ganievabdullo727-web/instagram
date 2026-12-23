@@ -10,20 +10,21 @@
     "test": "vitest run --environment jsdom"
   },
   "dependencies": {
+    "@instagram/shared": "0.0.0",
+    "axios": "^1.23.0",
     "next": "^16",
     "react": "^19.2",
-    "react-dom": "^19.2",
-    "@instagram/shared": "0.0.0"
+    "react-dom": "^19.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
-    "@testing-library/react": "^16",
     "@testing-library/dom": "^10",
+    "@testing-library/react": "^16",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "jsdom": "^27",
-    "vitest": "^4",
-    "typescript": "^5.9"
+    "tailwindcss": "^4",
+    "typescript": "^5.9",
+    "vitest": "^4"
   }
 }

@@ -36,7 +36,7 @@ jobs:
           fi
       - run: node scripts/env.mjs
       - run: docker compose up -d --wait db
-      - run: npm run db:generate && npm run db:check
+      - run: npm run db:generate && npm run db:deploy && npm run db:check
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

@@ -20,6 +20,9 @@
     "test": "node --test scripts/aw.test.mjs && npm test --workspaces --if-present",
     "e2e": "playwright test",
     "db:generate": "npm run db:generate -w apps/backend",
+    "db:migrate": "npm run db:migrate -w apps/backend",
+    "db:deploy": "npm run db:deploy -w apps/backend",
+    "db:seed": "npm run db:seed -w apps/backend",
     "db:check": "npm run db:check -w apps/backend",
     "aw": "node scripts/aw.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"

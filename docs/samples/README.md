@@ -1,6 +1,6 @@
 # Снимки-образцы Instagram
 
-По R-044 каждому экрану нужны два настоящих снимка: Instagram Web и Instagram для iPhone. Здесь перечислены все 54 состояния, это 108 файлов. Из этого списка пока нет ни одного. Страницы без входа уже сняты отдельно.
+По R-044 каждому экрану нужны два настоящих снимка: Instagram Web и Instagram для iPhone. Здесь перечислены все 54 состояния, это 108 файлов. Снимки сайта уже сделаны, их список ниже. В конце имени у них стоит тема: `-light` или `-dark`. Снимков из приложения для iPhone пока нет.
 
 ## Как сделать снимок
 
@@ -15,16 +15,173 @@
 
 ## Уже снято без входа
 
-Настоящие страницы instagram.com, 23 декабря 2026 года, русский язык. Снимки не изменены.
+Настоящие страницы instagram.com, 23 декабря 2026 года, русский язык. Снимки не изменены. Слово `guest` в имени означает вид без входа: после входа экран выглядит иначе.
 
-| Экран       | Компьютер, 1440 × 900                                                         | iPhone, 390 × 844                                                                           | Android, 412 × 915                                                                            |
-| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Вход        | [светлая](001/login-web-light.png) · [тёмная](001/login-web-dark.png)         | [светлая](001/login-iphone-web-light.png) · [тёмная](001/login-iphone-web-dark.png)         | [светлая](001/login-android-web-light.png) · [тёмная](001/login-android-web-dark.png)         |
-| Регистрация | [светлая](001/register-web-light.png) · [тёмная](001/register-web-dark.png)   | [светлая](001/register-iphone-web-light.png) · [тёмная](001/register-iphone-web-dark.png)   | [светлая](001/register-android-web-light.png) · [тёмная](001/register-android-web-dark.png)   |
-| Экран 404   | [светлая](014/not-found-web-light.png) · [тёмная](014/not-found-web-dark.png) | [светлая](014/not-found-iphone-web-light.png) · [тёмная](014/not-found-iphone-web-dark.png) | [светлая](014/not-found-android-web-light.png) · [тёмная](014/not-found-android-web-dark.png) |
+### Dev 1 · Abdullo
 
-- Телефонные снимки — это сайт Instagram в режиме iPhone и Android в Chrome, а не приложение. Для R-044 всё ещё нужны снимки приложения с настоящего iPhone.
+| Экран                             | Функция | Компьютер, 1440 × 900                                                                               | iPhone, 390 × 844                                                                                                 | Android, 412 × 915                                                                                                  |
+| --------------------------------- | ------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Вход                              | 001     | [светлая](001/login-web-light.png) · [тёмная](001/login-web-dark.png)                               | [светлая](001/login-iphone-web-light.png) · [тёмная](001/login-iphone-web-dark.png)                               | [светлая](001/login-android-web-light.png) · [тёмная](001/login-android-web-dark.png)                               |
+| Регистрация                       | 001     | [светлая](001/register-web-light.png) · [тёмная](001/register-web-dark.png)                         | [светлая](001/register-iphone-web-light.png) · [тёмная](001/register-iphone-web-dark.png)                         | [светлая](001/register-android-web-light.png) · [тёмная](001/register-android-web-dark.png)                         |
+| Регистрация, страница целиком     | 001     | [светлая](001/register-full-web-light.png) · [тёмная](001/register-full-web-dark.png)               | [светлая](001/register-full-iphone-web-light.png) · [тёмная](001/register-full-iphone-web-dark.png)               | [светлая](001/register-full-android-web-light.png) · [тёмная](001/register-full-android-web-dark.png)               |
+| Регистрация, заполненное поле     | 001     | [светлая](001/register-field-web-light.png) · [тёмная](001/register-field-web-dark.png)             | [светлая](001/register-field-iphone-web-light.png) · [тёмная](001/register-field-iphone-web-dark.png)             | [светлая](001/register-field-android-web-light.png) · [тёмная](001/register-field-android-web-dark.png)             |
+| Поиск аккаунта, если забыт пароль | 001     | [светлая](001/password-reset-web-light.png) · [тёмная](001/password-reset-web-dark.png)             | [светлая](001/password-reset-iphone-web-light.png) · [тёмная](001/password-reset-iphone-web-dark.png)             | [светлая](001/password-reset-android-web-light.png) · [тёмная](001/password-reset-android-web-dark.png)             |
+| Чужой открытый профиль            | 002     | [светлая](002/public-profile-guest-web-light.png) · [тёмная](002/public-profile-guest-web-dark.png) | [светлая](002/public-profile-guest-iphone-web-light.png) · [тёмная](002/public-profile-guest-iphone-web-dark.png) | [светлая](002/public-profile-guest-android-web-light.png) · [тёмная](002/public-profile-guest-android-web-dark.png) |
+| Экран 404                         | 014     | [светлая](014/not-found-web-light.png) · [тёмная](014/not-found-web-dark.png)                       | [светлая](014/not-found-iphone-web-light.png) · [тёмная](014/not-found-iphone-web-dark.png)                       | [светлая](014/not-found-android-web-light.png) · [тёмная](014/not-found-android-web-dark.png)                       |
+
+### Dev 2 · Murod
+
+| Экран                      | Функция | Компьютер, 1440 × 900                                                                   | iPhone, 390 × 844                                                                                   | Android, 412 × 915                                                                                    |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Публикация с комментариями | 007     | [светлая](007/comments-guest-web-light.png) · [тёмная](007/comments-guest-web-dark.png) | нет                                                                                                 | нет                                                                                                   |
+| Explore                    | 008     | [светлая](008/explore-guest-web-light.png) · [тёмная](008/explore-guest-web-dark.png)   | [светлая](008/explore-guest-iphone-web-light.png) · [тёмная](008/explore-guest-iphone-web-dark.png) | [светлая](008/explore-guest-android-web-light.png) · [тёмная](008/explore-guest-android-web-dark.png) |
+
+### Dev 3 · Daler
+
+Без входа Instagram не показывает чаты, уведомления и настройки.
+
+### Чего эти снимки не закрывают
+
+- Телефонные снимки — это сайт Instagram в режиме iPhone и Android в Chrome, а не приложение. Для R-044 нужны снимки приложения с настоящего iPhone.
 - На входе и регистрации нет состояния ошибки, поэтому строки `login-error` и `register-error` остаются открытыми.
+- Экрана «Поиск аккаунта» нет в наших 26 страницах. Снимок показывает стиль, новую страницу по нему не делаем.
+
+## После входа, личное заменено
+
+Настоящие экраны instagram.com после входа, 23 и 24 декабря 2026 года, русский язык. Расположение, иконки, цвета и подписи кнопок принадлежат Instagram.
+
+- Размер окна: компьютер — 1440 × 900 или 1280 × 800, iPhone — 390 × 844, Android — 412 × 915. Картинка бывает больше окна в 1,25 раза, поэтому отступы бери из классов в [правилах кода](../code-rules.md), а не меряй по картинке. Часть старых снимков ниже по высоте.
+- Настоящие: публичные профили, посты, видео, подписи и отмеченные галочкой комментаторы.
+- Вымышленные: владелец аккаунта, чаты, уведомления и частные люди. Репозиторий открытый, их согласия нет.
+- В Explore, сохранённом и архиве историй стоят снимки NASA вместо личной подборки.
+- На части старых снимков вместо фото осталась цветная заливка. В приложении на её месте настоящее медиа.
+
+### Dev 1 · Abdullo · после входа
+
+#### 001
+
+| Страница   | Экран          | Компьютер                                                                         | iPhone | Android |
+| ---------- | -------------- | --------------------------------------------------------------------------------- | ------ | ------- |
+| меню «Ещё» | Меню с выходом | [светлая](001/logout-menu-web-light.png) · [тёмная](001/logout-menu-web-dark.png) | нет    | нет     |
+
+#### 002
+
+| Страница                                       | Экран                         | Компьютер                                                                                 | iPhone                                                                                                  | Android                                                                                                   |
+| ---------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/profile/[username]`                          | Свой профиль                  | [светлая](002/own-profile-web-light.png) · [тёмная](002/own-profile-web-dark.png)         | [светлая](002/own-profile-iphone-web-light.png) · [тёмная](002/own-profile-iphone-web-dark.png)         | [светлая](002/own-profile-android-web-light.png) · [тёмная](002/own-profile-android-web-dark.png)         |
+| `/profile/[username]`                          | Чужой открытый профиль        | [светлая](002/public-profile-web-light.png) · [тёмная](002/public-profile-web-dark.png)   | [светлая](002/public-profile-iphone-web-light.png) · [тёмная](002/public-profile-iphone-web-dark.png)   | [светлая](002/public-profile-android-web-light.png) · [тёмная](002/public-profile-android-web-dark.png)   |
+| `/profile/[username]`                          | Закрытый профиль до одобрения | [светлая](002/private-profile-web-light.png) · [тёмная](002/private-profile-web-dark.png) | [светлая](002/private-profile-iphone-web-light.png) · [тёмная](002/private-profile-iphone-web-dark.png) | [светлая](002/private-profile-android-web-light.png) · [тёмная](002/private-profile-android-web-dark.png) |
+| `/profile/[username]/followers` и `/following` | Список подписчиков            | [светлая](002/follow-lists-web-light.png) · [тёмная](002/follow-lists-web-dark.png)       | [светлая](002/follow-lists-iphone-web-light.png) · [тёмная](002/follow-lists-iphone-web-dark.png)       | [светлая](002/follow-lists-android-web-light.png) · [тёмная](002/follow-lists-android-web-dark.png)       |
+| `/settings/profile`                            | Редактирование профиля        | [светлая](002/edit-profile-web-light.png) · [тёмная](002/edit-profile-web-dark.png)       | [светлая](002/edit-profile-iphone-web-light.png) · [тёмная](002/edit-profile-iphone-web-dark.png)       | [светлая](002/edit-profile-android-web-light.png) · [тёмная](002/edit-profile-android-web-dark.png)       |
+
+#### 003
+
+| Страница              | Экран                           | Компьютер                                                                                   | iPhone                                                                                                    | Android                                                                                                     |
+| --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/settings/profile`   | Переключатель закрытого профиля | [светлая](003/unfollow-privacy-web-light.png) · [тёмная](003/unfollow-privacy-web-dark.png) | [светлая](003/unfollow-privacy-iphone-web-light.png) · [тёмная](003/unfollow-privacy-iphone-web-dark.png) | [светлая](003/unfollow-privacy-android-web-light.png) · [тёмная](003/unfollow-privacy-android-web-dark.png) |
+| `/profile/[username]` | Подписка оформлена              | [светлая](003/follow-public-web-light.png) · [тёмная](003/follow-public-web-dark.png)       | [светлая](003/follow-public-iphone-web-light.png) · [тёмная](003/follow-public-iphone-web-dark.png)       | [светлая](003/follow-public-android-web-light.png) · [тёмная](003/follow-public-android-web-dark.png)       |
+| `/profile/[username]` | Меню с отменой подписки         | [светлая](003/unfollow-menu-web-light.png) · [тёмная](003/unfollow-menu-web-dark.png)       | [светлая](003/unfollow-menu-iphone-web-light.png) · [тёмная](003/unfollow-menu-iphone-web-dark.png)       | [светлая](003/unfollow-menu-android-web-light.png) · [тёмная](003/unfollow-menu-android-web-dark.png)       |
+
+#### 004
+
+| Страница  | Экран             | Компьютер                                                                               | iPhone                                                                                                | Android                                                                                                 |
+| --------- | ----------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/search` | Результаты поиска | [светлая](004/search-results-web-light.png) · [тёмная](004/search-results-web-dark.png) | [светлая](004/search-results-iphone-web-light.png) · [тёмная](004/search-results-iphone-web-dark.png) | [светлая](004/search-results-android-web-light.png) · [тёмная](004/search-results-android-web-dark.png) |
+| `/search` | Ничего не найдено | [светлая](004/search-empty-web-light.png) · [тёмная](004/search-empty-web-dark.png)     | [светлая](004/search-empty-iphone-web-light.png) · [тёмная](004/search-empty-iphone-web-dark.png)     | [светлая](004/search-empty-android-web-light.png) · [тёмная](004/search-empty-android-web-dark.png)     |
+| `/search` | История и очистка | [светлая](004/search-history-web-light.png) · [тёмная](004/search-history-web-dark.png) | [светлая](004/search-history-iphone-web-light.png) · [тёмная](004/search-history-iphone-web-dark.png) | [светлая](004/search-history-android-web-light.png) · [тёмная](004/search-history-android-web-dark.png) |
+
+#### 014
+
+| Страница    | Экран                       | Компьютер                                                                 | iPhone                                                                                    | Android                                                                                     |
+| ----------- | --------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/settings` | Список настроек на телефоне | нет                                                                       | [светлая](014/settings-iphone-web-light.png) · [тёмная](014/settings-iphone-web-dark.png) | [светлая](014/settings-android-web-light.png) · [тёмная](014/settings-android-web-dark.png) |
+| любая       | Загрузка                    | [светлая](014/loading-web-light.png) · [тёмная](014/loading-web-dark.png) | [светлая](014/loading-iphone-web-light.png) · [тёмная](014/loading-iphone-web-dark.png)   | [светлая](014/loading-android-web-light.png) · [тёмная](014/loading-android-web-dark.png)   |
+
+### Dev 2 · Murod · после входа
+
+#### 006
+
+| Страница      | Экран                         | Компьютер                                                                                 | iPhone                                                                                                  | Android                                                                                                   |
+| ------------- | ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/create`     | Создание публикации           | [светлая](006/create-single-web-light.png) · [тёмная](006/create-single-web-dark.png)     | [светлая](006/create-single-iphone-web-light.png) · [тёмная](006/create-single-iphone-web-dark.png)     | [светлая](006/create-single-android-web-light.png) · [тёмная](006/create-single-android-web-dark.png)     |
+| `/create`     | Несколько файлов и их порядок | [светлая](006/create-carousel-web-light.png) · [тёмная](006/create-carousel-web-dark.png) | [светлая](006/create-carousel-iphone-web-light.png) · [тёмная](006/create-carousel-iphone-web-dark.png) | [светлая](006/create-carousel-android-web-light.png) · [тёмная](006/create-carousel-android-web-dark.png) |
+| `/create`     | Подпись и место               | [светлая](006/create-caption-web-light.png) · [тёмная](006/create-caption-web-dark.png)   | нет                                                                                                     | нет                                                                                                       |
+| `/p/[postId]` | Окно «Поделиться»             | [светлая](006/share-web-light.png) · [тёмная](006/share-web-dark.png)                     | [светлая](006/share-iphone-web-light.png) · [тёмная](006/share-iphone-web-dark.png)                     | [светлая](006/share-android-web-light.png) · [тёмная](006/share-android-web-dark.png)                     |
+
+#### 007
+
+| Страница      | Экран                       | Компьютер                                                                   | iPhone                                                                                        | Android                                                                                         |
+| ------------- | --------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/`           | Лента                       | [светлая](007/feed-web-light.png) · [тёмная](007/feed-web-dark.png)         | [светлая](007/feed-iphone-web-light.png) · [тёмная](007/feed-iphone-web-dark.png)             | [светлая](007/feed-android-web-light.png) · [тёмная](007/feed-android-web-dark.png)             |
+| `/`           | Публикация и кнопки под ней | нет                                                                         | [светлая](007/post-like-iphone-web-light.png) · [тёмная](007/post-like-iphone-web-dark.png)   | [светлая](007/post-like-android-web-light.png) · [тёмная](007/post-like-android-web-dark.png)   |
+| `/p/[postId]` | Публикация с комментариями  | [светлая](007/comments-web-light.png) · [тёмная](007/comments-web-dark.png) | [светлая](007/comments-iphone-web-light.png) · [тёмная](007/comments-iphone-web-dark.png)     | [светлая](007/comments-android-web-light.png) · [тёмная](007/comments-android-web-dark.png)     |
+| `/p/[postId]` | Список лайкнувших           | нет                                                                         | [светлая](007/likes-list-iphone-web-light.png) · [тёмная](007/likes-list-iphone-web-dark.png) | [светлая](007/likes-list-android-web-light.png) · [тёмная](007/likes-list-android-web-dark.png) |
+
+#### 008
+
+| Страница      | Экран                      | Компьютер                                                                       | iPhone                                                                                        | Android                                                                                         |
+| ------------- | -------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/explore`    | Сетка Explore              | [светлая](008/explore-web-light.png) · [тёмная](008/explore-web-dark.png)       | [светлая](008/explore-iphone-web-light.png) · [тёмная](008/explore-iphone-web-dark.png)       | [светлая](008/explore-android-web-light.png) · [тёмная](008/explore-android-web-dark.png)       |
+| `/saved`      | Сохранённое                | [светлая](008/saved-web-light.png) · [тёмная](008/saved-web-dark.png)           | [светлая](008/saved-iphone-web-light.png) · [тёмная](008/saved-iphone-web-dark.png)           | [светлая](008/saved-android-web-light.png) · [тёмная](008/saved-android-web-dark.png)           |
+| `/saved`      | Все сохранённые публикации | [светлая](008/saved-list-web-light.png) · [тёмная](008/saved-list-web-dark.png) | [светлая](008/saved-list-iphone-web-light.png) · [тёмная](008/saved-list-iphone-web-dark.png) | [светлая](008/saved-list-android-web-light.png) · [тёмная](008/saved-list-android-web-dark.png) |
+| `/p/[postId]` | Нажатая закладка           | [светлая](008/bookmark-web-light.png) · [тёмная](008/bookmark-web-dark.png)     | [светлая](008/bookmark-iphone-web-light.png) · [тёмная](008/bookmark-iphone-web-dark.png)     | [светлая](008/bookmark-android-web-light.png) · [тёмная](008/bookmark-android-web-dark.png)     |
+
+#### 009
+
+| Страница                     | Экран                          | Компьютер                                                                                   | iPhone                                                                                                    | Android                                                                                                     |
+| ---------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/reels` и `/reels/[reelId]` | Reel                           | [светлая](009/reel-web-light.png) · [тёмная](009/reel-web-dark.png)                         | [светлая](009/reel-iphone-web-light.png) · [тёмная](009/reel-iphone-web-dark.png)                         | [светлая](009/reel-android-web-light.png) · [тёмная](009/reel-android-web-dark.png)                         |
+| `/archive/stories`           | Архив историй                  | [светлая](009/story-archive-web-light.png) · [тёмная](009/story-archive-web-dark.png)       | [светлая](009/story-archive-iphone-web-light.png) · [тёмная](009/story-archive-iphone-web-dark.png)       | [светлая](009/story-archive-android-web-light.png) · [тёмная](009/story-archive-android-web-dark.png)       |
+| `/stories/[username]`        | Просмотр истории, вид автора   | [светлая](009/story-web-light.png)                                                          | [светлая](009/story-iphone-web-light.png)                                                                 | [светлая](009/story-android-web-light.png)                                                                  |
+| `/stories/[username]`        | Меню своей истории с удалением | [светлая](009/like-delete-menu-web-light.png) · [тёмная](009/like-delete-menu-web-dark.png) | [светлая](009/like-delete-menu-iphone-web-light.png) · [тёмная](009/like-delete-menu-iphone-web-dark.png) | [светлая](009/like-delete-menu-android-web-light.png) · [тёмная](009/like-delete-menu-android-web-dark.png) |
+
+### Dev 3 · Daler · после входа
+
+#### 011
+
+| Страница                   | Экран                                    | Компьютер                                                                               | iPhone                                                                                                | Android                                                                                                 |
+| -------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/direct`                  | Список диалогов                          | [светлая](011/chat-list-web-light.png) · [тёмная](011/chat-list-web-dark.png)           | [светлая](011/chat-list-iphone-web-light.png) · [тёмная](011/chat-list-iphone-web-dark.png)           | [светлая](011/chat-list-android-web-light.png) · [тёмная](011/chat-list-android-web-dark.png)           |
+| `/direct`                  | Новый диалог                             | [светлая](011/new-chat-web-light.png) · [тёмная](011/new-chat-web-dark.png)             | [светлая](011/new-chat-iphone-web-light.png) · [тёмная](011/new-chat-iphone-web-dark.png)             | [светлая](011/new-chat-android-web-light.png) · [тёмная](011/new-chat-android-web-dark.png)             |
+| `/direct/[conversationId]` | Чат с пересланным Reel                   | [светлая](011/chat-web-light.png) · [тёмная](011/chat-web-dark.png)                     | [светлая](011/chat-iphone-web-light.png) · [тёмная](011/chat-iphone-web-dark.png)                     | [светлая](011/chat-android-web-light.png) · [тёмная](011/chat-android-web-dark.png)                     |
+| `/direct/[conversationId]` | Чат с текстом, реакциями и «Просмотрено» | [светлая](011/reactions-seen-web-light.png) · [тёмная](011/reactions-seen-web-dark.png) | [светлая](011/reactions-seen-iphone-web-light.png) · [тёмная](011/reactions-seen-iphone-web-dark.png) | [светлая](011/reactions-seen-android-web-light.png) · [тёмная](011/reactions-seen-android-web-dark.png) |
+
+#### 012
+
+| Страница         | Экран       | Компьютер                                                                             | iPhone                                                                                              | Android                                                                                               |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/notifications` | Уведомления | [светлая](012/notifications-web-light.png) · [тёмная](012/notifications-web-dark.png) | [светлая](012/notifications-iphone-web-light.png) · [тёмная](012/notifications-iphone-web-dark.png) | [светлая](012/notifications-android-web-light.png) · [тёмная](012/notifications-android-web-dark.png) |
+
+#### 013
+
+| Страница  | Экран                  | Компьютер                                                                         | iPhone                                                                                          | Android                                                                                           |
+| --------- | ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `/create` | Файл не поддерживается | [светлая](013/media-error-web-light.png) · [тёмная](013/media-error-web-dark.png) | [светлая](013/media-error-iphone-web-light.png) · [тёмная](013/media-error-iphone-web-dark.png) | [светлая](013/media-error-android-web-light.png) · [тёмная](013/media-error-android-web-dark.png) |
+
+#### 015
+
+| Страница                | Экран              | Компьютер                                                                   | iPhone                                                                                    | Android                                                                                     |
+| ----------------------- | ------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/settings/preferences` | Выбор языка        | [светлая](015/language-web-light.png) · [тёмная](015/language-web-dark.png) | [светлая](015/language-iphone-web-light.png) · [тёмная](015/language-iphone-web-dark.png) | [светлая](015/language-android-web-light.png) · [тёмная](015/language-android-web-dark.png) |
+| `/settings/preferences` | Переключатель темы | [светлая](015/theme-web-light.png) · [тёмная](015/theme-web-dark.png)       | нет                                                                                       | нет                                                                                         |
+
+### Чего нет после входа
+
+- 001: ошибка входа, ошибка регистрации. Смена пароля открывается только после подтверждения личности владельцем аккаунта. На телефоне нет меню «Ещё».
+- 002: сообщение, что имя уже занято.
+- 003: ожидающая заявка, входящие заявки.
+- 004: ошибка загрузки результатов.
+- 006: меню автора, архив публикаций, шаг с подписью на телефоне.
+- 007: отключённые комментарии, пустая лента. На компьютере нет списка лайкнувших.
+- 008: пустой список сохранённого.
+- 009: лайк чужой истории, список зрителей. Экран истории одинаково тёмный в обеих темах.
+- 011: история после отписки, голосовое сообщение.
+- 012: входящая заявка, одобрение заявки, пустой список.
+- 013: ошибка размера или длительности, отказ в доступе к файлу. Бери за образец окно «Файл не поддерживается».
+- 014: общая ошибка страницы. Пустая выдача есть в 004.
+- 015: форма с ошибкой в двух темах. На телефоне нет переключателя темы.
+
+Для этих состояний нужны действия в аккаунте, второй аккаунт или приложение на телефоне.
 
 ## 001 · Аккаунт и сеанс · Abdullo
 
