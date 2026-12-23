@@ -1,4 +1,4 @@
-**Abdullo** · `feature/011-direct` · [Спецификация](spec.md) · [Ревью](review.md) · [Общий порядок](../../docs/step-4.md)
+**Daler** · `feature/011-direct` · [Спецификация](spec.md) · [Ревью](review.md) · [Общий порядок](../../docs/step-4.md)
 
 ## Предлагаемое решение и связи
 

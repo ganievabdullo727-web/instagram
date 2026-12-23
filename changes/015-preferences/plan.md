@@ -1,4 +1,4 @@
-**Murod** · `feature/015-preferences` · [Спецификация](spec.md) · [Ревью](review.md) · [Общий порядок](../../docs/step-4.md)
+**Daler** · `feature/015-preferences` · [Спецификация](spec.md) · [Ревью](review.md) · [Общий порядок](../../docs/step-4.md)
 
 ## Предлагаемое решение и связи
 

@@ -1,4 +1,4 @@
-**Murod** · `feature/012-notifications` · [Спецификация](spec.md) · [Ревью](review.md) · [Общий порядок](../../docs/step-4.md)
+**Daler** · `feature/012-notifications` · [Спецификация](spec.md) · [Ревью](review.md) · [Общий порядок](../../docs/step-4.md)
 
 ## Предлагаемое решение и связи
 

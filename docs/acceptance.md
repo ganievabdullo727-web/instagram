@@ -19,7 +19,7 @@
 | R-004      | 001-AC9  | T6, T9     | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
 | R-004      | 001-AC10 | T7, T8, T9 | `apps/backend/test/account.test.ts`, `e2e/account.spec.ts`                                 |
 
-## 002 · Профиль · Murod
+## 002 · Профиль · Abdullo
 
 [Спецификация](../changes/002-profile/spec.md) · [План](../changes/002-profile/plan.md)
 
@@ -118,7 +118,7 @@
 | R-022      | 007-AC11 | T8     | `apps/backend/test/feed.test.ts`                     |
 | R-023      | 007-AC12 | T8     | `apps/backend/test/feed.test.ts`                     |
 
-## 008 · Explore и личные закладки · Abdullo
+## 008 · Explore и личные закладки · Murod
 
 [Спецификация](../changes/008-explore/spec.md) · [План](../changes/008-explore/plan.md)
 
@@ -165,7 +165,7 @@
 | R-032      | 010-AC4  | T1         | `apps/backend/test/seed.test.ts` |
 | R-032      | 010-AC5  | T6         | `apps/backend/test/seed.test.ts` |
 
-## 011 · Личные диалоги · Abdullo
+## 011 · Личные диалоги · Daler
 
 [Спецификация](../changes/011-direct/spec.md) · [План](../changes/011-direct/plan.md)
 
@@ -186,7 +186,7 @@
 | R-037      | 011-AC13 | T9     | `e2e/direct.spec.ts`                                     |
 | R-037      | 011-AC14 | T9     | `e2e/direct.spec.ts`                                     |
 
-## 012 · Уведомления и доставка событий · Murod
+## 012 · Уведомления и доставка событий · Daler
 
 [Спецификация](../changes/012-notifications/spec.md) · [План](../changes/012-notifications/plan.md)
 
@@ -202,7 +202,7 @@
 | R-040      | 012-AC8  | T6     | `e2e/notifications.spec.ts`               |
 | R-039      | 012-AC9  | T4     | `e2e/notifications.spec.ts`               |
 
-## 013 · Загрузка и выдача медиа · Abdullo
+## 013 · Загрузка и выдача медиа · Daler
 
 [Спецификация](../changes/013-media/spec.md) · [План](../changes/013-media/plan.md)
 
@@ -219,7 +219,7 @@
 | R-043      | 013-AC9  | T6     | `apps/backend/test/media.test.ts`                      |
 | R-043      | 013-AC10 | T5     | `apps/backend/test/media.test.ts`                      |
 
-## 014 · Навигация и визуальная приёмка · Murod
+## 014 · Навигация и визуальная приёмка · Daler
 
 [Спецификация](../changes/014-interface/spec.md) · [План](../changes/014-interface/plan.md)
 
@@ -233,7 +233,7 @@
 | R-046      | 014-AC6  | T2     | `e2e/interface.spec.ts` |
 | R-046      | 014-AC7  | T3     | `e2e/interface.spec.ts` |
 
-## 015 · Язык и оформление · Murod
+## 015 · Язык и оформление · Daler
 
 [Спецификация](../changes/015-preferences/spec.md) · [План](../changes/015-preferences/plan.md)
 

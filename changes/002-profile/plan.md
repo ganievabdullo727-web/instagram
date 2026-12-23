@@ -1,4 +1,4 @@
-**Murod** · Ветка `feature/002-profile` · [Спецификация](spec.md) · [Ревью](review.md) · [Порядок работы](../../docs/step-4.md)
+**Abdullo** · Ветка `feature/002-profile` · [Спецификация](spec.md) · [Ревью](review.md) · [Порядок работы](../../docs/step-4.md)
 
 ## Что получим
 
