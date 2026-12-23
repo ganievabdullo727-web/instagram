@@ -5,9 +5,9 @@
 | Страница                | Экран              | Компьютер                                                                                                         | iPhone                                                                                                                          | Android                                                                                                                           |
 | ----------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `/settings/preferences` | Выбор языка        | [светлая](../../docs/samples/015/language-web-light.png) · [тёмная](../../docs/samples/015/language-web-dark.png) | [светлая](../../docs/samples/015/language-iphone-web-light.png) · [тёмная](../../docs/samples/015/language-iphone-web-dark.png) | [светлая](../../docs/samples/015/language-android-web-light.png) · [тёмная](../../docs/samples/015/language-android-web-dark.png) |
-| `/settings/preferences` | Переключатель темы | [светлая](../../docs/samples/015/theme-web-light.png) · [тёмная](../../docs/samples/015/theme-web-dark.png)       | нет                                                                                                                             | нет                                                                                                                               |
+| `/settings/preferences` | Переключатель темы | [светлая](../../docs/samples/015/theme-web-light.png) · [тёмная](../../docs/samples/015/theme-web-dark.png)       | [светлая](../../docs/samples/015/theme-iphone-web-light.png) · [тёмная](../../docs/samples/015/theme-iphone-web-dark.png)       | [светлая](../../docs/samples/015/theme-android-web-light.png) · [тёмная](../../docs/samples/015/theme-android-web-dark.png)       |
 
-Снимка нет: форма с ошибкой в двух темах. На телефоне нет переключателя темы. Не придумывай этот вид, спроси тимлида.
+Снимка нет: форма с ошибкой в двух темах. Не придумывай этот вид, спроси тимлида.
 
 ## Предлагаемое решение и связи
 
