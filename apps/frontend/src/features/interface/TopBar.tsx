@@ -1,0 +1,16 @@
+import { navItems } from './nav-items'
+import NavItem from './NavItem'
+
+export default function TopBar() {
+  const items = navItems.filter((el) => el.top).sort((a, b) => (a.top ?? 0) - (b.top ?? 0))
+  return (
+    <header className="fixed inset-x-0 top-0 z-40 flex h-11 items-center justify-between border-b bg-background pr-1 pl-4 md:hidden">
+      <span className="text-xl font-semibold tracking-tight">Instagram</span>
+      <nav className="flex" aria-label="Поиск и сообщения">
+        {items.map((el) => (
+          <NavItem key={el.id} item={el} mobile />
+        ))}
+      </nav>
+    </header>
+  )
+}

@@ -5,6 +5,7 @@ import globals from 'globals'
 import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig(
   globalIgnores([
+    '.github/modernize/.runtime/**',
     '**/.next/**',
     '**/dist/**',
     '**/next-env.d.ts',

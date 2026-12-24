@@ -44,7 +44,10 @@ npm run check
 
 ```sh
 npx playwright install chromium
-npm run e2e
+API_URL=http://127.0.0.1:4100 npm run build
+API_URL=http://127.0.0.1:4100 npm run e2e
 ```
+
+Next.js сохраняет адрес API во время сборки. Для E2E нужен порт 4100 при сборке и запуске. Для обычного локального запуска пересоберите проект с портом 4000.
 
 Если на компьютере установлен Google Chrome, можно использовать `PW_CHANNEL=chrome npm run e2e`. Для E2E должны быть свободны порты `3100` и `4100`.
