@@ -21,6 +21,7 @@ vi.mock('@/features/search/search.api', () => ({ searchUsers: vi.fn() }))
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const post: Post = {
@@ -38,6 +39,19 @@ const post: Post = {
   archived: false,
 }
 
+test('[006-AC10] дата поста следует языку страницы и часовому поясу устройства', () => {
+  const lang = document.documentElement.lang
+  document.documentElement.lang = 'en'
+  try {
+    render(<PostCard post={post} single />)
+    const date = screen.getByText(new Date(post.createdAt).toLocaleString('en'))
+    expect(date.getAttribute('datetime')).toBe(post.createdAt)
+    expect(screen.queryByRole('group', { name: 'Выбор файла' })).toBeNull()
+  } finally {
+    document.documentElement.lang = lang
+  }
+})
+
 test('[006-AC2] в карусели есть все файлы в порядке публикации', () => {
   render(
     <PostCard
@@ -51,6 +65,20 @@ test('[006-AC2] в карусели есть все файлы в порядке
     '/api/media/second',
   ])
   expect(screen.getByRole('button', { name: 'Следующий файл' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Файл 1 из 2', current: true })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Файл 2 из 2', current: false })).toBeTruthy()
+  expect(screen.queryByText('1 / 2')).toBeNull()
+})
+
+test('[006-AC2] стрелки есть только у видимого файла карусели', () => {
+  const media: Post['media'] = [
+    ...post.media,
+    { mediaId: 'second', kind: 'IMAGE' },
+    { mediaId: 'third', kind: 'IMAGE' },
+  ]
+  render(<PostCard post={{ ...post, media }} single />)
+  expect(screen.getAllByRole('button', { name: 'Следующий файл' })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'Предыдущий файл' })).toBeNull()
 })
 
 test('[006-AC6] при ошибке меню автора остаётся открытым для повторной попытки', async () => {
@@ -73,6 +101,32 @@ test('[006-AC12] зритель может скопировать ссылку �
   fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
   expect(await screen.findByText('Не удалось загрузить диалоги.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Копировать ссылку' })).toBeTruthy()
+})
+
+test('[006-AC12] при запрете копирования видна ссылка, повтор закрывает окно после успеха', async () => {
+  const writeText = vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  vi.mocked(getConversationsPage).mockResolvedValue(null)
+  render(<PostCard post={post} single />)
+  fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
+  const copy = screen.getByRole('button', { name: 'Копировать ссылку' })
+  fireEvent.click(copy)
+  const link = await screen.findByRole('textbox', { name: 'Ссылка на публикацию' })
+  expect(link.getAttribute('value')).toBe(window.location.origin + '/p/' + post.id)
+  expect(link.hasAttribute('readonly')).toBe(true)
+  fireEvent.click(copy)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(writeText).toHaveBeenCalledTimes(2)
+})
+
+test('[006-AC12] без буфера обмена команда автора показывает ссылку на пост', async () => {
+  vi.stubGlobal('navigator', { clipboard: undefined })
+  vi.mocked(getConversationsPage).mockResolvedValue(null)
+  render(<PostCard post={post} single isOwner />)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Меню публикации' })[1])
+  fireEvent.click(screen.getByRole('button', { name: 'Копировать ссылку' }))
+  const link = await screen.findByRole('textbox', { name: 'Ссылка на публикацию' })
+  expect(link.getAttribute('value')).toBe(window.location.origin + '/p/' + post.id)
 })
 
 test('[006-AC9][006-AC10] для архивной записи меню предлагает восстановление', async () => {

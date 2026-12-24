@@ -27,7 +27,8 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
   const router = useRouter()
   const carousel = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
-  const [sharing, setSharing] = useState(false)
+  const [activeId, setActiveId] = useState(post.media[0]?.mediaId)
+  const [sharing, setSharing] = useState<{ link?: string } | null>(null)
   const [settings, setSettings] = useState<UpdatePostInput>({})
   const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
 
@@ -50,13 +51,31 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
     if (list) list.scrollLeft = index * list.clientWidth
   }
 
+  const handleScroll = () => {
+    const list = carousel.current
+    if (!list || !list.clientWidth) return
+    // После свайпа активен файл, который занимает центр карусели.
+    const center = list.scrollLeft + list.clientWidth / 2
+    const current = post.media.find((el, index) => (index + 1) * list.clientWidth > center)
+    if (current) setActiveId(current.mediaId)
+  }
+
   return (
     <Card
       role="article"
-      className="min-w-0 gap-3 rounded-none border-b bg-background pt-0 pb-6 text-foreground ring-0"
+      className={cn(
+        'min-w-0 gap-3 rounded-none border-b bg-background pt-0 pb-6 text-foreground ring-0',
+        single &&
+          'md:grid md:grid-cols-[minmax(0,1fr)_minmax(335px,40%)] md:grid-rows-[auto_1fr_auto] md:gap-0 md:rounded-lg md:border md:pb-0',
+      )}
     >
       {/* Автор */}
-      <CardHeader className="flex items-center gap-3 px-3 md:px-0">
+      <CardHeader
+        className={cn(
+          'flex min-w-0 items-center gap-3 px-3',
+          single ? 'md:col-start-2 md:row-start-1 md:border-b md:p-4' : 'md:px-0',
+        )}
+      >
         <Avatar className="size-9">
           {post.author.avatarId && <AvatarImage src={getMediaUrl(post.author.avatarId)} alt="" />}
           <AvatarFallback>{post.author.username.slice(0, 1).toUpperCase()}</AvatarFallback>
@@ -64,14 +83,15 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{post.author.username}</p>
           <time dateTime={post.createdAt} className="text-xs text-muted-foreground">
-            {new Date(post.createdAt).toLocaleString('ru-RU', { timeZone: 'Asia/Dushanbe' })}
+            {ready &&
+              new Date(post.createdAt).toLocaleString(document.documentElement.lang || undefined)}
           </time>
         </div>
         {isOwner && (
           <PostMenu
             post={{ ...post, ...settings }}
             onSave={handleSave}
-            onShare={() => setSharing(true)}
+            onShare={(link) => setSharing({ link })}
           />
         )}
         {!single && (
@@ -81,36 +101,36 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
         )}
       </CardHeader>
       {/* Медиа */}
-      <CardContent className="min-w-0 bg-muted px-0 md:rounded-xl">
+      <CardContent
+        className={cn(
+          'min-w-0 bg-muted px-0 [&_img]:aspect-square [&_img]:max-h-none [&_video]:aspect-square [&_video]:object-contain',
+          single
+            ? 'md:col-start-1 md:row-span-3 md:row-start-1 md:flex md:flex-col md:justify-center md:border-r md:[&_img]:rounded-none'
+            : 'md:rounded-xl',
+        )}
+      >
         <div
           ref={handleCarousel}
+          onScroll={handleScroll}
           role="group"
           aria-label="Файлы публикации"
-          className="flex snap-x snap-mandatory overflow-x-auto"
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
         >
-          {post.media.map((file, index) => (
+          {post.media.map((el, index) => (
             <div
-              key={file.mediaId}
+              key={el.mediaId}
               className="relative grid aspect-square w-full shrink-0 snap-center items-center overflow-hidden"
             >
               {ready ? (
                 <MediaView
-                  mediaId={file.mediaId}
-                  kind={file.kind}
+                  mediaId={el.mediaId}
+                  kind={el.kind}
                   alt={post.caption || 'Публикация ' + post.author.username}
                 />
               ) : (
                 <Skeleton className="size-full rounded-none" />
               )}
-              {post.media.length > 1 && (
-                <Badge
-                  variant="outline"
-                  className="absolute top-3 right-3 h-6 border-0 bg-background/90 px-3"
-                >
-                  {index + 1} / {post.media.length}
-                </Badge>
-              )}
-              {index > 0 && (
+              {activeId === el.mediaId && index > 0 && (
                 <Button
                   type="button"
                   variant="outline"
@@ -122,7 +142,7 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
                   <ChevronLeft className="size-6" />
                 </Button>
               )}
-              {index < post.media.length - 1 && (
+              {activeId === el.mediaId && index < post.media.length - 1 && (
                 <Button
                   type="button"
                   variant="outline"
@@ -137,9 +157,38 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
             </div>
           ))}
         </div>
+        {/* Выбор файла в карусели */}
+        {post.media.length > 1 && (
+          <div role="group" aria-label="Выбор файла" className="flex justify-center">
+            {post.media.map((el, index) => (
+              <Button
+                key={el.mediaId}
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={'Файл ' + (index + 1) + ' из ' + post.media.length}
+                aria-current={activeId === el.mediaId}
+                className="size-11 shrink focus-visible:ring-inset md:size-9"
+                onClick={() => handleMove(index)}
+              >
+                <span
+                  className={cn(
+                    'size-2 rounded-full',
+                    activeId === el.mediaId ? 'bg-primary' : 'bg-muted-foreground/50',
+                  )}
+                />
+              </Button>
+            ))}
+          </div>
+        )}
       </CardContent>
       {/* Счётчики и отправка публикации */}
-      <div className="flex items-center gap-4 px-3 md:px-0">
+      <div
+        className={cn(
+          'flex items-center gap-4 px-3',
+          single ? 'md:col-start-2 md:row-start-3 md:border-t md:px-4 md:py-3' : 'md:px-0',
+        )}
+      >
         <div className="flex items-center gap-2">
           <Heart aria-hidden="true" className={cn('size-6', post.liked && 'fill-like text-like')} />
           {post.likeCount !== null && (
@@ -164,16 +213,31 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
           variant="ghost"
           size="icon"
           className="size-11 md:size-9"
-          onClick={() => setSharing(true)}
+          onClick={() => setSharing({})}
         >
           <Send className="size-6" />
         </Button>
       </div>
-      {sharing && <DialogSharePost postId={post.id} onClose={() => setSharing(false)} />}
+      {sharing && (
+        <DialogSharePost
+          postId={post.id}
+          initialLink={sharing.link}
+          onClose={() => setSharing(null)}
+        />
+      )}
 
       {/* Описание */}
       {post.caption && (
-        <p className="px-3 text-sm whitespace-pre-wrap break-words md:px-0">{post.caption}</p>
+        <p
+          className={cn(
+            'min-w-0 px-3 text-sm whitespace-pre-wrap break-words',
+            single
+              ? 'md:col-start-2 md:row-start-2 md:max-h-[50dvh] md:overflow-y-auto md:p-4'
+              : 'md:px-0',
+          )}
+        >
+          {post.caption}
+        </p>
       )}
     </Card>
   )

@@ -53,10 +53,32 @@ test('[006-AC2] порядок фото из 013 после перезагруз
   await expect(post.getByText(caption)).toBeVisible()
   const files = post.getByRole('group', { name: 'Файлы публикации' })
   await expect(files.getByRole('img', { name: caption })).toHaveCount(2)
+  const media = await files.boundingBox()
+  const text = await post.getByText(caption).boundingBox()
+  if (!media || !text) throw new Error('Не видны файлы или подпись поста')
+  if (page.viewportSize()?.width === 1440) {
+    expect(text.x).toBeGreaterThanOrEqual(media.x + media.width)
+    expect(text.y).toBeLessThan(media.y + media.height)
+  } else {
+    expect(text.y).toBeGreaterThanOrEqual(media.y + media.height)
+  }
+  await expect(post.getByRole('button', { name: 'Файл 1 из 2' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
   await files.getByRole('button', { name: 'Следующий файл' }).click()
+  await expect(post.getByRole('button', { name: 'Файл 2 из 2' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
   await expect(files.getByRole('status')).toHaveCount(0)
   expect(await files.evaluate((el) => el.scrollLeft > 0)).toBe(true)
   await page.screenshot({ path: info.outputPath('post.png') })
+  await post.getByRole('button', { name: 'Файл 1 из 2' }).click()
+  await expect(post.getByRole('button', { name: 'Файл 1 из 2' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
   const heights = await files.evaluate((el) =>
     Array.from(el.querySelectorAll('img')).map((item) => item.naturalHeight),
   )

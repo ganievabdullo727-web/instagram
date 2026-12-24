@@ -31,7 +31,7 @@ type Menu = 'mobile' | 'desktop' | 'edit' | 'delete' | 'savingMobile' | 'savingD
 interface PostMenuProps {
   post: Post
   onSave: (input: UpdatePostInput) => Promise<ErrorCode | undefined>
-  onShare: () => void
+  onShare: (link?: string) => void
 }
 
 export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
@@ -56,9 +56,9 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
     setError('')
     setMenu(menu === 'mobile' ? 'savingMobile' : 'savingDesktop')
     if (input === 'copy') {
-      const message = await copyPostLink(post.id)
-      if (message) setError(message)
-      setMenu(message ? menu : null)
+      const link = await copyPostLink(post.id)
+      setMenu(null)
+      if (link) onShare(link)
       return
     }
     const code =

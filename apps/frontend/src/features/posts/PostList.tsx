@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChevronLeft, SquarePlus, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { Post } from '@instagram/shared'
 import PostCard from './PostCard'
 
@@ -13,7 +14,12 @@ interface PostListProps {
 export default function PostList({ posts, single = false, userId }: PostListProps) {
   const archived = single && posts?.[0]?.archived
   return (
-    <main className="mx-auto flex w-full max-w-[470px] flex-col gap-6 pb-12">
+    <main
+      className={cn(
+        'mx-auto flex w-full flex-col gap-6 pb-12',
+        single ? 'max-w-[1000px] md:px-6' : 'max-w-[470px]',
+      )}
+    >
       {/* Навигация */}
       <header className="flex items-center justify-between gap-2 border-b px-3 py-4 sm:px-0">
         {single ? (

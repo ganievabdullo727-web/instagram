@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getConversationsPage, openConversation, sendMessage } from '@/features/direct/direct.api'
 import { getMediaUrl } from '@/features/media/media.api'
@@ -23,22 +24,25 @@ import { cn } from '@/lib/utils'
 
 interface DialogSharePostProps {
   postId: string
+  initialLink?: string
   onClose: () => void
 }
 
 type Recipient = { user: UserCard; conversationId?: string; canSend: boolean }
 
 export async function copyPostLink(postId: string) {
+  const link = window.location.origin + '/p/' + postId
   try {
-    await navigator.clipboard.writeText(window.location.origin + '/p/' + postId)
+    await navigator.clipboard.writeText(link)
     toast.success('Ссылка скопирована')
   } catch {
-    return 'Не удалось скопировать ссылку.'
+    return link
   }
 }
 
-export default function DialogSharePost({ postId, onClose }: DialogSharePostProps) {
+export default function DialogSharePost({ postId, initialLink, onClose }: DialogSharePostProps) {
   const [query, setQuery] = useState('')
+  const [manualLink, setManualLink] = useState(initialLink)
   const [items, setItems] = useState<Recipient[]>([])
   const [selected, setSelected] = useState<Recipient | null>(null)
   const [loading, setLoading] = useState(true)
@@ -93,9 +97,9 @@ export default function DialogSharePost({ postId, onClose }: DialogSharePostProp
     if (saving) return
     setSaving(true)
     setError('')
-    const message = await copyPostLink(postId)
+    const link = await copyPostLink(postId)
     setSaving(false)
-    if (message) return setError(message)
+    if (link) return setManualLink(link)
     onClose()
   }
 
@@ -203,6 +207,17 @@ export default function DialogSharePost({ postId, onClose }: DialogSharePostProp
           </div>
         </div>
         {/* Отправка и ссылка */}
+        {manualLink && (
+          <div className="grid gap-2 px-4">
+            <p role="alert" className="text-sm">
+              Не удалось скопировать автоматически. Скопируйте ссылку вручную.
+            </p>
+            <Label htmlFor="post-link" className="sr-only">
+              Ссылка на публикацию
+            </Label>
+            <Input id="post-link" className="select-all" value={manualLink} readOnly />
+          </div>
+        )}
         {error && (
           <p role="alert" className="px-4 text-destructive">
             {error}
