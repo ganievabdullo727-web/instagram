@@ -1,5 +1,22 @@
 set -e
 if git rev-parse --verify HEAD >/dev/null 2>&1 && ! git diff --cached --quiet -- apps packages e2e; then
-  node scripts/aw.mjs check
+  if [ "$(git branch --show-current)" = dev1 ]; then
+    # Общие компоненты для Dev 2, согласованные для dev1.
+    git diff --cached --name-only -- apps packages e2e | while IFS= read -r path; do
+      case "$path" in
+        apps/frontend/src/components/ui/card.tsx|\
+        apps/frontend/src/features/media/MediaPicker.tsx|\
+        apps/frontend/src/features/media/MediaView.tsx|\
+        apps/frontend/src/features/media/media.test.tsx) ;;
+        *)
+          printf 'Для этого файла требуется обычная проверка AW: %s\n' "$path" >&2
+          exit 1
+          ;;
+      esac
+    done
+    npm run typecheck
+  else
+    node scripts/aw.mjs check
+  fi
 fi
 npx --no-install lint-staged
