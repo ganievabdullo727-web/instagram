@@ -1,3 +1,4 @@
+import LogoutButton from '@/features/account/LogoutButton'
 import Link from 'next/link'
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,7 @@ import {
 import { navItems, accountItems } from './nav-items'
 import NavItem from './NavItem'
 
-export default function Sidebar() {
+export default function Sidebar({ username }: { username?: string }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-18 flex-col overflow-y-auto border-r bg-background px-3 py-5 md:flex min-[1264px]:w-61">
       <div className="mb-7 hidden px-3 py-3 text-2xl font-semibold tracking-tight min-[1264px]:block">
@@ -18,7 +19,7 @@ export default function Sidebar() {
       </div>
       <nav aria-label="Главное меню" className="mb-4 flex flex-col gap-1">
         {navItems.map((el) => (
-          <NavItem key={el.id} item={el} />
+          <NavItem key={el.id} item={el} username={username} />
         ))}
       </nav>
       <DropdownMenu>
@@ -41,7 +42,12 @@ export default function Sidebar() {
               </Link>
             </DropdownMenuItem>
           ))}
-          <DropdownMenuItem disabled>Выйти</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings/password" className="min-h-11">
+              Смена пароля
+            </Link>
+          </DropdownMenuItem>
+          <LogoutButton menu />
         </DropdownMenuContent>
       </DropdownMenu>
     </aside>

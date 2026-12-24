@@ -1,9 +1,10 @@
+import { registerForTest } from './session.js'
 import { expect, test } from '@playwright/test'
 
 const routes = [
   ['/', 'Instagram'],
-  ['/login', 'Instagram'],
-  ['/register', 'Регистрация'],
+  ['/login', 'Войти в Instagram'],
+  ['/register', 'Создайте аккаунт Instagram'],
   ['/settings/password', 'Смена пароля'],
   ['/profile/demo', 'demo'],
   ['/profile/demo/followers', 'Подписчики demo'],
@@ -31,6 +32,7 @@ const routes = [
 
 for (const [path, title] of routes) {
   test(`[014-AC4] ${path} открывается без горизонтальной прокрутки`, async ({ page }) => {
+    if (path !== '/login' && path !== '/register') await registerForTest(page.request)
     const response = await page.goto(path)
     expect(response?.status()).toBe(200)
     await expect(page).toHaveURL(path)

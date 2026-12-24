@@ -12,11 +12,12 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import type { navItems } from './nav-items'
+import type { accountItems } from './nav-items'
 
 interface NavItemProps {
-  item: (typeof navItems)[number]
+  item: (typeof accountItems)[number]
   mobile?: boolean
+  username?: string
 }
 
 const choices = [
@@ -25,10 +26,10 @@ const choices = [
   { id: 'reel', href: '/create/reel', label: 'Reel' },
 ]
 
-export default function NavItem({ item, mobile = false }: NavItemProps) {
+export default function NavItem({ item, username, mobile = false }: NavItemProps) {
   const pathname = usePathname()
-  const active =
-    pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href + '/'))
+  const href = item.id === 'profile' && username ? '/profile/' + username : item.href
+  const active = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
   const content = (
     <>
       <item.icon
@@ -113,7 +114,7 @@ export default function NavItem({ item, mobile = false }: NavItemProps) {
   }
   const link = (
     <Button asChild variant="ghost" className={style}>
-      <Link href={item.href} aria-label={item.label} aria-current={active ? 'page' : undefined}>
+      <Link href={href} aria-label={item.label} aria-current={active ? 'page' : undefined}>
         {content}
       </Link>
     </Button>

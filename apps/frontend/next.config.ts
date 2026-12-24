@@ -5,6 +5,16 @@ import type { NextConfig } from 'next'
 const apiUrl = process.env.API_URL ?? 'http://127.0.0.1:4000'
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: '/:path((?!api(?:/|$)|_next(?:/|$)|login/?$|register/?$|favicon\\.ico$).*)',
+        missing: [{ type: 'cookie' as const, key: 'session' }],
+        destination: '/login',
+        permanent: false,
+      },
+    ]
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }]
   },

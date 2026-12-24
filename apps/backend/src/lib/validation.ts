@@ -13,6 +13,7 @@ export const username = z
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9._]{1,30}$/)
+  .refine((name) => name !== '.' && name !== '..')
 export const password = z.string().min(8).max(200)
 
 // Первое поле с ошибкой: его подсветит форма.

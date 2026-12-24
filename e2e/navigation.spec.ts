@@ -1,6 +1,8 @@
+import { registerForTest } from './session.js'
 import { test, expect } from '@playwright/test'
 
 test('[014-AC6] общая оболочка доступна при первом открытии', async ({ request }) => {
+  await registerForTest(request)
   const response = await request.get('/')
   expect(response.ok()).toBe(true)
   const html = await response.text()
@@ -8,6 +10,7 @@ test('[014-AC6] общая оболочка доступна при первом
 })
 
 test('[014-AC6] все пункты открывают страницы своих модулей', async ({ page }) => {
+  const username = await registerForTest(page.request)
   await page.goto('/')
   for (const [label, title] of [
     ['Поиск', 'Поиск'],
@@ -15,7 +18,7 @@ test('[014-AC6] все пункты открывают страницы свои
     ['Reels', 'Reels'],
     ['Сообщения', 'Сообщения'],
     ['Уведомления', 'Уведомления'],
-    ['Профиль', 'demo'],
+    ['Профиль', username],
     ['Главная', 'Instagram'],
   ]) {
     const link = page.getByRole('link', { name: label, exact: true })
@@ -35,6 +38,7 @@ test('[014-AC6] все пункты открывают страницы свои
 })
 
 test('[014-AC9] Escape закрывает выбор и возвращает фокус', async ({ page }) => {
+  await registerForTest(page.request)
   await page.goto('/')
   const create = page.getByRole('button', { name: 'Создать', exact: true })
   await expect(create).toBeVisible()
@@ -65,6 +69,7 @@ test('[014-AC9] Escape закрывает выбор и возвращает ф�
 
 test('[014-AC6] вход, регистрация и просмотр историй без меню', async ({ page }) => {
   for (const path of ['/login', '/register', '/stories/demo']) {
+    if (path.startsWith('/stories/')) await registerForTest(page.request)
     await page.goto(path)
     await expect(page.getByRole('navigation')).toHaveCount(0)
   }
@@ -72,6 +77,7 @@ test('[014-AC6] вход, регистрация и просмотр истор�
 
 test('[014-AC9] дополнительные разделы на компьютере', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'На телефоне разделы будут в профиле владельца')
+  await registerForTest(page.request)
   await page.goto('/')
   for (const [label, path] of [
     ['Настройки', '/settings'],
