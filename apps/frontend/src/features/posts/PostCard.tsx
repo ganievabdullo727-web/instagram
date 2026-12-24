@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Post, UpdatePostInput } from '@instagram/shared'
 import MediaView from '@/features/media/MediaView'
 import { getMediaUrl } from '@/features/media/media.api'
@@ -24,6 +25,7 @@ interface PostCardProps {
 export default function PostCard({ post, single, isOwner }: PostCardProps) {
   const router = useRouter()
   const carousel = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
   const [settings, setSettings] = useState<UpdatePostInput>({})
   const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
 
@@ -33,6 +35,12 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
 
     setSettings((prev) => ({ ...prev, ...input }))
     router.refresh()
+  }
+
+  const handleCarousel = (element: HTMLDivElement | null) => {
+    carousel.current = element
+    // Фото может загрузиться до того, как React подключит обработчик MediaView.
+    if (element && !ready) setReady(true)
   }
 
   const handleMove = (index: number) => {
@@ -67,7 +75,7 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
       {/* Медиа */}
       <CardContent className="min-w-0 bg-muted px-0 md:rounded-xl">
         <div
-          ref={carousel}
+          ref={handleCarousel}
           role="group"
           aria-label="Файлы публикации"
           className="flex snap-x snap-mandatory overflow-x-auto"
@@ -77,11 +85,15 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
               key={file.mediaId}
               className="relative grid aspect-square w-full shrink-0 snap-center items-center overflow-hidden"
             >
-              <MediaView
-                mediaId={file.mediaId}
-                kind={file.kind}
-                alt={post.caption || 'Публикация ' + post.author.username}
-              />
+              {ready ? (
+                <MediaView
+                  mediaId={file.mediaId}
+                  kind={file.kind}
+                  alt={post.caption || 'Публикация ' + post.author.username}
+                />
+              ) : (
+                <Skeleton className="size-full rounded-none" />
+              )}
               {post.media.length > 1 && (
                 <Badge
                   variant="outline"
