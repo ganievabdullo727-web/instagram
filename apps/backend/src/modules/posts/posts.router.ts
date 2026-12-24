@@ -18,7 +18,7 @@ import {
 const postIdParams = z.object({ postId: z.uuid() })
 const createBody = z.object({
   mediaIds: z.array(z.uuid()).min(1).max(10),
-  caption: z.string().trim().max(2200),
+  caption: z.string().trim().max(2200).optional(),
 })
 // strict отклоняет попытку прислать новый состав файлов, 006-AC7.
 const updateBody = z.strictObject({

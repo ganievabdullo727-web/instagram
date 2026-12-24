@@ -32,7 +32,7 @@ vi.mock('../src/lib/prisma.js', () => ({
         caption: data.caption,
         media: data.media.create.map((el: { mediaId: string }) => ({
           ...el,
-          media: { kind: el.mediaId === 'video' ? 'VIDEO' : 'IMAGE' },
+          media: { kind: el.mediaId.slice(0, 5) === 'video' ? 'VIDEO' : 'IMAGE' },
         })),
       })),
     },
@@ -81,6 +81,60 @@ describe('006 posts', () => {
     }
   })
 
+  it('[006-AC2] при повторном чтении сохраняет порядок 2 и 10 фото и видео', async () => {
+    const ids = [
+      'video1',
+      'photo1',
+      'video2',
+      'photo2',
+      'video3',
+      'photo3',
+      'video4',
+      'photo4',
+      'video5',
+      'photo5',
+    ]
+    for (const mediaIds of [ids.slice(0, 2), ids]) {
+      const media = mediaIds.map((el, index) => ({
+        mediaId: el,
+        kind: index % 2 === 0 ? 'VIDEO' : 'IMAGE',
+      }))
+      const post = {
+        id: 'post',
+        authorId: 'author',
+        author: { id: 'author', username: 'tester', fullName: 'Автор', avatarId: null },
+        createdAt: new Date(),
+        archivedAt: null,
+        caption: '',
+        hideLikes: false,
+        commentsDisabled: false,
+        media: media.map((el) => ({ mediaId: el.mediaId, media: { kind: el.kind } })),
+        likes: [],
+        saved: [],
+        _count: { likes: 0, comments: 0 },
+      }
+      vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(post)
+      expect(await createPost('author', { mediaIds })).toMatchObject({ media })
+      expect(prisma.post.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          data: {
+            authorId: 'author',
+            caption: '',
+            media: { create: mediaIds.map((el, index) => ({ mediaId: el, position: index })) },
+          },
+        }),
+      )
+      expect(await getPost('author', post.id)).toMatchObject({ media, caption: '' })
+      expect(prisma.post.findFirst).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            media: expect.objectContaining({ orderBy: { position: 'asc' } }),
+          }),
+        }),
+      )
+    }
+  })
+
   it('[006-AC3][006-AC4] отклоняет 0, 11 и повторяющиеся файлы до проверки медиа', async () => {
     vi.clearAllMocks()
     for (const mediaIds of [
@@ -102,10 +156,7 @@ describe('006 posts', () => {
     expect(checkMedia).toHaveBeenCalledWith('author', mediaIds, 'POST')
     expect(prisma.post.create).not.toHaveBeenCalled()
   })
-  it.todo(
-    '[006-AC1][006-AC2] фото и видео с подписью и без неё, смешанные наборы из 2 и 10 элементов после повторного чтения',
-  )
-  describe('PATCH /posts/:postId', () => {
+  describe('POST и PATCH /posts', () => {
     const postId = '00000000-0000-4000-8000-000000000006'
     const path = '/posts/' + postId
     const app = express()
@@ -115,6 +166,18 @@ describe('006 posts', () => {
       next()
     })
     app.use(postsRouter)
+
+    it('[006-AC1] принимает пост без поля caption, но проверяет переданную подпись', async () => {
+      const mediaIds = ['00000000-0000-4000-8000-000000000001']
+      const result = await request(app).post('/posts').send({ mediaIds }).expect(201)
+      expect(result.body.caption).toBe('')
+      expect(result.body.media).toEqual([{ mediaId: mediaIds[0], kind: 'IMAGE' }])
+      await request(app).post('/posts').send({ mediaIds, caption: null }).expect(400)
+      await request(app)
+        .post('/posts')
+        .send({ mediaIds, caption: 'a'.repeat(2201) })
+        .expect(400)
+    })
 
     it('[006-AC6] меняет каждую настройку отдельно', async () => {
       for (const input of [

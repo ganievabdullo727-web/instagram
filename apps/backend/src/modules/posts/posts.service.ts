@@ -21,7 +21,7 @@ export async function createPost(
   userId: string,
   input: CreatePostInput,
 ): Promise<Post | ErrorCode> {
-  const { mediaIds, caption } = input
+  const { mediaIds, caption = '' } = input
   if (mediaIds.length < 1 || mediaIds.length > 10 || new Set(mediaIds).size !== mediaIds.length) {
     return 'VALIDATION'
   }
