@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { Ellipsis } from 'lucide-react'
-import type { Post, UpdatePostInput } from '@instagram/shared'
+import type { ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
+import { errorMessages } from '@/lib/error-messages'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,39 +21,84 @@ import {
 } from '@/components/ui/dropdown-menu'
 import DialogEditCaption from './DialogEditCaption'
 
+type Menu = 'mobile' | 'desktop' | 'edit' | 'savingMobile' | 'savingDesktop' | null
+
 interface PostMenuProps {
   post: Post
-  saving: boolean
-  onSave: (input: UpdatePostInput) => Promise<void>
+  onSave: (input: UpdatePostInput) => Promise<ErrorCode | undefined>
 }
 
-export default function PostMenu({ post, saving, onSave }: PostMenuProps) {
-  const [open, setOpen] = useState(false)
+export default function PostMenu({ post, onSave }: PostMenuProps) {
+  const [menu, setMenu] = useState<Menu>(null)
+  const [error, setError] = useState('')
+  const saving = menu === 'savingMobile' || menu === 'savingDesktop'
+
+  const handleOpen = (target: 'mobile' | 'desktop', open: boolean) => {
+    if (saving) return
+    if (open) {
+      setError('')
+      setMenu(target)
+      return
+    }
+    // Radix запрашивает закрытие сразу после выбора команды.
+    setMenu((current) => (current === target ? null : current))
+  }
+
+  const handleSave = async (input: UpdatePostInput) => {
+    if (menu !== 'mobile' && menu !== 'desktop') return
+    setError('')
+    setMenu(menu === 'mobile' ? 'savingMobile' : 'savingDesktop')
+    const code = await onSave(input)
+    if (code) {
+      setError(errorMessages[code])
+      setMenu(menu)
+      return
+    }
+    setMenu(null)
+  }
+
+  const feedback = (
+    <>
+      {saving && (
+        <p role="status" className="p-3 text-sm">
+          Сохранение…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="p-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  )
 
   const actions = [
     {
       id: 'edit',
       label: 'Редактировать',
-      onSelect: () => setOpen(true),
+      onSelect: () => setMenu('edit'),
     },
     {
       id: 'likes',
       label: post.hideLikes
         ? 'Показывать число отметок «Нравится»'
         : 'Скрыть число отметок «Нравится» от других',
-      onSelect: () => onSave({ hideLikes: !post.hideLikes }),
+      onSelect: () => handleSave({ hideLikes: !post.hideLikes }),
     },
     {
       id: 'comments',
       label: post.commentsDisabled ? 'Включить комментарии' : 'Выключить комментарии',
-      onSelect: () => onSave({ commentsDisabled: !post.commentsDisabled }),
+      onSelect: () => handleSave({ commentsDisabled: !post.commentsDisabled }),
     },
   ]
 
   return (
     <>
       {/* Меню на телефоне */}
-      <DropdownMenu>
+      <DropdownMenu
+        open={menu === 'mobile' || menu === 'savingMobile'}
+        onOpenChange={(open) => handleOpen('mobile', open)}
+      >
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
@@ -76,11 +122,15 @@ export default function PostMenu({ post, saving, onSave }: PostMenuProps) {
               {el.label}
             </DropdownMenuItem>
           ))}
+          {feedback}
         </DropdownMenuContent>
       </DropdownMenu>
 
       {/* Меню на компьютере */}
-      <Dialog>
+      <Dialog
+        open={menu === 'desktop' || menu === 'savingDesktop'}
+        onOpenChange={(open) => handleOpen('desktop', open)}
+      >
         <DialogTrigger asChild>
           <Button
             type="button"
@@ -101,22 +151,23 @@ export default function PostMenu({ post, saving, onSave }: PostMenuProps) {
           <DialogDescription className="sr-only">Действия автора</DialogDescription>
           <div className="flex flex-col">
             {actions.map((el) => (
-              <DialogClose key={el.id} asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-12 rounded-none border-0 border-b border-border text-sm font-normal focus-visible:ring-inset"
-                  disabled={saving}
-                  onClick={el.onSelect}
-                >
-                  {el.label}
-                </Button>
-              </DialogClose>
+              <Button
+                key={el.id}
+                type="button"
+                variant="ghost"
+                className="h-12 rounded-none border-0 border-b border-border text-sm font-normal focus-visible:ring-inset"
+                disabled={saving}
+                onClick={el.onSelect}
+              >
+                {el.label}
+              </Button>
             ))}
+            {feedback}
             <DialogClose asChild>
               <Button
                 type="button"
                 variant="ghost"
+                disabled={saving}
                 className="h-12 rounded-none border-0 text-sm font-normal focus-visible:ring-inset"
               >
                 Отмена
@@ -127,7 +178,7 @@ export default function PostMenu({ post, saving, onSave }: PostMenuProps) {
       </Dialog>
 
       {/* Редактирование описания */}
-      {open && <DialogEditCaption post={post} onClose={() => setOpen(false)} />}
+      {menu === 'edit' && <DialogEditCaption post={post} onClose={() => setMenu(null)} />}
     </>
   )
 }

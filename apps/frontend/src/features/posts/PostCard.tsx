@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Heart, MessageCircle } from 'lucide-react'
@@ -12,7 +12,6 @@ import type { Post, UpdatePostInput } from '@instagram/shared'
 import MediaView from '@/features/media/MediaView'
 import { getMediaUrl } from '@/features/media/media.api'
 import { cn } from '@/lib/utils'
-import { errorMessages } from '@/lib/error-messages'
 import { updatePost } from './posts.api'
 import PostMenu from './PostMenu'
 
@@ -24,22 +23,21 @@ interface PostCardProps {
 
 export default function PostCard({ post, single, isOwner }: PostCardProps) {
   const router = useRouter()
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [index, setIndex] = useState(0)
-  const file = post.media[index]
+  const carousel = useRef<HTMLDivElement>(null)
+  const [settings, setSettings] = useState<UpdatePostInput>({})
+  const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
 
   const handleSave = async (input: UpdatePostInput) => {
-    if (!isOwner || saving) return
-
-    setSaving(true)
-    setError('')
-
     const code = await updatePost(post.id, input)
-    setSaving(false)
+    if (code) return code
 
-    if (code) return setError(errorMessages[code])
+    setSettings((prev) => ({ ...prev, ...input }))
     router.refresh()
+  }
+
+  const handleMove = (index: number) => {
+    const list = carousel.current
+    if (list) list.scrollLeft = index * list.clientWidth
   }
 
   return (
@@ -55,65 +53,70 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
         </Avatar>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{post.author.username}</p>
-          <time className="text-xs text-muted-foreground">
-            {new Date(post.createdAt).toLocaleString('ru-RU')}
+          <time dateTime={post.createdAt} className="text-xs text-muted-foreground">
+            {new Date(post.createdAt).toLocaleString('ru-RU', { timeZone: 'Asia/Dushanbe' })}
           </time>
         </div>
-        {isOwner && <PostMenu post={post} saving={saving} onSave={handleSave} />}
+        {isOwner && <PostMenu post={{ ...post, ...settings }} onSave={handleSave} />}
         {!single && (
           <Button asChild variant="ghost" className="h-11 md:h-9">
             <Link href={'/p/' + post.id}>Открыть пост</Link>
           </Button>
         )}
       </CardHeader>
-      {saving && (
-        <p role="status" className="px-3 text-sm md:px-0">
-          Сохранение…
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="px-3 text-sm text-destructive md:px-0">
-          {error}
-        </p>
-      )}
-
       {/* Медиа */}
-      <CardContent className="relative flex aspect-square items-center justify-center overflow-hidden bg-muted px-0 md:rounded-xl">
-        <MediaView
-          mediaId={file.mediaId}
-          kind={file.kind}
-          alt={post.caption || 'Публикация ' + post.author.username}
-        />
-        {post.media.length > 1 && (
-          <Badge
-            variant="outline"
-            className="absolute top-3 right-3 h-6 border-0 bg-background/90 px-3"
-          >
-            {index + 1} / {post.media.length}
-          </Badge>
-        )}
-        {index > 0 && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="absolute left-2 size-11 rounded-full bg-background/90 md:size-9"
-            aria-label="Предыдущий файл"
-            onClick={() => setIndex(index - 1)}
-          >
-            <ChevronLeft className="size-6" />
-          </Button>
-        )}
-        {index < post.media.length - 1 && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="absolute right-2 size-11 rounded-full bg-background/90 md:size-9"
-            aria-label="Следующий файл"
-            onClick={() => setIndex(index + 1)}
-          >
-            <ChevronRight className="size-6" />
-          </Button>
-        )}
+      <CardContent className="min-w-0 bg-muted px-0 md:rounded-xl">
+        <div
+          ref={carousel}
+          role="group"
+          aria-label="Файлы публикации"
+          className="flex snap-x snap-mandatory overflow-x-auto"
+        >
+          {post.media.map((file, index) => (
+            <div
+              key={file.mediaId}
+              className="relative grid aspect-square w-full shrink-0 snap-center items-center overflow-hidden"
+            >
+              <MediaView
+                mediaId={file.mediaId}
+                kind={file.kind}
+                alt={post.caption || 'Публикация ' + post.author.username}
+              />
+              {post.media.length > 1 && (
+                <Badge
+                  variant="outline"
+                  className="absolute top-3 right-3 h-6 border-0 bg-background/90 px-3"
+                >
+                  {index + 1} / {post.media.length}
+                </Badge>
+              )}
+              {index > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="absolute left-2 size-11 rounded-full bg-background/90 md:size-9"
+                  aria-label="Предыдущий файл"
+                  onClick={() => handleMove(index - 1)}
+                >
+                  <ChevronLeft className="size-6" />
+                </Button>
+              )}
+              {index < post.media.length - 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="absolute right-2 size-11 rounded-full bg-background/90 md:size-9"
+                  aria-label="Следующий файл"
+                  onClick={() => handleMove(index + 1)}
+                >
+                  <ChevronRight className="size-6" />
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
       </CardContent>
       {/* Счётчики */}
       <div className="flex items-center gap-4 px-3 md:px-0">
@@ -126,7 +129,7 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
             </Badge>
           )}
         </div>
-        {!post.commentsDisabled && (
+        {!commentsDisabled && (
           <div className="flex items-center gap-2">
             <MessageCircle aria-hidden="true" className="size-6" />
             <Badge variant="outline" className="border-0 px-0 text-sm font-semibold">
