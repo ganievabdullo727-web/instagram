@@ -1,8 +1,10 @@
 set -e
+check_search_004=false
 if git rev-parse --verify HEAD >/dev/null 2>&1 && ! git diff --cached --quiet -- apps packages e2e; then
   if [ "$(git branch --show-current)" = dev1 ]; then
     # Согласованные изменения общих компонентов, аккаунта и аватаров в dev1.
-    git diff --cached --name-only -- apps packages e2e | while IFS= read -r path; do
+    staged_paths=$(git diff --cached --name-only -- apps packages e2e)
+    while IFS= read -r path; do
       case "$path" in
         apps/frontend/src/components/ui/card.tsx|\
         apps/frontend/src/features/media/MediaPicker.tsx|\
@@ -24,15 +26,35 @@ if git rev-parse --verify HEAD >/dev/null 2>&1 && ! git diff --cached --quiet --
         apps/frontend/src/features/profile/EditProfileForm.test.tsx|\
         e2e/profile.spec.ts|\
         e2e/routes.spec.ts) ;;
+        apps/backend/src/modules/search/search.router.ts|\
+        apps/backend/src/modules/search/search.service.ts|\
+        apps/backend/test/search.test.ts|\
+        apps/frontend/src/app/search/page.tsx|\
+        apps/frontend/src/features/search/SearchBox.tsx|\
+        apps/frontend/src/features/search/SearchHistory.tsx|\
+        apps/frontend/src/features/search/search.api.ts|\
+        apps/frontend/src/features/search/search.test.tsx|\
+        e2e/search.spec.ts) check_search_004=true ;;
         *)
           printf 'Для этого файла требуется обычная проверка AW: %s\n' "$path" >&2
           exit 1
           ;;
       esac
-    done
+    done <<EOF
+$staged_paths
+EOF
     npm run typecheck
   else
     node scripts/aw.mjs check
   fi
 fi
 npx --no-install lint-staged
+
+if [ "$check_search_004" = true ]; then
+  git ls-files --error-unmatch -- changes/004-search/gate-4.txt >/dev/null
+  if ! git diff --quiet -- tz changes/004-search; then
+    printf 'Для проверки 004 добавьте в индекс согласованные документы и доказательства.\n' >&2
+    exit 1
+  fi
+  node scripts/aw.mjs stop 004
+fi

@@ -14,13 +14,26 @@ import {
 const searchIdParams = z.object({ searchId: z.uuid() })
 const searchQuery = z.object({ q: z.string().trim().min(1).max(100) })
 
+const emptyHistoryInput = z.strictObject({})
+
 export const searchRouter = Router()
 
 searchRouter.get('/search/users', async (request, response) => {
+  const site = request.get('sec-fetch-site')
+  if (site === 'cross-site' || site === 'same-site') return sendError(response, 'FORBIDDEN')
   const query = searchQuery.safeParse(request.query)
   if (!query.success) return sendError(response, 'VALIDATION', 'q')
 
+  if (request.method === 'HEAD') return response.status(200).end()
+
   response.json(await searchUsers(getUserId(response), query.data.q))
+})
+
+searchRouter.use('/me/search-history', (request, response, next) => {
+  const query = emptyHistoryInput.safeParse(request.query)
+  const body = emptyHistoryInput.safeParse(request.body ?? {})
+  if (!query.success || !body.success) return sendError(response, 'VALIDATION')
+  next()
 })
 
 searchRouter.get('/me/search-history', async (_request, response) => {

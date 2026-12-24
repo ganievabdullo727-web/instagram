@@ -1,11 +1,20 @@
 // 004 · Поиск · Dev 1 · Abdullo
 // Запросы из браузера: кнопки, формы и догрузка списков.
-import type { ErrorCode, UserCard } from '@instagram/shared'
+import type { ErrorCode, SearchHistoryItem, UserCard } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
 export async function searchUsers(q: string) {
   try {
     const { data } = await api.get<UserCard[]>('/search/users', { params: { q } })
+    return data
+  } catch {
+    return null
+  }
+}
+
+export async function getSearchHistory() {
+  try {
+    const { data } = await api.get<SearchHistoryItem[]>('/me/search-history')
     return data
   } catch {
     return null
