@@ -1,6 +1,7 @@
 // 013 · Медиа · Dev 3 · Daler
 // Адреса и проверка входа готовы. Логику пишите в media.service.ts.
 import { Router } from 'express'
+import { basename, dirname } from 'node:path'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'
 import { sendError } from '../../lib/send-error.js'
@@ -30,5 +31,5 @@ mediaRouter.get('/media/:mediaId', async (request, response) => {
   if (typeof result === 'string') return sendError(response, result)
   response.set('Cache-Control', 'private, no-store')
   response.set('X-Content-Type-Options', 'nosniff')
-  response.type(result.mimeType).sendFile(result.path)
+  response.type(result.mimeType).sendFile(basename(result.path), { root: dirname(result.path) })
 })

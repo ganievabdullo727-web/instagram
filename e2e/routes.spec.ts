@@ -40,6 +40,10 @@ for (const [path, title] of routes) {
     expect(response?.status()).toBe(200)
     await expect(page).toHaveURL(target)
     await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
+    if (path === '/settings/profile') {
+      await expect(page.getByRole('textbox', { name: 'Имя пользователя' })).toBeVisible()
+      await expect(page.getByLabel('Новое фото')).toHaveCSS('width', '1px')
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }

@@ -65,11 +65,6 @@ test('[002-AC1] фото профиля сохраняется через 013', 
   )
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
   const result = await response
-  if (result.status() === 501) {
-    expect((await result.json()).code).toBe('NOT_READY')
-    await expect(page.getByText('Эта функция ещё не готова.')).toBeVisible()
-    test.fixme(true, '013 saveMedia возвращает NOT_READY')
-  }
   expect(result.ok()).toBe(true)
   const media = await result.json()
   await expect(page.getByText('Сохранено', { exact: true })).toBeVisible()

@@ -21,7 +21,7 @@ export default function AppShell({
   return (
     <>
       <Sidebar username={username} />
-      <TopBar ownProfile={pathname === '/profile/' + username} />
+      <TopBar ownProfile={pathname.toLowerCase() === '/profile/' + username.toLowerCase()} />
       <div className="min-h-dvh pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0 md:pl-18 min-[1264px]:pl-61">
         {children}
       </div>

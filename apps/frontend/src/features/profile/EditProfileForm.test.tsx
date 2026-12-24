@@ -29,6 +29,13 @@ const settings = {
   isPrivate: false,
 }
 
+test('[014-AC4] скрытое поле выбора фото не растягивается на ширину страницы', () => {
+  render(<EditProfileForm settings={settings} />)
+  const input = screen.getByLabelText('Новое фото')
+  expect(input.classList.contains('sr-only')).toBe(true)
+  expect(input.classList.contains('w-full')).toBe(false)
+})
+
 test('[002-AC1] форма передаёт загруженный аватар и выбранную приватность', async () => {
   const file = new File(['image'], 'test.png', { type: 'image/png' })
   vi.mocked(uploadMedia).mockResolvedValue({ mediaId: 'avatar', kind: 'IMAGE' })
@@ -51,6 +58,32 @@ test('[002-AC3] отказ сохраняет ввод и отмечает по�
   expect(username.getAttribute('aria-invalid')).toBe('true')
   expect(screen.getByDisplayValue('taken')).toBeTruthy()
 })
+test('[002-AC1] повторное сохранение использует уже загруженное фото', async () => {
+  const file = new File(['image'], 'new-photo.png', { type: 'image/png' })
+  vi.mocked(uploadMedia).mockResolvedValue({ mediaId: 'new-avatar', kind: 'IMAGE' })
+  vi.mocked(updateProfile).mockResolvedValueOnce('SERVER_ERROR').mockResolvedValueOnce(undefined)
+  render(<EditProfileForm settings={settings} />)
+  fireEvent.change(screen.getByLabelText('Новое фото'), { target: { files: [file] } })
+  const save = screen.getByRole('button', { name: 'Сохранить' })
+  fireEvent.click(save)
+  await screen.findByRole('alert')
+  expect(screen.getByText('new-photo.png')).toBeTruthy()
+  fireEvent.click(save)
+  expect(await screen.findByText('Сохранено')).toBeTruthy()
+  expect(uploadMedia).toHaveBeenCalledTimes(1)
+  expect(updateProfile).toHaveBeenLastCalledWith({ ...settings, avatarId: 'new-avatar' })
+})
+
+test('[013-AC6] форма сразу сообщает о неподходящем формате аватара', async () => {
+  const file = new File(['text'], 'note.txt', { type: 'text/plain' })
+  render(<EditProfileForm settings={settings} />)
+  fireEvent.change(screen.getByLabelText('Новое фото'), { target: { files: [file] } })
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Выберите фото в формате JPEG, PNG или WebP.',
+  )
+  expect(uploadMedia).not.toHaveBeenCalled()
+})
+
 afterAll(() => {
   vi.unstubAllGlobals()
 })

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import PasswordInput from './PasswordInput'
 import { errorMessages } from '@/lib/error-messages'
 import { login } from './account.api'
 
@@ -68,9 +69,8 @@ export default function LoginScreen() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="password">Пароль</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="current-password"
             disabled={isSubmitting}
             aria-invalid={errors.password !== undefined}

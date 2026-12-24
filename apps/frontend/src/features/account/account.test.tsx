@@ -52,13 +52,13 @@ test('[001-AC9] сервер получает только текущий и п�
   fireEvent.change(screen.getByLabelText('Повторите новый пароль'), {
     target: { value: 'demo-err' },
   })
-  fireEvent.click(screen.getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить пароль' }))
   expect(await screen.findByText('Пароли не совпадают.')).toBeTruthy()
   expect(changePassword).not.toHaveBeenCalled()
   fireEvent.change(screen.getByLabelText('Повторите новый пароль'), {
     target: { value: 'demo-new' },
   })
-  fireEvent.click(screen.getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить пароль' }))
   expect(await screen.findByRole('status')).toBeTruthy()
   expect(changePassword).toHaveBeenCalledWith({
     currentPassword: 'demo-old',
@@ -75,3 +75,38 @@ test('[001-AC5] вход сохраняет логин после отказа',
   expect((await screen.findByRole('alert')).textContent).toBe('Неверный логин или пароль.')
   expect(screen.getByDisplayValue('demo')).toBeTruthy()
 })
+
+test.each([
+  { Screen: LoginScreen, label: 'Пароль', show: 'Показать пароль', hide: 'Скрыть пароль' },
+  { Screen: RegisterScreen, label: 'Пароль', show: 'Показать пароль', hide: 'Скрыть пароль' },
+  {
+    Screen: PasswordScreen,
+    label: 'Новый пароль',
+    show: 'Показать новый пароль',
+    hide: 'Скрыть новый пароль',
+  },
+])(
+  '[001] $show раскрывает только выбранное поле и сохраняет ввод',
+  ({ Screen, label, show, hide }) => {
+    render(<Screen />)
+    const field = screen.getByLabelText(label, { exact: true })
+    const buttons = screen.getAllByRole('button', { name: show })
+    expect(buttons).toHaveLength(1)
+    expect(field.getAttribute('type')).toBe('password')
+    fireEvent.change(field, { target: { value: 'test-value-1' } })
+    expect(buttons[0].getAttribute('type')).toBe('button')
+    fireEvent.click(buttons[0])
+    expect(field.getAttribute('type')).toBe('text')
+    if (label === 'Новый пароль') {
+      expect(screen.getByLabelText('Текущий пароль', { exact: true }).getAttribute('type')).toBe(
+        'password',
+      )
+    }
+    fireEvent.click(screen.getByRole('button', { name: hide }))
+    expect(field.getAttribute('type')).toBe('password')
+    expect(screen.getByDisplayValue('test-value-1')).toBe(field)
+    expect(login).not.toHaveBeenCalled()
+    expect(register).not.toHaveBeenCalled()
+    expect(changePassword).not.toHaveBeenCalled()
+  },
+)
