@@ -1,17 +1,138 @@
-import { describe, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import express from 'express'
+import request from 'supertest'
+import { postsRouter } from '../src/modules/posts/posts.router.js'
+import { createPost, getPost } from '../src/modules/posts/posts.service.js'
+import { checkMedia } from '../src/modules/media/media.service.js'
+import { prisma } from '../src/lib/prisma.js'
+
+vi.mock('../src/modules/media/media.service.js', () => ({ checkMedia: vi.fn() }))
+vi.mock('../src/lib/prisma.js', () => ({
+  prisma: {
+    post: {
+      findFirst: vi.fn(),
+      updateMany: vi.fn(),
+      create: vi.fn(async ({ data }) => ({
+        id: 'post',
+        author: { id: data.authorId, username: 'tester', fullName: 'Тест', avatarId: null },
+        createdAt: new Date(),
+        caption: data.caption,
+        media: data.media.create.map((el: { mediaId: string }) => ({
+          ...el,
+          media: { kind: el.mediaId === 'video' ? 'VIDEO' : 'IMAGE' },
+        })),
+      })),
+    },
+  },
+}))
+
+vi.mock('../src/modules/access/access.service.js', () => ({
+  visibleAuthor: vi.fn(() => ({ isPrivate: false })),
+}))
 
 // 006 · Dev 2 · Murod. Строки взяты из changes/006-posts/plan.md.
 // Берите одну: замените it.todo на it, увидьте падение, потом пишите логику.
 describe('006 posts', () => {
+  it('[006-AC9] проверяет доступ и архив при чтении поста', async () => {
+    vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(null)
+    expect(await getPost('viewer', 'post')).toBe('NOT_FOUND')
+    expect(prisma.post.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'post',
+          author: { isPrivate: false },
+          OR: [{ archivedAt: null }, { authorId: 'viewer' }],
+        },
+      }),
+    )
+  })
+  it('[006-AC1][006-AC2] проверяет медиа и записывает позиции вместе с постом', async () => {
+    for (const mediaIds of [['photo'], ['video'], ['video', 'photo']]) {
+      for (const caption of ['', 'Описание']) {
+        const post = await createPost('author', { mediaIds, caption })
+        expect(checkMedia).toHaveBeenCalledWith('author', mediaIds, 'POST')
+        expect(prisma.post.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: {
+              authorId: 'author',
+              caption,
+              media: { create: mediaIds.map((el, index) => ({ mediaId: el, position: index })) },
+            },
+          }),
+        )
+        expect(post).toMatchObject({
+          caption,
+          media: mediaIds.map((el) => ({ mediaId: el, kind: el === 'video' ? 'VIDEO' : 'IMAGE' })),
+        })
+      }
+    }
+  })
+
+  it('[006-AC3][006-AC4] при отказе не создаёт даже часть поста', async () => {
+    vi.clearAllMocks()
+    for (const mediaIds of [
+      [],
+      ['a', 'a'],
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'],
+    ]) {
+      expect(await createPost('author', { mediaIds, caption: '' })).toBe('VALIDATION')
+    }
+    vi.mocked(checkMedia).mockResolvedValueOnce('FORBIDDEN')
+    expect(await createPost('author', { mediaIds: ['a', 'foreign', 'b'], caption: '' })).toBe(
+      'FORBIDDEN',
+    )
+    expect(prisma.post.create).not.toHaveBeenCalled()
+  })
   it.todo(
     '[006-AC1][006-AC2] фото и видео с подписью и без неё, смешанные наборы из 2 и 10 элементов после повторного чтения',
   )
   it.todo(
     '[006-AC3][006-AC4] 0, 11 файлов и невалидная середина карусели дают отказ без поста и связей',
   )
-  it.todo(
-    '[006-AC5][006-AC7][006-AC8] описание меняется без перестановки файлов, подмена состава и все операции из чужого сеанса отклонены',
-  )
+  describe('PATCH /posts/:postId', () => {
+    const postId = '00000000-0000-4000-8000-000000000006'
+    const path = '/posts/' + postId
+    const app = express()
+    app.use(express.json())
+    app.use((_request, response, next) => {
+      response.locals.userId = 'viewer'
+      next()
+    })
+    app.use(postsRouter)
+
+    it('[006-AC5] меняет только описание, в том числе на пустое', async () => {
+      for (const caption of ['Новая подпись', '']) {
+        vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
+        await request(app)
+          .patch(path)
+          .send({ caption: ' ' + caption + ' ' })
+          .expect(204)
+        expect(prisma.post.updateMany).toHaveBeenLastCalledWith({
+          where: { id: postId, authorId: 'viewer' },
+          data: { caption },
+        })
+      }
+    })
+
+    it('[006-AC7] для чужого или отсутствующего поста возвращает 404', async () => {
+      vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 0 })
+      await request(app)
+        .patch(path)
+        .send({ caption: 'Изменение' })
+        .expect(404, { code: 'NOT_FOUND' })
+    })
+
+    it('[006-AC8] отклоняет замену файлов, порядка и автора до записи', async () => {
+      vi.clearAllMocks()
+      for (const fields of [{ mediaIds: [postId] }, { position: 1 }, { authorId: postId }]) {
+        await request(app)
+          .patch(path)
+          .send({ caption: 'Подмена', ...fields })
+          .expect(400)
+      }
+      expect(prisma.post.updateMany).not.toHaveBeenCalled()
+    })
+  })
   it.todo(
     '[006-AC6] два переключателя независимы, 007 отклоняет комментарии и ответы при отключении',
   )
