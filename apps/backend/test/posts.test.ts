@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import express from 'express'
 import request from 'supertest'
 import { postsRouter } from '../src/modules/posts/posts.router.js'
-import { createPost, getPost } from '../src/modules/posts/posts.service.js'
+import {
+  archivePost,
+  createPost,
+  getPost,
+  getPostArchive,
+  restorePost,
+} from '../src/modules/posts/posts.service.js'
 import { checkMedia } from '../src/modules/media/media.service.js'
 import { prisma } from '../src/lib/prisma.js'
 
@@ -11,6 +17,7 @@ vi.mock('../src/lib/prisma.js', () => ({
   prisma: {
     post: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       updateMany: vi.fn(),
       create: vi.fn(async ({ data }) => ({
         id: 'post',
@@ -194,6 +201,104 @@ describe('006 posts', () => {
     })
   })
   it.todo('[006-AC6] 007 отклоняет комментарии и ответы при отключении обсуждения')
+
+  it('[006-AC9][006-AC10] меняет только archivedAt у своего поста', async () => {
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
+    expect(await archivePost('owner', 'post')).toBeUndefined()
+    expect(prisma.post.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'post', authorId: 'owner', archivedAt: null },
+      data: { archivedAt: expect.any(Date) },
+    })
+
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
+    expect(await restorePost('owner', 'post')).toBeUndefined()
+    expect(prisma.post.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'post', authorId: 'owner' },
+      data: { archivedAt: null },
+    })
+  })
+
+  it('[006-AC9] повторный запрос сохраняет исходную дату архивации', async () => {
+    vi.clearAllMocks()
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 0 })
+    vi.mocked(prisma.post.findFirst).mockResolvedValueOnce({
+      id: 'post',
+      authorId: 'owner',
+      createdAt: new Date('2026-01-01T12:00:00Z'),
+      archivedAt: new Date('2026-01-02T12:00:00Z'),
+      caption: '',
+      hideLikes: false,
+      commentsDisabled: false,
+    })
+
+    expect(await archivePost('owner', 'post')).toBeUndefined()
+    expect(prisma.post.updateMany).toHaveBeenCalledTimes(1)
+    expect(prisma.post.updateMany).toHaveBeenCalledWith({
+      where: { id: 'post', authorId: 'owner', archivedAt: null },
+      data: { archivedAt: expect.any(Date) },
+    })
+  })
+
+  it('[006-AC7] не даёт менять архив другого автора', async () => {
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 0 })
+    vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(null)
+    expect(await archivePost('viewer', 'post')).toBe('NOT_FOUND')
+    expect(prisma.post.findFirst).toHaveBeenLastCalledWith({
+      where: { id: 'post', authorId: 'viewer', archivedAt: { not: null } },
+      select: { id: true },
+    })
+
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 0 })
+    expect(await restorePost('viewer', 'post')).toBe('NOT_FOUND')
+  })
+
+  it('[006-AC9] возвращает 20 своих постов и курсор последнего', async () => {
+    const posts = []
+    const date = new Date('2026-01-01T12:00:00Z')
+
+    for (let i = 30; i >= 10; i--) {
+      posts.push({
+        id: 'post-' + i,
+        authorId: 'owner',
+        createdAt: date,
+        archivedAt: date,
+        caption: '',
+        hideLikes: false,
+        commentsDisabled: false,
+        media: [{ mediaId: 'video', media: { kind: 'VIDEO' } }],
+        _count: { media: 2 },
+      })
+    }
+
+    vi.mocked(prisma.post.findMany).mockResolvedValueOnce(posts)
+    const page = await getPostArchive('owner')
+    expect(prisma.post.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { authorId: 'owner', archivedAt: { not: null }, media: { some: {} } },
+        take: 21,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+    )
+    expect(page.items).toHaveLength(20)
+    expect(page.items[0]).toMatchObject({ mediaKind: 'VIDEO', mediaCount: 2 })
+    expect(page.nextCursor).toBe('2026-01-01T12:00:00.000Z_post-11')
+
+    vi.mocked(prisma.post.findMany).mockResolvedValueOnce([posts[20]])
+    const last = await getPostArchive('owner', page.nextCursor ?? undefined)
+    expect(prisma.post.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          authorId: 'owner',
+          archivedAt: { not: null },
+          media: { some: {} },
+          OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { lt: 'post-11' } }],
+        },
+      }),
+    )
+    expect(last.items.map((el) => el.id)).toEqual(['post-10'])
+    expect(last.nextCursor).toBeNull()
+  })
+
   it.todo(
     '[006-AC9][006-AC10] пост исчезает для зрителя даже по ссылке, после восстановления у разрешённых зрителей совпадают дата, лайки и комментарии',
   )
