@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createPost } from './posts.api'
-import { uploadMedia } from '@/features/media/media.api'
 import { errorMessages } from '@/lib/error-messages'
 import DialogDiscardPost from './DialogDiscardPost'
 import { useForm } from 'react-hook-form'
@@ -12,7 +11,6 @@ import { z } from 'zod'
 import { ChevronLeft, X, SquarePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
@@ -27,7 +25,6 @@ import { cn } from '@/lib/utils'
 
 const schema = z.object({ caption: z.string().trim().max(2200, 'Не больше 2200 символов') })
 type PostInput = z.infer<typeof schema>
-type PostFile = UploadedMedia & { name: string }
 type Step = 'select' | 'preview' | 'caption'
 
 export default function CreatePostPage() {
@@ -35,8 +32,8 @@ export default function CreatePostPage() {
   const [open, setOpen] = useState(true)
   const [confirm, setConfirm] = useState(false)
   const [step, setStep] = useState<Step>('select')
-  const [items, setItems] = useState<PostFile[]>([])
-  const [saving, setSaving] = useState(false)
+  const [items, setItems] = useState<UploadedMedia[]>([])
+  const [hasSelection, setHasSelection] = useState(false)
   const [hasCaption, setHasCaption] = useState(false)
   const [error, setError] = useState('')
   const {
@@ -49,37 +46,18 @@ export default function CreatePostPage() {
     defaultValues: { caption: '' },
   })
 
-  const handleSelect = async (files: FileList) => {
-    if (saving || isSubmitting) return
-    if (files.length === 0) return
-    if (items.length + files.length > 10) return setError('Можно выбрать до 10 файлов')
-    for (const file of files) {
-      const photo = file.type.slice(0, 6) === 'image/'
-      const video = file.type.slice(0, 6) === 'video/'
-      if (!photo && !video) return setError(file.name + ' — ' + errorMessages.FILE_TYPE)
-      if (file.size > (photo ? 10000000 : 50000000))
-        return setError(file.name + ' — ' + errorMessages.FILE_TOO_LARGE)
-    }
+  const handleMedia = (media: UploadedMedia[]) => {
+    setHasSelection(true)
     setError('')
-    setSaving(true)
-    const uploaded: PostFile[] = []
-    for (const file of files) {
-      const result = await uploadMedia(file, 'POST')
-      if (typeof result === 'string') {
-        setSaving(false)
-        return setError(file.name + ' — ' + errorMessages[result])
-      }
-      uploaded.push({ mediaId: result.mediaId, name: file.name, kind: result.kind })
-    }
-    setItems([...items, ...uploaded])
-    setSaving(false)
-    setStep('preview')
+    setItems(media)
+    setStep(media.length > 0 ? 'preview' : 'select')
   }
 
   const handleDiscard = () => {
     reset()
     setError('')
     setHasCaption(false)
+    setHasSelection(false)
     setItems([])
     setStep('select')
     setConfirm(false)
@@ -88,8 +66,8 @@ export default function CreatePostPage() {
   }
 
   const handleClose = () => {
-    if (saving || isSubmitting) return
-    if (items.length > 0 || hasCaption) return setConfirm(true)
+    if (isSubmitting) return
+    if (hasSelection || hasCaption) return setConfirm(true)
     handleDiscard()
   }
 
@@ -99,7 +77,7 @@ export default function CreatePostPage() {
   }
 
   const onSubmit = async (data: PostInput) => {
-    if (items.length === 0 || saving || isSubmitting) return
+    if (items.length === 0 || isSubmitting) return
     setError('')
     const mediaIds = items.map((el) => el.mediaId)
     const result = await createPost({ mediaIds, caption: data.caption })
@@ -134,7 +112,7 @@ export default function CreatePostPage() {
                 size="icon"
                 aria-label="Назад"
                 className="absolute left-1 size-11"
-                disabled={saving || isSubmitting}
+                disabled={isSubmitting}
                 onClick={handleBack}
               >
                 <ChevronLeft className="size-6" />
@@ -150,7 +128,7 @@ export default function CreatePostPage() {
               <Button
                 variant="ghost"
                 className="absolute right-1 h-11 text-primary md:h-9"
-                disabled={saving}
+                disabled={items.length === 0 || isSubmitting}
                 onClick={() => setStep('caption')}
               >
                 Далее
@@ -162,6 +140,7 @@ export default function CreatePostPage() {
                 size="icon"
                 aria-label="Закрыть"
                 className="absolute right-1 size-11"
+                disabled={isSubmitting}
                 onClick={handleClose}
               >
                 <X className="size-5" />
@@ -171,14 +150,9 @@ export default function CreatePostPage() {
           <div className="flex min-w-0 flex-col md:flex-row">
             {/* Выбор файлов и порядок */}
             <MediaPicker
-              items={items}
-              editing={!showCaption && !saving}
-              onSelect={handleSelect}
-              onChange={(next) => {
-                setItems(next)
-                setError('')
-                if (next.length === 0) setStep('select')
-              }}
+              purpose="POST"
+              onChange={handleMedia}
+              disabled={showCaption || isSubmitting}
             />
             {/* Описание */}
             {step === 'caption' && (
@@ -202,20 +176,16 @@ export default function CreatePostPage() {
                     {errors.caption.message}
                   </p>
                 )}
-                <Button type="submit" disabled={saving || isSubmitting} className="h-11 md:h-9">
+                <Button
+                  type="submit"
+                  disabled={items.length === 0 || isSubmitting}
+                  className="h-11 md:h-9"
+                >
                   {isSubmitting ? 'Сохранение…' : 'Поделиться'}
                 </Button>
               </form>
             )}
           </div>
-          {saving && (
-            <div className="flex flex-col gap-2 p-4">
-              <Progress value={null} aria-label="Загрузка файлов" className="bg-primary/20" />
-              <p role="status" className="text-sm">
-                Загрузка…
-              </p>
-            </div>
-          )}
           {error && (
             <p role="alert" className="p-4 text-sm text-destructive">
               {error}
