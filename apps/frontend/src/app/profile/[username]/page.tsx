@@ -1,12 +1,15 @@
-type ProfilePageProps = { params: Promise<{ username: string }> }
+import ProfileScreen from '@/features/profile/ProfileScreen'
 
-export default async function ProfilePage({ params }: ProfilePageProps) {
+interface ProfilePageProps {
+  params: Promise<{ username: string }>
+  searchParams: Promise<{ tab?: string }>
+}
+
+export default async function ProfilePage({ params, searchParams }: ProfilePageProps) {
   const { username } = await params
-
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="text-xl font-semibold break-words">{username}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">002 · Abdullo · features/profile</p>
+    <main className="mx-auto w-full max-w-[935px]">
+      <ProfileScreen username={username} tab={(await searchParams).tab} />
     </main>
   )
 }

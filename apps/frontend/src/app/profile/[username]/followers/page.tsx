@@ -1,12 +1,15 @@
-type FollowersPageProps = { params: Promise<{ username: string }> }
+import ProfileScreen from '@/features/profile/ProfileScreen'
 
-export default async function FollowersPage({ params }: FollowersPageProps) {
+interface FollowersPageProps {
+  searchParams: Promise<{ tab?: string }>
+  params: Promise<{ username: string }>
+}
+
+export default async function FollowersPage({ params, searchParams }: FollowersPageProps) {
   const { username } = await params
-
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="text-xl font-semibold break-words">Подписчики {username}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">002 · Abdullo · features/profile</p>
+    <main className="mx-auto w-full max-w-[935px]">
+      <ProfileScreen tab={(await searchParams).tab} username={username} list="followers" />
     </main>
   )
 }

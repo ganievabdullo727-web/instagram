@@ -32,11 +32,14 @@ const routes = [
 
 for (const [path, title] of routes) {
   test(`[014-AC4] ${path} открывается без горизонтальной прокрутки`, async ({ page }) => {
-    if (path !== '/login' && path !== '/register') await registerForTest(page.request)
-    const response = await page.goto(path)
+    const username =
+      path === '/login' || path === '/register' ? '' : await registerForTest(page.request)
+    const target = path.replace('/profile/demo', '/profile/' + username)
+    const heading = path.startsWith('/profile/') ? title.replace('demo', username) : title
+    const response = await page.goto(target)
     expect(response?.status()).toBe(200)
-    await expect(page).toHaveURL(path)
-    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+    await expect(page).toHaveURL(target)
+    await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }
