@@ -1,14 +1,27 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Post } from '@instagram/shared'
+import { getConversationsPage, openConversation, sendMessage } from '@/features/direct/direct.api'
+import { searchUsers } from '@/features/search/search.api'
+import { deletePost, togglePostArchive } from './posts.api'
 import PostMenu from './PostMenu'
 import PostCard from './PostCard'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }) }))
+vi.mock('./posts.api', () => ({ deletePost: vi.fn(), togglePostArchive: vi.fn() }))
 
 vi.mock('./DialogEditCaption', () => ({ default: () => null }))
+vi.mock('@/features/direct/direct.api', () => ({
+  getConversationsPage: vi.fn(),
+  openConversation: vi.fn(),
+  sendMessage: vi.fn(),
+}))
+vi.mock('@/features/search/search.api', () => ({ searchUsers: vi.fn() }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
 
 const post: Post = {
   id: 'post',
@@ -42,7 +55,7 @@ test('[006-AC2] в карусели есть все файлы в порядке
 
 test('[006-AC6] при ошибке меню автора остаётся открытым для повторной попытки', async () => {
   const save = vi.fn().mockResolvedValueOnce('SERVER_ERROR').mockResolvedValueOnce(undefined)
-  render(<PostMenu post={post} onSave={save} />)
+  render(<PostMenu post={post} onSave={save} onShare={vi.fn()} />)
   fireEvent.click(screen.getAllByRole('button', { name: 'Меню публикации' })[1])
   fireEvent.click(screen.getByRole('button', { name: 'Выключить комментарии' }))
   expect((await screen.findByRole('alert')).textContent).toContain('Что-то пошло не так')
@@ -52,4 +65,98 @@ test('[006-AC6] при ошибке меню автора остаётся от�
   await screen.findAllByRole('button', { name: 'Меню публикации' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(save).toHaveBeenCalledTimes(2)
+})
+
+test('[006-AC12] зритель может скопировать ссылку при недоступном Direct', async () => {
+  vi.mocked(getConversationsPage).mockResolvedValueOnce(null)
+  render(<PostCard post={post} single />)
+  fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
+  expect(await screen.findByText('Не удалось загрузить диалоги.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Копировать ссылку' })).toBeTruthy()
+})
+
+test('[006-AC9][006-AC10] для архивной записи меню предлагает восстановление', async () => {
+  vi.mocked(togglePostArchive).mockResolvedValueOnce('SERVER_ERROR')
+  render(<PostCard post={{ ...post, archived: true }} single isOwner />)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Меню публикации' })[1])
+  fireEvent.click(screen.getByRole('button', { name: 'Восстановить' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Что-то пошло не так')
+  expect(togglePostArchive).toHaveBeenCalledWith(post.id, true)
+  expect(screen.getByRole('button', { name: 'Восстановить' })).toBeTruthy()
+})
+
+test('[006-AC11] удаление требует подтверждения и при отказе оставляет окно открытым', async () => {
+  vi.mocked(deletePost).mockResolvedValueOnce('SERVER_ERROR')
+  render(<PostCard post={post} single isOwner />)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Меню публикации' })[1])
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+  expect(screen.getByRole('alertdialog')).toBeTruthy()
+  expect(deletePost).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Что-то пошло не так')
+  expect(deletePost).toHaveBeenCalledWith(post.id)
+  expect(screen.getByRole('alertdialog')).toBeTruthy()
+})
+
+test('[006-AC12] передаёт в Direct только ID поста и сообщает об отказе', async () => {
+  const user = { id: 'reader', username: 'reader', fullName: 'Читатель', avatarId: null }
+  vi.mocked(getConversationsPage).mockResolvedValueOnce({
+    items: [{ id: 'chat', user, lastMessage: null, canSend: true, unreadCount: 0, online: false }],
+    nextCursor: null,
+  })
+  vi.mocked(sendMessage).mockResolvedValueOnce('CHAT_BLOCKED')
+  render(<PostCard post={post} single />)
+  fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'reader' }))
+  expect(sendMessage).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Написать')
+  expect(sendMessage).toHaveBeenCalledWith('chat', { postId: post.id })
+  expect(sendMessage).toHaveBeenCalledTimes(1)
+  vi.mocked(searchUsers).mockResolvedValueOnce([])
+  fireEvent.change(screen.getByRole('textbox', { name: 'Поиск' }), { target: { value: 'abc' } })
+  expect(await screen.findByText('Никого не найдено.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Отправить' })).toBeNull()
+})
+
+test('[006-AC12] повтор после отказа отправляет пост в уже открытый чат без двойного клика', async () => {
+  const user = { id: 'reader', username: 'reader', fullName: 'Читатель', avatarId: null }
+  vi.mocked(getConversationsPage).mockResolvedValueOnce({ items: [], nextCursor: null })
+  vi.mocked(searchUsers).mockResolvedValueOnce([user])
+  vi.mocked(openConversation).mockResolvedValueOnce({
+    id: 'opened',
+    user,
+    lastMessage: null,
+    canSend: true,
+    unreadCount: 0,
+    online: false,
+  })
+  vi.mocked(sendMessage).mockResolvedValueOnce('SERVER_ERROR').mockResolvedValueOnce({
+    id: 'message',
+    senderId: 'owner',
+    conversationId: 'opened',
+    text: '',
+    mediaId: null,
+    mediaKind: null,
+    postId: post.id,
+    createdAt: post.createdAt,
+    readAt: null,
+    reactions: [],
+  })
+  render(<PostCard post={post} single />)
+  fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
+  await screen.findByText('Пока нет диалогов.')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Поиск' }), { target: { value: 'reader' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'reader' }))
+  const send = screen.getByRole('button', { name: 'Отправить' })
+  fireEvent.click(send)
+  fireEvent.click(send)
+  await screen.findByRole('alert')
+  expect(sendMessage).toHaveBeenCalledTimes(1)
+  fireEvent.click(send)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(openConversation).toHaveBeenCalledTimes(1)
+  expect(openConversation).toHaveBeenCalledWith({ userId: user.id })
+  expect(sendMessage).toHaveBeenCalledTimes(2)
+  expect(sendMessage).toHaveBeenLastCalledWith('opened', { postId: post.id })
 })

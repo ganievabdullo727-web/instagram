@@ -5,20 +5,26 @@ import { postsRouter } from '../src/modules/posts/posts.router.js'
 import {
   archivePost,
   createPost,
+  deletePost,
   getPost,
   getPostArchive,
   restorePost,
 } from '../src/modules/posts/posts.service.js'
 import { checkMedia } from '../src/modules/media/media.service.js'
+import { visibleAuthor } from '../src/modules/access/access.service.js'
 import { prisma } from '../src/lib/prisma.js'
 
 vi.mock('../src/modules/media/media.service.js', () => ({ checkMedia: vi.fn() }))
 vi.mock('../src/lib/prisma.js', () => ({
   prisma: {
+    $transaction: vi.fn(async (action) => action(prisma)),
+    postMedia: { findMany: vi.fn() },
+    media: { deleteMany: vi.fn() },
     post: {
       findFirst: vi.fn(),
       findMany: vi.fn(),
       updateMany: vi.fn(),
+      deleteMany: vi.fn(),
       create: vi.fn(async ({ data }) => ({
         id: 'post',
         author: { id: data.authorId, username: 'tester', fullName: 'Тест', avatarId: null },
@@ -75,7 +81,7 @@ describe('006 posts', () => {
     }
   })
 
-  it('[006-AC3][006-AC4] при отказе не создаёт даже часть поста', async () => {
+  it('[006-AC3][006-AC4] отклоняет 0, 11 и повторяющиеся файлы до проверки медиа', async () => {
     vi.clearAllMocks()
     for (const mediaIds of [
       [],
@@ -84,17 +90,20 @@ describe('006 posts', () => {
     ]) {
       expect(await createPost('author', { mediaIds, caption: '' })).toBe('VALIDATION')
     }
+    expect(checkMedia).not.toHaveBeenCalled()
+    expect(prisma.post.create).not.toHaveBeenCalled()
+  })
+
+  it('[006-AC4] чужой файл в середине не оставляет поста и связей', async () => {
+    vi.clearAllMocks()
+    const mediaIds = ['a', 'foreign', 'b']
     vi.mocked(checkMedia).mockResolvedValueOnce('FORBIDDEN')
-    expect(await createPost('author', { mediaIds: ['a', 'foreign', 'b'], caption: '' })).toBe(
-      'FORBIDDEN',
-    )
+    expect(await createPost('author', { mediaIds, caption: '' })).toBe('FORBIDDEN')
+    expect(checkMedia).toHaveBeenCalledWith('author', mediaIds, 'POST')
     expect(prisma.post.create).not.toHaveBeenCalled()
   })
   it.todo(
     '[006-AC1][006-AC2] фото и видео с подписью и без неё, смешанные наборы из 2 и 10 элементов после повторного чтения',
-  )
-  it.todo(
-    '[006-AC3][006-AC4] 0, 11 файлов и невалидная середина карусели дают отказ без поста и связей',
   )
   describe('PATCH /posts/:postId', () => {
     const postId = '00000000-0000-4000-8000-000000000006'
@@ -299,10 +308,76 @@ describe('006 posts', () => {
     expect(last.nextCursor).toBeNull()
   })
 
-  it.todo(
-    '[006-AC9][006-AC10] пост исчезает для зрителя даже по ссылке, после восстановления у разрешённых зрителей совпадают дата, лайки и комментарии',
-  )
-  it.todo(
-    '[006-AC11] удаление активного и архивного постов закрывает карточку и файл по старым адресам',
-  )
+  it('[006-AC9][006-AC10] после восстановления заново проверяет доступ и возвращает дату и отклики', async () => {
+    const post = {
+      id: 'post',
+      authorId: 'owner',
+      author: { id: 'owner', username: 'owner', fullName: 'Автор', avatarId: null },
+      createdAt: new Date('2026-01-01T12:00:00Z'),
+      archivedAt: null,
+      caption: 'Фото',
+      hideLikes: false,
+      commentsDisabled: false,
+      media: [{ mediaId: 'photo', media: { kind: 'IMAGE' } }],
+      likes: [{ userId: 'viewer' }],
+      saved: [],
+      _count: { likes: 3, comments: 2 },
+    }
+    vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(post)
+    const original = await getPost('viewer', post.id)
+    expect(original).toMatchObject({
+      createdAt: post.createdAt.toISOString(),
+      liked: true,
+      likeCount: 3,
+      commentCount: 2,
+    })
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
+    await archivePost('owner', post.id)
+    vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(null)
+    expect(await getPost('viewer', post.id)).toBe('NOT_FOUND')
+
+    vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
+    await restorePost('owner', post.id)
+    const audience = { followers: { some: { followerId: 'viewer' } } }
+    vi.mocked(visibleAuthor).mockReturnValueOnce(audience)
+    vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(post)
+    expect(await getPost('viewer', post.id)).toEqual(original)
+    expect(visibleAuthor).toHaveBeenLastCalledWith('viewer')
+    expect(prisma.post.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ author: audience }) }),
+    )
+  })
+
+  it('[006-AC7][006-AC11] чужой или уже удалённый пост не меняет файлы', async () => {
+    vi.clearAllMocks()
+    vi.mocked(prisma.postMedia.findMany).mockResolvedValueOnce([])
+    vi.mocked(prisma.post.deleteMany).mockResolvedValueOnce({ count: 0 })
+    expect(await deletePost('viewer', 'post')).toBe('NOT_FOUND')
+    expect(prisma.post.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'post', authorId: 'viewer' },
+    })
+    expect(prisma.media.deleteMany).not.toHaveBeenCalled()
+  })
+
+  it('[006-AC11] удаляет пост и только его файлы в одной транзакции', async () => {
+    vi.clearAllMocks()
+    vi.mocked(prisma.postMedia.findMany).mockResolvedValueOnce([
+      { postId: 'post', mediaId: 'first', position: 0 },
+      { postId: 'post', mediaId: 'second', position: 1 },
+    ])
+    vi.mocked(prisma.post.deleteMany).mockResolvedValueOnce({ count: 1 })
+    vi.mocked(prisma.media.deleteMany).mockResolvedValueOnce({ count: 2 })
+    expect(await deletePost('owner', 'post')).toBeUndefined()
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(prisma.postMedia.findMany).toHaveBeenCalledWith({
+      where: { postId: 'post', post: { authorId: 'owner' } },
+      select: { mediaId: true },
+    })
+    expect(prisma.post.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'post', authorId: 'owner' },
+    })
+    expect(prisma.media.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['first', 'second'] }, ownerId: 'owner', purpose: 'POST' },
+    })
+  })
 })

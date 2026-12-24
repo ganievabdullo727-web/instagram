@@ -7,13 +7,11 @@ import type {
   UpdatePostInput,
 } from '@instagram/shared'
 import { makeCursor, olderThan } from '../../lib/cursor.js'
-import { notReady } from '../../lib/not-ready.js'
 import { prisma } from '../../lib/prisma.js'
 import { checkMedia } from '../media/media.service.js'
 import { visibleAuthor } from '../access/access.service.js'
 
 // 006 · Публикации и архив · Dev 2 · Murod
-// Пишите тело функций вместо notReady. Имена, аргументы и ответ уже связаны с router и фронтендом.
 // Порядок работы и общие функции: docs/backend.md
 
 // POST /api/posts · 006-AC1, 006-AC2, 006-AC3, 006-AC4
@@ -123,10 +121,22 @@ export async function updatePost(
   if (count === 0) return 'NOT_FOUND'
 }
 
-// DELETE /api/posts/:postId · 006-AC8, 006-AC11
-// Удалить свой пост, активный или архивный.
+// DELETE /api/posts/:postId · 006-AC7, 006-AC11
 export async function deletePost(userId: string, postId: string): Promise<ErrorCode | undefined> {
-  return notReady('006 deletePost', { userId, postId })
+  return prisma.$transaction(async (tx) => {
+    // При удалении поста база удалит и связи PostMedia. Сначала запоминаем ID файлов.
+    const files = await tx.postMedia.findMany({
+      where: { postId, post: { authorId: userId } },
+      select: { mediaId: true },
+    })
+    const { count } = await tx.post.deleteMany({ where: { id: postId, authorId: userId } })
+    if (count === 0) return 'NOT_FOUND'
+
+    // Иначе 013 снова откроет автору файл как ещё не прикреплённый к посту.
+    await tx.media.deleteMany({
+      where: { id: { in: files.map((el) => el.mediaId) }, ownerId: userId, purpose: 'POST' },
+    })
+  })
 }
 
 // PUT /api/posts/:postId/archive · 006-AC8, 006-AC9, 006-AC10

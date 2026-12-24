@@ -11,15 +11,16 @@ interface PostListProps {
 }
 
 export default function PostList({ posts, single = false, userId }: PostListProps) {
+  const archived = single && posts?.[0]?.archived
   return (
     <main className="mx-auto flex w-full max-w-[470px] flex-col gap-6 pb-12">
       {/* Навигация */}
       <header className="flex items-center justify-between gap-2 border-b px-3 py-4 sm:px-0">
         {single ? (
           <Button asChild variant="ghost" className="h-11 md:h-9">
-            <Link href="/">
+            <Link href={archived ? '/archive' : '/'}>
               <ChevronLeft />
-              Лента
+              {archived ? 'Архив публикаций' : 'Лента'}
             </Link>
           </Button>
         ) : (

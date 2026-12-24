@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Heart, MessageCircle } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, MessageCircle, Send } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { getMediaUrl } from '@/features/media/media.api'
 import { cn } from '@/lib/utils'
 import { updatePost } from './posts.api'
 import PostMenu from './PostMenu'
+import DialogSharePost from './DialogSharePost'
 
 interface PostCardProps {
   post: Post
@@ -26,6 +27,7 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
   const router = useRouter()
   const carousel = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [settings, setSettings] = useState<UpdatePostInput>({})
   const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
 
@@ -65,7 +67,13 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
             {new Date(post.createdAt).toLocaleString('ru-RU', { timeZone: 'Asia/Dushanbe' })}
           </time>
         </div>
-        {isOwner && <PostMenu post={{ ...post, ...settings }} onSave={handleSave} />}
+        {isOwner && (
+          <PostMenu
+            post={{ ...post, ...settings }}
+            onSave={handleSave}
+            onShare={() => setSharing(true)}
+          />
+        )}
         {!single && (
           <Button asChild variant="ghost" className="h-11 md:h-9">
             <Link href={'/p/' + post.id}>Открыть пост</Link>
@@ -130,7 +138,7 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
           ))}
         </div>
       </CardContent>
-      {/* Счётчики */}
+      {/* Счётчики и отправка публикации */}
       <div className="flex items-center gap-4 px-3 md:px-0">
         <div className="flex items-center gap-2">
           <Heart aria-hidden="true" className={cn('size-6', post.liked && 'fill-like text-like')} />
@@ -150,7 +158,18 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
             </Badge>
           </div>
         )}
+        <Button
+          type="button"
+          aria-label="Поделиться"
+          variant="ghost"
+          size="icon"
+          className="size-11 md:size-9"
+          onClick={() => setSharing(true)}
+        >
+          <Send className="size-6" />
+        </Button>
       </div>
+      {sharing && <DialogSharePost postId={post.id} onClose={() => setSharing(false)} />}
 
       {/* Описание */}
       {post.caption && (

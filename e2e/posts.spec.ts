@@ -98,7 +98,7 @@ test('[006-AC4] ошибка добавления файла блокирует 
   await expect(dialog.getByRole('textbox', { name: 'Описание' })).toBeVisible()
 })
 
-test('[006-AC13] отмена выхода сохраняет выбранный файл и описание', async ({ page }, info) => {
+test('[006-AC13] закрытие пустой формы, отмена и удаление черновика', async ({ page }, info) => {
   await page.goto('/create')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible({ timeout: 3000 })
@@ -119,4 +119,218 @@ test('[006-AC13] отмена выхода сохраняет выбранный
   await page.getByRole('alertdialog').getByRole('button', { name: 'Отмена' }).click()
   await expect(caption).toHaveValue('Тестовая подпись')
   await expect(dialog.getByRole('img', { name: 'photo.png' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить черновик' }).click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/create')
+  await expect(dialog.getByRole('img', { name: 'photo.png' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Закрыть' }).click()
+  await expect(page).toHaveURL('/')
+})
+
+test('[006-AC3][006-AC4] чужой файл в середине не привязывает остальные фото', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const owner = page.request
+  const viewer = await playwright.request.newContext({ baseURL })
+  try {
+    await registerForTest(viewer)
+    const photo = await page.screenshot()
+    const mediaIds: string[] = []
+    for (const user of [owner, viewer, owner]) {
+      const upload = await user.post('/api/media?purpose=POST', {
+        headers: { 'Content-Type': 'image/png' },
+        data: photo,
+      })
+      expect(upload.status()).toBe(201)
+      mediaIds.push((await upload.json()).mediaId)
+    }
+    const publish = (ids: string[]) =>
+      owner.post('/api/posts', { data: { mediaIds: ids, caption: '' } })
+    expect((await publish([])).status()).toBe(400)
+    expect((await publish(mediaIds)).status()).toBe(404)
+    expect((await viewer.get('/api/media/' + mediaIds[0])).status()).toBe(404)
+    expect((await publish([mediaIds[0], mediaIds[2]])).status()).toBe(201)
+  } finally {
+    await viewer.dispose()
+  }
+})
+
+test('[006-AC5][006-AC7][006-AC8][006-AC9][006-AC10][006-AC11] доступ к посту и фото после архива и удаления', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const owner = page.request
+  const viewer = await playwright.request.newContext({ baseURL })
+  try {
+    await registerForTest(viewer)
+    await page.goto('/create')
+    const photo = await page.screenshot()
+    for (const archived of [false, true]) {
+      const mediaIds: string[] = []
+      for (let i = 0; i < 2; i++) {
+        const uploaded = await owner.post('/api/media?purpose=POST', {
+          headers: { 'Content-Type': 'image/png' },
+          data: photo,
+        })
+        expect(uploaded.status()).toBe(201)
+        mediaIds.push((await uploaded.json()).mediaId)
+      }
+      const created = await owner.post('/api/posts', { data: { mediaIds, caption: 'Фото' } })
+      expect(created.status()).toBe(201)
+      const post = await created.json()
+      const path = '/api/posts/' + post.id
+      const archive = '/api/me/archive'
+      expect((await viewer.get(path)).status()).toBe(200)
+      expect((await viewer.patch(path, { data: { caption: 'Чужая правка' } })).status()).toBe(404)
+      expect((await viewer.put(path + '/archive')).status()).toBe(404)
+      expect((await viewer.delete(path)).status()).toBe(404)
+      const swap = { mediaIds: [mediaIds[1], mediaIds[0]] }
+      expect((await owner.patch(path, { data: swap })).status()).toBe(400)
+      expect((await owner.patch(path, { data: { caption: 'Новая подпись' } })).status()).toBe(204)
+      expect(await (await viewer.get(path)).json()).toMatchObject({
+        caption: 'Новая подпись',
+        media: post.media,
+      })
+      for (const id of mediaIds) expect((await viewer.get('/api/media/' + id)).status()).toBe(200)
+
+      expect((await owner.put(path + '/archive')).status()).toBe(204)
+      expect((await viewer.delete(path + '/archive')).status()).toBe(404)
+      expect((await viewer.get(path)).status()).toBe(404)
+      expect((await viewer.delete(path)).status()).toBe(404)
+      expect((await (await owner.get(archive)).json()).items).toMatchObject([{ id: post.id }])
+      for (const id of mediaIds) {
+        expect((await viewer.get('/api/media/' + id)).status()).toBe(404)
+        expect((await owner.get('/api/media/' + id)).status()).toBe(200)
+      }
+      if (!archived) {
+        expect((await owner.delete(path + '/archive')).status()).toBe(204)
+        expect(await (await viewer.get(path)).json()).toMatchObject({
+          createdAt: post.createdAt,
+          media: post.media,
+          archived: false,
+        })
+      }
+
+      expect((await owner.delete(path)).status()).toBe(204)
+      expect((await owner.delete(path)).status()).toBe(404)
+      expect((await (await owner.get(archive)).json()).items).toEqual([])
+      for (const user of [owner, viewer]) {
+        expect((await user.get(path)).status()).toBe(404)
+        for (const id of mediaIds) expect((await user.get('/api/media/' + id)).status()).toBe(404)
+      }
+      const reused = await owner.post('/api/posts', { data: { mediaIds, caption: '' } })
+      expect(reused.status()).toBe(404)
+    }
+  } finally {
+    await viewer.dispose()
+  }
+})
+
+test('[006-AC12] зритель копирует ссылку, которая перестаёт открывать архивный пост', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  await page.goto('/create')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'example.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot(),
+  })
+  await dialog.getByRole('button', { name: 'Далее' }).click()
+  await dialog.getByRole('textbox', { name: 'Описание' }).fill('Проверка доступа по ссылке')
+  await dialog.getByRole('button', { name: 'Поделиться' }).click()
+  await expect(page).toHaveURL(/\/p\/[^/]+$/)
+  const link = page.url()
+  const viewer = await browser.newPage({ baseURL })
+  try {
+    await registerForTest(viewer.request)
+    await viewer.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await viewer.goto(link)
+    await viewer.getByRole('button', { name: 'Поделиться' }).click()
+    const share = viewer.getByRole('dialog', { name: 'Поделиться' })
+    await expect(share).toBeVisible()
+    await expect(share.getByRole('textbox', { name: 'Поиск' })).toBeVisible()
+    await viewer.screenshot({ path: info.outputPath('share.png') })
+    await share.getByRole('button', { name: 'Копировать ссылку' }).click()
+    await expect(share).toHaveCount(0)
+    const copied = await viewer.evaluate(() => navigator.clipboard.readText())
+    expect(copied).toBe(link)
+    const path = new URL(link).pathname.replace('/p/', '/api/posts/')
+    expect((await page.request.put(path + '/archive')).status()).toBe(204)
+    expect((await viewer.request.get(path)).status()).toBe(404)
+    await viewer.goto(copied)
+    await expect(viewer.getByRole('article')).toHaveCount(0)
+    await expect(viewer.getByText('Проверка доступа по ссылке')).toHaveCount(0)
+  } finally {
+    await viewer.close()
+  }
+})
+
+test('[006-AC5][006-AC6][006-AC9][006-AC10][006-AC11] автор управляет постом из архива', async ({
+  page,
+  isMobile,
+}, info) => {
+  await page.goto('/create')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'archive.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot(),
+  })
+  await dialog.getByRole('button', { name: 'Далее' }).click()
+  await dialog.getByRole('textbox', { name: 'Описание' }).fill('В архив')
+  await dialog.getByRole('button', { name: 'Поделиться' }).click()
+  await expect(page).toHaveURL(/\/p\/[^/]+$/)
+  const url = page.url()
+  const menu = page.getByRole('button', { name: 'Меню публикации' })
+  const action = isMobile ? 'menuitem' : 'button'
+  await menu.click()
+  await page.getByRole(action, { name: 'Редактировать', exact: true }).click()
+  await dialog.getByRole('textbox').fill('Исправленное описание')
+  await dialog.getByRole('button', { name: 'Готово' }).click()
+  await expect(page.getByText('Исправленное описание', { exact: true })).toBeVisible()
+  await menu.click()
+  await page.getByRole(action, { name: 'Скрыть число отметок' }).click()
+  await menu.click()
+  await page.getByRole(action, { name: 'Выключить комментарии' }).click()
+  await menu.click()
+  await page.getByRole(action, { name: 'Архивировать' }).click()
+  await expect(page).toHaveURL('/archive')
+  const tile = page.getByRole('link', { name: 'Публикация', exact: true })
+  await expect(tile).toHaveAttribute('href', new URL(url).pathname)
+  await expect(page.getByText('Видно только вам')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('archive.png') })
+  await tile.click()
+  await menu.click()
+  await expect(page.getByRole(action, { name: 'Показывать число отметок' })).toBeVisible()
+  await expect(page.getByRole(action, { name: 'Включить комментарии' })).toBeVisible()
+  await page.getByRole(action, { name: 'Восстановить' }).click()
+  await expect(page.getByRole('link', { name: 'Лента', exact: true })).toBeVisible()
+  await page.goto('/archive')
+  await expect(page.getByText('В архиве пока нет публикаций.')).toBeVisible()
+  await page.goto(url)
+  await menu.click()
+  await page.getByRole(action, { name: 'Архивировать' }).click()
+  await tile.click()
+  await menu.click()
+  await page.getByRole(action, { name: 'Удалить', exact: true }).click()
+  const confirm = page.getByRole('alertdialog')
+  await confirm.getByRole('button', { name: 'Отмена' }).click()
+  await page.reload()
+  await expect(page.getByText('Исправленное описание', { exact: true })).toBeVisible()
+  await menu.click()
+  await page.getByRole(action, { name: 'Удалить', exact: true }).click()
+  await expect(confirm).toBeVisible()
+  await page.screenshot({ path: info.outputPath('delete.png') })
+  await confirm.getByRole('button', { name: 'Удалить' }).click()
+  await expect(page).toHaveURL('/archive')
+  await expect(page.getByText('В архиве пока нет публикаций.')).toBeVisible()
 })

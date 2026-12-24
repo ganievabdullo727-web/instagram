@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Ellipsis } from 'lucide-react'
 import type { ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
 import { errorMessages } from '@/lib/error-messages'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,15 +22,20 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import DialogEditCaption from './DialogEditCaption'
+import DialogDeletePost from './DialogDeletePost'
+import { copyPostLink } from './DialogSharePost'
+import { togglePostArchive } from './posts.api'
 
-type Menu = 'mobile' | 'desktop' | 'edit' | 'savingMobile' | 'savingDesktop' | null
+type Menu = 'mobile' | 'desktop' | 'edit' | 'delete' | 'savingMobile' | 'savingDesktop' | null
 
 interface PostMenuProps {
   post: Post
   onSave: (input: UpdatePostInput) => Promise<ErrorCode | undefined>
+  onShare: () => void
 }
 
-export default function PostMenu({ post, onSave }: PostMenuProps) {
+export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+  const router = useRouter()
   const [menu, setMenu] = useState<Menu>(null)
   const [error, setError] = useState('')
   const saving = menu === 'savingMobile' || menu === 'savingDesktop'
@@ -44,17 +51,28 @@ export default function PostMenu({ post, onSave }: PostMenuProps) {
     setMenu((current) => (current === target ? null : current))
   }
 
-  const handleSave = async (input: UpdatePostInput) => {
+  const handleSave = async (input: UpdatePostInput | 'archive' | 'copy') => {
     if (menu !== 'mobile' && menu !== 'desktop') return
     setError('')
     setMenu(menu === 'mobile' ? 'savingMobile' : 'savingDesktop')
-    const code = await onSave(input)
+    if (input === 'copy') {
+      const message = await copyPostLink(post.id)
+      if (message) setError(message)
+      setMenu(message ? menu : null)
+      return
+    }
+    const code =
+      input === 'archive' ? await togglePostArchive(post.id, post.archived) : await onSave(input)
     if (code) {
       setError(errorMessages[code])
       setMenu(menu)
       return
     }
     setMenu(null)
+    if (input === 'archive') {
+      if (post.archived) router.refresh()
+      else router.replace('/archive')
+    }
   }
 
   const feedback = (
@@ -74,6 +92,16 @@ export default function PostMenu({ post, onSave }: PostMenuProps) {
 
   const actions = [
     {
+      id: 'delete',
+      label: 'Удалить',
+      onSelect: () => setMenu('delete'),
+    },
+    {
+      id: 'archive',
+      label: post.archived ? 'Восстановить' : 'Архивировать',
+      onSelect: () => handleSave('archive'),
+    },
+    {
       id: 'edit',
       label: 'Редактировать',
       onSelect: () => setMenu('edit'),
@@ -89,6 +117,19 @@ export default function PostMenu({ post, onSave }: PostMenuProps) {
       id: 'comments',
       label: post.commentsDisabled ? 'Включить комментарии' : 'Выключить комментарии',
       onSelect: () => handleSave({ commentsDisabled: !post.commentsDisabled }),
+    },
+    {
+      id: 'share',
+      label: 'Поделиться…',
+      onSelect: () => {
+        setMenu(null)
+        onShare()
+      },
+    },
+    {
+      id: 'copy',
+      label: 'Копировать ссылку',
+      onSelect: () => handleSave('copy'),
     },
   ]
 
@@ -115,6 +156,7 @@ export default function PostMenu({ post, onSave }: PostMenuProps) {
           {actions.map((el) => (
             <DropdownMenuItem
               key={el.id}
+              variant={el.id === 'delete' ? 'destructive' : 'default'}
               className="min-h-12 cursor-pointer px-3 text-sm"
               disabled={saving}
               onSelect={el.onSelect}
@@ -155,7 +197,10 @@ export default function PostMenu({ post, onSave }: PostMenuProps) {
                 key={el.id}
                 type="button"
                 variant="ghost"
-                className="h-12 rounded-none border-0 border-b border-border text-sm font-normal focus-visible:ring-inset"
+                className={cn(
+                  'h-12 rounded-none border-0 border-b border-border text-sm font-normal focus-visible:ring-inset',
+                  el.id === 'delete' && 'font-semibold text-destructive',
+                )}
                 disabled={saving}
                 onClick={el.onSelect}
               >
@@ -179,6 +224,7 @@ export default function PostMenu({ post, onSave }: PostMenuProps) {
 
       {/* Редактирование описания */}
       {menu === 'edit' && <DialogEditCaption post={post} onClose={() => setMenu(null)} />}
+      {menu === 'delete' && <DialogDeletePost post={post} onClose={() => setMenu(null)} />}
     </>
   )
 }
