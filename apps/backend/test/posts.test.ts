@@ -100,6 +100,66 @@ describe('006 posts', () => {
     })
     app.use(postsRouter)
 
+    it('[006-AC6] меняет каждую настройку отдельно', async () => {
+      for (const input of [
+        { hideLikes: true },
+        { commentsDisabled: true },
+        { hideLikes: false },
+        { commentsDisabled: false },
+      ]) {
+        vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
+        await request(app).patch(path).send(input).expect(204)
+        expect(prisma.post.updateMany).toHaveBeenLastCalledWith({
+          where: { id: postId, authorId: 'viewer' },
+          data: input,
+        })
+      }
+    })
+
+    it('[006-AC7] отклоняет изменение настроек чужого поста', async () => {
+      for (const input of [{ hideLikes: true }, { commentsDisabled: true }]) {
+        vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 0 })
+        await request(app).patch(path).send(input).expect(404, { code: 'NOT_FOUND' })
+      }
+    })
+
+    it('[006-AC6] показывает счётчики с учётом настроек и автора', async () => {
+      for (const hideLikes of [true, false]) {
+        for (const commentsDisabled of [true, false]) {
+          const post = {
+            id: postId,
+            authorId: 'author',
+            author: { id: 'author', username: 'demo', fullName: 'Демо', avatarId: null },
+            createdAt: new Date(),
+            archivedAt: null,
+            caption: '',
+            hideLikes,
+            commentsDisabled,
+            media: [{ mediaId: 'photo', media: { kind: 'IMAGE' } }],
+            likes: [],
+            saved: [],
+            _count: { likes: 15, comments: 7 },
+          }
+
+          vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(post)
+          expect(await getPost('viewer', postId)).toMatchObject({
+            likeCount: hideLikes ? null : 15,
+            hideLikes: false,
+            commentsDisabled,
+            commentCount: commentsDisabled ? 0 : 7,
+          })
+
+          vi.mocked(prisma.post.findFirst).mockResolvedValueOnce(post)
+          expect(await getPost('author', postId)).toMatchObject({
+            likeCount: 15,
+            hideLikes,
+            commentsDisabled,
+            commentCount: commentsDisabled ? 0 : 7,
+          })
+        }
+      }
+    })
+
     it('[006-AC5] меняет только описание, в том числе на пустое', async () => {
       for (const caption of ['Новая подпись', '']) {
         vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })
@@ -133,9 +193,7 @@ describe('006 posts', () => {
       expect(prisma.post.updateMany).not.toHaveBeenCalled()
     })
   })
-  it.todo(
-    '[006-AC6] два переключателя независимы, 007 отклоняет комментарии и ответы при отключении',
-  )
+  it.todo('[006-AC6] 007 отклоняет комментарии и ответы при отключении обсуждения')
   it.todo(
     '[006-AC9][006-AC10] пост исчезает для зрителя даже по ссылке, после восстановления у разрешённых зрителей совпадают дата, лайки и комментарии',
   )

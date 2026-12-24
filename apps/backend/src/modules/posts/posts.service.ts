@@ -93,7 +93,7 @@ export async function getPost(userId: string, postId: string): Promise<Post | Er
     liked: post.likes.length > 0,
     saved: post.saved.length > 0,
     likeCount: post.hideLikes && !isOwner ? null : post._count.likes,
-    commentCount: post._count.comments,
+    commentCount: post.commentsDisabled ? 0 : post._count.comments,
     commentsDisabled: post.commentsDisabled,
     hideLikes: isOwner && post.hideLikes,
     archived: post.archivedAt !== null,
