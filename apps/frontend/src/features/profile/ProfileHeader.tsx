@@ -1,3 +1,4 @@
+import FollowButton from '@/features/access/FollowButton'
 import CopyProfileLink from './CopyProfileLink'
 import Link from 'next/link'
 import type { Profile } from '@instagram/shared'
@@ -107,6 +108,22 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
               <Bookmark className="size-5" />
             </Link>
           </Button>
+        </div>
+      )}
+      {profile.isOwner && profile.isPrivate && (
+        <Button asChild variant="ghost" className="col-span-2 min-h-11">
+          <Link href="/follow-requests">Запросы на подписку</Link>
+        </Button>
+      )}
+      {/* Подписка */}
+      {!profile.isOwner && (
+        <div className="col-span-2 pt-3">
+          <FollowButton
+            userId={profile.id}
+            username={profile.username}
+            followState={profile.followState}
+            followsMe={profile.followsMe}
+          />
         </div>
       )}
     </header>

@@ -74,7 +74,8 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
       {profile.canSeeContent && list && (
         <DialogFollowList
           tab={activeTab}
-          key={list}
+          key={profile.id + list}
+          isOwner={profile.isOwner}
           list={list}
           username={profile.username}
           initialPage={people}

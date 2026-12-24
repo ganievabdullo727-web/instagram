@@ -1,5 +1,6 @@
 'use client'
 
+import DialogEndFollow from '@/features/access/DialogEndFollow'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -11,12 +12,14 @@ import { Dialog, DialogContent, DialogTitle, DialogClose } from '@/components/ui
 import { getFollowersPage, getFollowingPage } from './profile.api'
 
 interface DialogFollowListProps {
+  isOwner: boolean
   tab: string
   username: string
   list: 'followers' | 'following'
   initialPage: UserCardPage | null
 }
 export default function DialogFollowList({
+  isOwner,
   username,
   list,
   initialPage,
@@ -79,22 +82,31 @@ export default function DialogFollowList({
         {/* Список */}
         <div className="flex min-h-0 flex-col overflow-y-auto py-2">
           {items.map((el) => (
-            <Link
-              key={el.id}
-              href={'/profile/' + el.username}
-              className="flex items-center gap-3 px-4 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-            >
-              <Avatar className="size-11">
-                {el.avatarId && <AvatarImage src={'/api/media/' + el.avatarId} alt="" />}
-                <AvatarFallback>{el.username.slice(0, 1).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{el.username}</p>
-                <p className="truncate text-muted-foreground">{el.fullName}</p>
-              </div>
-            </Link>
+            <div key={el.id} className="flex items-center gap-2 pr-4">
+              <Link
+                href={'/profile/' + el.username}
+                className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              >
+                <Avatar className="size-11">
+                  {el.avatarId && <AvatarImage src={'/api/media/' + el.avatarId} alt="" />}
+                  <AvatarFallback>{el.username.slice(0, 1).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{el.username}</p>
+                  <p className="truncate text-muted-foreground">{el.fullName}</p>
+                </div>
+              </Link>
+              {followers && isOwner && (
+                <DialogEndFollow
+                  action="remove"
+                  username={el.username}
+                  userId={el.id}
+                  onRemove={() => setItems((prev) => prev.filter((item) => item.id !== el.id))}
+                />
+              )}
+            </div>
           ))}
-          {items.length === 0 && !error && (
+          {items.length === 0 && !cursor && !error && (
             <p className="p-5 text-center">
               {followers ? 'Пока нет подписчиков.' : 'Пока нет подписок.'}
             </p>

@@ -1,3 +1,4 @@
+import { removeFollower } from '@/features/access/access.api'
 import { getCurrentUser } from '@/features/account/account.server'
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { afterEach, test, expect, vi } from 'vitest'
@@ -14,12 +15,13 @@ import ProfileScreen from './ProfileScreen'
 vi.mock('@/features/account/account.server', () => ({
   getCurrentUser: vi.fn(async () => ({ id: 'viewer' })),
 }))
+vi.mock('@/features/access/access.api')
 vi.mock('./profile.server')
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
     throw new Error(path)
   },
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
 }))
 afterEach(() => {
   cleanup()
@@ -127,4 +129,32 @@ test('[002-AC6][002-AC9] владелец открывает сохранённ�
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+test('[003-AC15] встречная подписка доступна для односторонней связи', async () => {
+  vi.mocked(getProfile).mockResolvedValue({ ...profile, followState: 'NONE', followsMe: true })
+  render(await ProfileScreen({ username: 'demo' }))
+  expect(screen.getByRole('button', { name: 'Подписаться в ответ' })).toBeTruthy()
+})
+
+test('[003-AC13] заявитель может передумать до отмены', async () => {
+  vi.mocked(getProfile).mockResolvedValue(profile)
+  render(await ProfileScreen({ username: 'demo' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Запрос отправлен' }))
+  expect(screen.getByRole('alertdialog')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
+  expect(screen.getByRole('button', { name: 'Запрос отправлен' })).toBeTruthy()
+})
+
+test('[003-AC14] владелец удаляет подписчика после подтверждения', async () => {
+  vi.mocked(getProfile).mockResolvedValue({ ...profile, isOwner: true, canSeeContent: true })
+  vi.mocked(getFollowers).mockResolvedValue({
+    items: [{ id: '2', username: 'reader', fullName: 'Друг', avatarId: null }],
+    nextCursor: null,
+  })
+  render(await ProfileScreen({ username: 'demo', list: 'followers' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+  expect(await screen.findByText('Пока нет подписчиков.')).toBeTruthy()
+  expect(removeFollower).toHaveBeenCalledWith('2')
 })

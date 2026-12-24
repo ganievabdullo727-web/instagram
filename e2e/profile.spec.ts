@@ -48,11 +48,6 @@ test('[002-AC1] приватность сохраняется через 003', a
   )
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
   const result = await response
-  if (result.status() === 501) {
-    expect((await result.json()).code).toBe('NOT_READY')
-    await expect(page.getByText('Эта функция ещё не готова.')).toBeVisible()
-    test.fixme(true, '003 changePrivacy возвращает NOT_READY')
-  }
   expect(result.status()).toBe(204)
   await page.reload()
   await expect(privacy).toBeChecked()
