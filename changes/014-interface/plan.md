@@ -12,8 +12,9 @@
 | любое окно            | Модальное окно              | [светлая](../../docs/samples/006/create-single-web-light.png) · [тёмная](../../docs/samples/006/create-single-web-dark.png) | [светлая](../../docs/samples/006/create-single-iphone-web-light.png) · [тёмная](../../docs/samples/006/create-single-iphone-web-dark.png) | [светлая](../../docs/samples/006/create-single-android-web-light.png) · [тёмная](../../docs/samples/006/create-single-android-web-dark.png) |
 | любая                 | Загрузка                    | [светлая](../../docs/samples/014/loading-web-light.png) · [тёмная](../../docs/samples/014/loading-web-dark.png)             | [светлая](../../docs/samples/014/loading-iphone-web-light.png) · [тёмная](../../docs/samples/014/loading-iphone-web-dark.png)             | [светлая](../../docs/samples/014/loading-android-web-light.png) · [тёмная](../../docs/samples/014/loading-android-web-dark.png)             |
 | несуществующий адрес  | Экран 404                   | [светлая](../../docs/samples/014/not-found-web-light.png) · [тёмная](../../docs/samples/014/not-found-web-dark.png)         | [светлая](../../docs/samples/014/not-found-iphone-web-light.png) · [тёмная](../../docs/samples/014/not-found-iphone-web-dark.png)         | [светлая](../../docs/samples/014/not-found-android-web-light.png) · [тёмная](../../docs/samples/014/not-found-android-web-dark.png)         |
+| любая                 | Общая ошибка страницы       | [светлая](../../docs/samples/014/page-error-web-light.png) · [тёмная](../../docs/samples/014/page-error-web-dark.png)       | [светлая](../../docs/samples/014/page-error-iphone-web-light.png) · [тёмная](../../docs/samples/014/page-error-iphone-web-dark.png)       | [светлая](../../docs/samples/014/page-error-android-web-light.png) · [тёмная](../../docs/samples/014/page-error-android-web-dark.png)       |
 
-Снимка нет: общая ошибка страницы. Пустая выдача есть в 004. Не придумывай этот вид, спроси тимлида.
+Пустая выдача есть в 004. Редкие состояния сняты на настоящем сайте, но ответ сервера в них подменён в браузере. В аккаунт ничего не отправлено.
 
 ## Предлагаемое решение и связи
 

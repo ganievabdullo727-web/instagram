@@ -9,8 +9,9 @@
 | `/search` | Результаты поиска | [светлая](../../docs/samples/004/search-results-web-light.png) · [тёмная](../../docs/samples/004/search-results-web-dark.png) | [светлая](../../docs/samples/004/search-results-iphone-web-light.png) · [тёмная](../../docs/samples/004/search-results-iphone-web-dark.png) | [светлая](../../docs/samples/004/search-results-android-web-light.png) · [тёмная](../../docs/samples/004/search-results-android-web-dark.png) |
 | `/search` | Ничего не найдено | [светлая](../../docs/samples/004/search-empty-web-light.png) · [тёмная](../../docs/samples/004/search-empty-web-dark.png)     | [светлая](../../docs/samples/004/search-empty-iphone-web-light.png) · [тёмная](../../docs/samples/004/search-empty-iphone-web-dark.png)     | [светлая](../../docs/samples/004/search-empty-android-web-light.png) · [тёмная](../../docs/samples/004/search-empty-android-web-dark.png)     |
 | `/search` | История и очистка | [светлая](../../docs/samples/004/search-history-web-light.png) · [тёмная](../../docs/samples/004/search-history-web-dark.png) | [светлая](../../docs/samples/004/search-history-iphone-web-light.png) · [тёмная](../../docs/samples/004/search-history-iphone-web-dark.png) | [светлая](../../docs/samples/004/search-history-android-web-light.png) · [тёмная](../../docs/samples/004/search-history-android-web-dark.png) |
+| `/search` | Ошибка загрузки   | [светлая](../../docs/samples/014/page-error-web-light.png) · [тёмная](../../docs/samples/014/page-error-web-dark.png)         | [светлая](../../docs/samples/014/page-error-iphone-web-light.png) · [тёмная](../../docs/samples/014/page-error-iphone-web-dark.png)         | [светлая](../../docs/samples/014/page-error-android-web-light.png) · [тёмная](../../docs/samples/014/page-error-android-web-dark.png)         |
 
-Снимка нет: ошибка загрузки результатов. Не придумывай этот вид, спроси тимлида.
+Своего экрана ошибки у поиска нет: Instagram оставляет пустую страницу. Поэтому образец взят из общей ошибки 014. Редкие состояния сняты на настоящем сайте, но ответ сервера в них подменён в браузере. В аккаунт ничего не отправлено.
 
 ## Что получим
 

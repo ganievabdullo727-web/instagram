@@ -13,8 +13,9 @@
 | `/p/[postId]`     | Пустая закладка            | нет                                                                                                                         | [светлая](../../docs/samples/007/post-like-iphone-web-light.png) · [тёмная](../../docs/samples/007/post-like-iphone-web-dark.png)         | [светлая](../../docs/samples/007/post-like-android-web-light.png) · [тёмная](../../docs/samples/007/post-like-android-web-dark.png)         |
 | `/p/[postId]`     | Нажатая закладка           | [светлая](../../docs/samples/008/bookmark-web-light.png) · [тёмная](../../docs/samples/008/bookmark-web-dark.png)           | [светлая](../../docs/samples/008/bookmark-iphone-web-light.png) · [тёмная](../../docs/samples/008/bookmark-iphone-web-dark.png)           | [светлая](../../docs/samples/008/bookmark-android-web-light.png) · [тёмная](../../docs/samples/008/bookmark-android-web-dark.png)           |
 | `/reels/[reelId]` | Закладка на Reel           | [светлая](../../docs/samples/009/reel-web-light.png) · [тёмная](../../docs/samples/009/reel-web-dark.png)                   | [светлая](../../docs/samples/009/reel-iphone-web-light.png) · [тёмная](../../docs/samples/009/reel-iphone-web-dark.png)                   | [светлая](../../docs/samples/009/reel-android-web-light.png) · [тёмная](../../docs/samples/009/reel-android-web-dark.png)                   |
+| `/saved`          | Пустой список сохранённого | [светлая](../../docs/samples/008/saved-empty-web-light.png) · [тёмная](../../docs/samples/008/saved-empty-web-dark.png)     | [светлая](../../docs/samples/008/saved-empty-iphone-web-light.png) · [тёмная](../../docs/samples/008/saved-empty-iphone-web-dark.png)     | [светлая](../../docs/samples/008/saved-empty-android-web-light.png) · [тёмная](../../docs/samples/008/saved-empty-android-web-dark.png)     |
 
-Снимка нет: пустой список сохранённого. Не придумывай этот вид, спроси тимлида.
+Редкие состояния сняты на настоящем сайте, но ответ сервера в них подменён в браузере. В аккаунт ничего не отправлено.
 
 Разделить публичную сетку и личный список. Доступная по подписке закрытая запись может быть закладкой, но не рекомендацией Explore.
 
