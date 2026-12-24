@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import type { UploadedMedia } from '@instagram/shared'
 import MediaPicker from '@/features/media/MediaPicker'
+import PostCarousel from './PostCarousel'
 import { cn } from '@/lib/utils'
 
 const schema = z.object({ caption: z.string().trim().max(2200, 'Не больше 2200 символов') })
@@ -33,6 +34,7 @@ export default function CreatePostPage() {
   const [confirm, setConfirm] = useState(false)
   const [step, setStep] = useState<Step>('select')
   const [items, setItems] = useState<UploadedMedia[]>([])
+  const [pickerKey, setPickerKey] = useState('select')
   const [hasSelection, setHasSelection] = useState(false)
   const [hasCaption, setHasCaption] = useState(false)
   const [error, setError] = useState('')
@@ -50,6 +52,8 @@ export default function CreatePostPage() {
     setHasSelection(true)
     setError('')
     setItems(media)
+    // После загрузки карусели убираем одиночное превью MediaPicker.
+    if (media.length > 1) setPickerKey(media[0].mediaId)
     setStep(media.length > 0 ? 'preview' : 'select')
   }
 
@@ -149,11 +153,17 @@ export default function CreatePostPage() {
           </DialogHeader>
           <div className="flex min-w-0 flex-col md:flex-row">
             {/* Выбор файлов и порядок */}
-            <MediaPicker
-              purpose="POST"
-              onChange={handleMedia}
-              disabled={showCaption || isSubmitting}
-            />
+            <div className="min-w-0 flex-1">
+              {items.length > 1 && <PostCarousel media={items} alt="Предпросмотр публикации" />}
+              {(!showCaption || items.length < 2) && (
+                <MediaPicker
+                  key={pickerKey}
+                  purpose="POST"
+                  onChange={handleMedia}
+                  disabled={showCaption || isSubmitting}
+                />
+              )}
+            </div>
             {/* Описание */}
             {step === 'caption' && (
               <form

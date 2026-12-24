@@ -56,13 +56,37 @@ test('[006-AC2] отправляет один пост с ID файлов в в�
   vi.mocked(api.post).mockResolvedValueOnce({ data: { id: 'post' } })
   render(<CreatePostPage />)
   fireEvent.change(screen.getByLabelText('Выбрать файлы'), { target: { files } })
+  await screen.findByRole('group', { name: 'Файлы публикации' })
+  expect(screen.getByRole('img').getAttribute('src')).toBe('/api/media/a')
+  expect(screen.queryByLabelText('Предпросмотр публикации')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Следующий файл' }))
+  expect(screen.getByLabelText('Предпросмотр публикации').getAttribute('src')).toBe('/api/media/b')
   fireEvent.click(await screen.findByRole('button', { name: 'Далее' }))
+  expect(screen.getByRole('button', { name: 'Файл 2 из 2', current: true })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Предыдущий файл' }))
+  expect(screen.queryByLabelText('Предпросмотр публикации')).toBeNull()
   fireEvent.change(screen.getByRole('textbox', { name: 'Описание' }), {
     target: { value: 'Описание' },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
   await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
   expect(api.post).toHaveBeenCalledWith('/posts', { mediaIds: ['a', 'b'], caption: 'Описание' })
+})
+
+test('[006-AC4] после замены карусели с ошибкой нельзя отправить старый набор', async () => {
+  const files = ['a.png', 'b.png'].map((el) => new File(['image'], el, { type: 'image/png' }))
+  vi.mocked(uploadMedia)
+    .mockResolvedValueOnce({ mediaId: 'a', kind: 'IMAGE' })
+    .mockResolvedValueOnce({ mediaId: 'b', kind: 'IMAGE' })
+    .mockResolvedValueOnce('FILE_TYPE')
+  render(<CreatePostPage />)
+  fireEvent.change(screen.getByLabelText('Выбрать файлы'), { target: { files } })
+  await screen.findByRole('group', { name: 'Файлы публикации' })
+  fireEvent.change(screen.getByLabelText('Выбрать файлы'), { target: { files } })
+  expect((await screen.findByRole('alert')).textContent).toContain('a.png')
+  expect(screen.queryByRole('group', { name: 'Файлы публикации' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Далее' })).toBeNull()
+  expect(api.post).not.toHaveBeenCalled()
 })
 
 test('[006-AC13] отмена выхода сохраняет файлы и описание без повторной загрузки', async () => {

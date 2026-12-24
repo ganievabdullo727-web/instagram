@@ -42,7 +42,14 @@ test('[006-AC2] порядок фото из 013 после перезагруз
     { name: 'title.png', mimeType: 'image/png', buffer: second },
   ])
   expect((await upload).status()).toBe(201)
+  const preview = dialog.getByRole('group', { name: 'Файлы публикации' })
+  await expect(preview.getByRole('img')).toHaveCount(2)
+  await preview.getByRole('button', { name: 'Следующий файл' }).click()
+  const secondFile = dialog.getByRole('button', { name: 'Файл 2 из 2' })
+  await expect(secondFile).toHaveAttribute('aria-current', 'true')
   await dialog.getByRole('button', { name: 'Далее' }).click()
+  await expect(secondFile).toHaveAttribute('aria-current', 'true')
+  await expect(preview.getByRole('img').last()).toBeInViewport()
   const caption = 'Два фото по порядку'
   await dialog.getByRole('textbox', { name: 'Описание' }).fill(caption)
   await dialog.getByRole('button', { name: 'Поделиться' }).click()
