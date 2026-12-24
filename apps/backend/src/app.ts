@@ -16,6 +16,20 @@ import { storiesReelsRouter } from './modules/stories-reels/stories-reels.router
 
 export const app = express()
 app.disable('x-powered-by')
+app.use('/api', (request, response, next) => {
+  response.set('Cache-Control', 'no-store')
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return next()
+  const origin = request.get('origin')
+  const allowed = process.env.WEB_ORIGIN
+    ? [process.env.WEB_ORIGIN]
+    : ['http://127.0.0.1:3000', 'http://localhost:3000', 'http://127.0.0.1:3100']
+  if (
+    (origin && !allowed.includes(origin)) ||
+    (!origin && request.get('sec-fetch-site') === 'cross-site')
+  )
+    return sendError(response, 'FORBIDDEN')
+  next()
+})
 app.use(express.json({ limit: '100kb' }))
 
 app.get('/health', (_request, response) => {

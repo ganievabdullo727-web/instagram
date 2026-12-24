@@ -16,7 +16,7 @@ import {
 } from './profile.service.js'
 
 const usernameParams = z.object({ username })
-const settingsBody = z.object({
+const settingsBody = z.strictObject({
   username,
   fullName: z.string().trim().min(1).max(100),
   bio: z.string().trim().max(150),

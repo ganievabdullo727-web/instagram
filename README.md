@@ -2,7 +2,7 @@
 
 **Учебный fullstack-проект · экзаменационная работа**
 
-> **Сейчас:** каркас шага 0 готов · план шага 4 на согласовании · файлы сервера подготовлены, логика функций ещё не написана.
+> **Dev 1 · Abdullo** — [ревью и карта кода](docs/dev1-review.md). В 014 собрана навигация, в 001 подключены аккаунты, в 002 профили, в 003 подписки и заявки. Проверки, которые требуют других модулей, перечислены в ревью.
 > Команда: Abdullo (Dev 1), Murod (Dev 2) и Daler (Dev 3). Текущие владельцы и ограничения по файлам собраны в [плане команды](docs/step-4.md) и [карте владения](docs/ownership.md).
 
 | Команда                 | Масштаб                                | Цель                                                |
@@ -23,6 +23,12 @@
 - [Правила кода](docs/code-rules.md) — прочтите до первой строки кода
 - [Промпт для ИИ-помощника](docs/prompt.md)
 - [Список снимков-образцов](docs/samples/README.md)
+
+## Каркас интерфейса
+
+- [Страницы](apps/frontend/src/app) используют [общую оболочку](apps/frontend/src/features/interface/AppShell.tsx) и [единый список переходов](apps/frontend/src/features/interface/nav-items.ts). После входа ссылка ведёт в собственный [профиль](apps/frontend/src/features/profile) по адресу `/profile/[username]`. Форма редактирования находится в `/settings/profile`. [Проверки и зависимости 002](changes/002-profile/evidence.md).
+- [Компоненты shadcn/ui](apps/frontend/src/components/ui) добавляет Abdullo. [Цвета тем](apps/frontend/src/features/preferences/theme.css) подготовлены для 015.
+- [Проверка маршрутов](e2e/routes.spec.ts) и [проверка меню](e2e/navigation.spec.ts) запускаются через `npm run e2e`. [Отчёт 014](changes/014-interface/evidence.md) отделяет проверку каркаса от приёмки экранов.
 
 ## Локальный запуск
 

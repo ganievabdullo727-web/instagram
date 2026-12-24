@@ -1,0 +1,86 @@
+import { getCurrentUser } from '@/features/account/account.server'
+import { z } from 'zod'
+import { notFound, redirect } from 'next/navigation'
+import { Lock } from 'lucide-react'
+import DialogFollowList from './DialogFollowList'
+import ProfileTabs from './ProfileTabs'
+import {
+  getProfile,
+  getProfilePosts,
+  getProfileReels,
+  getFollowers,
+  getFollowing,
+} from './profile.server'
+import ProfileHeader from './ProfileHeader'
+
+const usernameSchema = z
+  .string()
+  .regex(/^[a-zA-Z0-9._]{1,30}$/)
+  .refine((name) => name !== '.' && name !== '..')
+
+interface ProfileScreenProps {
+  username: string
+  list?: 'followers' | 'following'
+  tab?: string
+}
+
+export default async function ProfileScreen({ username, list, tab }: ProfileScreenProps) {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+  if (!usernameSchema.safeParse(username).success) notFound()
+  const profile = await getProfile(username)
+  if (!profile) notFound()
+  let people = null
+  if (profile.canSeeContent && list)
+    people =
+      list === 'followers'
+        ? await getFollowers(profile.username)
+        : await getFollowing(profile.username)
+  const activeTab = tab === 'reels' ? 'reels' : 'posts'
+  let page = null
+  if (profile.canSeeContent)
+    page =
+      activeTab === 'reels'
+        ? await getProfileReels(profile.username)
+        : await getProfilePosts(profile.username)
+  return (
+    <>
+      {/* Шапка */}
+      <ProfileHeader profile={profile} tab={activeTab} />
+      {/* Закрытый профиль */}
+      {!profile.canSeeContent && (
+        <section className="flex items-center justify-center gap-3 border-t px-4 py-6">
+          <Lock
+            className="size-12 shrink-0 rounded-full border border-foreground p-3"
+            aria-hidden
+          />
+          <div>
+            <h2 className="font-semibold">Это закрытый профиль</h2>
+            <p className="text-muted-foreground">
+              Подпишитесь на этого пользователя, чтобы видеть его фото и видео.
+            </p>
+          </div>
+        </section>
+      )}
+      {/* Вкладки и списки */}
+      {profile.canSeeContent && (
+        <ProfileTabs
+          key={activeTab}
+          username={profile.username}
+          tab={activeTab}
+          initialPage={page}
+        />
+      )}
+      {profile.canSeeContent && list && (
+        <DialogFollowList
+          tab={activeTab}
+          key={profile.id + list}
+          isOwner={profile.isOwner}
+          list={list}
+          username={profile.username}
+          initialPage={people}
+        />
+      )}
+    </>
+  )
+}
