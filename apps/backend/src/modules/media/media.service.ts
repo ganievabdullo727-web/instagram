@@ -17,7 +17,7 @@ export const mediaFolder = fileURLToPath(new URL('../../../uploads/', import.met
 export const maxPhotoSize = 10_000_000
 export const maxVideoSize = 50_000_000
 export const maxVoiceSize = 5_000_000
-export const maxSeconds = { STORY: 60, REEL: 90, POST: 180, VOICE: 60 }
+export const maxSeconds = { STORY: 60, REEL: 90, POST: 180, MESSAGE: 60 }
 
 const storyLifetime = 24 * 60 * 60 * 1000
 
@@ -35,8 +35,8 @@ function getPhotoType(start: Buffer) {
   return null
 }
 
-// Похож ли файл на MP4, MOV или WebM. Нужно до конца загрузки, чтобы выбрать предел размера.
-function startsLikeVideo(start: Buffer) {
+// Похож ли файл на запись: MP4, MOV или WebM с видео или голосом. Нужно до конца загрузки, чтобы выбрать предел размера.
+function startsLikeRecord(start: Buffer) {
   return (
     start.subarray(4, 8).toString('latin1') === 'ftyp' ||
     start.subarray(0, 4).toString('hex') === '1a45dfa3'
@@ -44,13 +44,15 @@ function startsLikeVideo(start: Buffer) {
 }
 
 // Длительность считается по самим кадрам: в заголовке файла её легко подделать.
-// Файл без видео или с повреждённым содержимым даёт null.
-async function getVideoInfo(path: string) {
+// Файл без видео и звука или с повреждённым содержимым даёт null.
+async function getRecordInfo(path: string) {
   const input = new Input({ formats: [MP4, QTFF, WEBM], source: new FilePathSource(path) })
   try {
-    if (!(await input.getPrimaryVideoTrack())) return null
+    const video = await input.getPrimaryVideoTrack()
+    if (!video && !(await input.getPrimaryAudioTrack())) return null
     const mimeType = (await input.getMimeType()).split(';')[0]
-    return { mimeType, seconds: await input.computeDuration() }
+    const kind = video ? ('VIDEO' as const) : ('AUDIO' as const)
+    return { kind, mimeType, seconds: await input.computeDuration() }
   } catch {
     return null
   } finally {
@@ -62,7 +64,7 @@ async function getVideoInfo(path: string) {
 // Пишет файл на диск частями. После предела остаток только дочитывается, чтобы клиент получил
 // ответ FILE_TOO_LARGE. При любом отказе или обрыве недописанный файл удаляется.
 // Фото подходит для всего, кроме Reel. Видео — для поста, Story и Reel, с пределом длительности.
-// Голос пока получает FILE_TYPE, 013-AC4.
+// Голос — только для сообщения.
 export async function saveMedia(
   userId: string,
   purpose: MediaPurpose,
@@ -79,22 +81,22 @@ export async function saveMedia(
     for await (const chunk of file) {
       size += chunk.length
       if (start.length < 12) start = Buffer.concat([start, chunk]).subarray(0, 12)
-      if (startsLikeVideo(start)) maxSize = maxVideoSize
+      if (startsLikeRecord(start)) maxSize = purpose === 'MESSAGE' ? maxVoiceSize : maxVideoSize
       if (size <= maxSize) await output.appendFile(chunk)
     }
     if (size > maxSize) return 'FILE_TOO_LARGE'
 
     const data = { ownerId: userId, purpose, fileName, size }
     const select = { id: true, kind: true }
-    if (startsLikeVideo(start)) {
-      if (purpose === 'AVATAR' || purpose === 'MESSAGE') return 'FILE_TYPE'
-      const video = await getVideoInfo(mediaFolder + fileName)
-      if (!video) return 'FILE_TYPE'
-      if (video.seconds > maxSeconds[purpose]) return 'FILE_TOO_LONG'
+    if (startsLikeRecord(start)) {
+      if (purpose === 'AVATAR') return 'FILE_TYPE'
+      const record = await getRecordInfo(mediaFolder + fileName)
+      if (record?.kind !== (purpose === 'MESSAGE' ? 'AUDIO' : 'VIDEO')) return 'FILE_TYPE'
+      if (record.seconds > maxSeconds[purpose]) return 'FILE_TOO_LONG'
 
-      const duration = Math.round(video.seconds * 1000)
+      const duration = Math.round(record.seconds * 1000)
       const media = await prisma.media.create({
-        data: { ...data, kind: 'VIDEO', mimeType: video.mimeType, duration },
+        data: { ...data, kind: record.kind, mimeType: record.mimeType, duration },
         select,
       })
       saved = true

@@ -8,9 +8,10 @@ import {
   checkMedia,
   maxPhotoSize,
   maxVideoSize,
+  maxVoiceSize,
   mediaFolder,
 } from '../src/modules/media/media.service.js'
-import { createVideo, hideDuration, resizeVideo } from './sample-video.js'
+import { createVideo, createVoice, hideDuration, resizeVideo } from './sample-video.js'
 
 const prefix = randomUUID().replaceAll('-', '').slice(0, 12)
 const png = Buffer.from(
@@ -281,5 +282,26 @@ describe('013 media', () => {
   })
 
   // Голос, 013-AC4, — отдельная поставка для Direct.
-  it.todo('[013-AC4] голос проходит на 5 000 000 байт и 60 секундах, превышение отклоняется')
+  it('[013-AC4] голос проходит на 5 000 000 байт и 60 секундах, превышение отклоняется', async () => {
+    const voice = await createVoice(60)
+    const { body } = await upload(owner, 'MESSAGE', resizeVideo(voice, maxVoiceSize)).expect(201)
+    expect(body).toEqual({ mediaId: expect.any(String), kind: 'AUDIO' })
+    const saved = await prisma.media.findUniqueOrThrow({ where: { id: body.mediaId } })
+    expect(saved).toMatchObject({ mimeType: 'audio/mp4', size: maxVoiceSize, duration: 60_000 })
+    const recorded = await upload(owner, 'MESSAGE', await createVoice(2, 'webm')).expect(201)
+    const file = await owner.agent.get('/api/media/' + recorded.body.mediaId).expect(200)
+    expect(file.headers['content-type']).toContain('audio/webm')
+
+    const before = await readdir(mediaFolder)
+    const large = resizeVideo(voice, maxVoiceSize + 1)
+    const refused = await upload(owner, 'MESSAGE', large).expect(413)
+    expect(refused.body.code).toBe('FILE_TOO_LARGE')
+    const long = await createVoice(61)
+    for (const el of [long, hideDuration(long), await createVoice(61, 'webm')]) {
+      const answer = await upload(owner, 'MESSAGE', el).expect(422)
+      expect(answer.body.code).toBe('FILE_TOO_LONG')
+    }
+    for (const el of ['POST', 'STORY', 'REEL', 'AVATAR']) await upload(owner, el, voice).expect(415)
+    expect(await readdir(mediaFolder)).toEqual(before)
+  })
 })

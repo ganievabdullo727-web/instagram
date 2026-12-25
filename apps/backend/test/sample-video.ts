@@ -1,5 +1,6 @@
 import {
   BufferTarget,
+  EncodedAudioPacketSource,
   EncodedPacket,
   EncodedVideoPacketSource,
   MovOutputFormat,
@@ -34,6 +35,24 @@ export async function createVideo(seconds: number, type: keyof typeof formats = 
   }
   await output.finalize()
   if (!target.buffer) throw new Error('Видео не создано')
+  return Buffer.from(target.buffer)
+}
+
+// Тишина Opus: пакет длится 20 мс. Так записывает голос и браузер.
+export async function createVoice(seconds: number, type: 'mp4' | 'webm' = 'mp4') {
+  const target = new BufferTarget()
+  const output = new Output({ format: formats[type], target })
+  const source = new EncodedAudioPacketSource('opus')
+  output.addAudioTrack(source)
+  await output.start()
+  const silence = Buffer.from([0xf8, 0xff, 0xfe])
+  for (let index = 0; index < seconds * 50; index++) {
+    await source.add(new EncodedPacket(silence, 'key', index / 50, 0.02), {
+      decoderConfig: { codec: 'opus', numberOfChannels: 1, sampleRate: 48_000 },
+    })
+  }
+  await output.finalize()
+  if (!target.buffer) throw new Error('Голос не создан')
   return Buffer.from(target.buffer)
 }
 
