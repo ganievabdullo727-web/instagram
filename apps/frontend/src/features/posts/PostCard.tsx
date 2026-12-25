@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { CommentPage, ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
 import { errorMessages } from '@/lib/error-messages'
 import { getCommentsPage, togglePostLike } from '@/features/feed/feed.api'
+import BookmarkButton from '@/features/explore/BookmarkButton'
 import PostLikes from '@/features/feed/PostLikes'
 import CommentList from '@/features/feed/CommentList'
 import PostCarousel from './PostCarousel'
@@ -229,6 +230,7 @@ export default function PostCard({
         >
           <Send className="size-6" />
         </Button>
+        {!post.archived && <BookmarkButton id={post.id} type="POST" initialSaved={post.saved} />}
       </div>
       {sharing && (
         <DialogSharePost

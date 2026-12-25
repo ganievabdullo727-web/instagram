@@ -9,6 +9,8 @@ import type {
   StoryPage,
   UserCardPage,
 } from '@instagram/shared'
+import { prisma } from '../../lib/prisma.js'
+import { visibleAuthor } from '../access/access.service.js'
 import { notReady } from '../../lib/not-ready.js'
 
 // 009 · Stories и Reels · Dev 2 · Murod
@@ -105,7 +107,31 @@ export async function createReel(
 // GET /api/reels/:reelId · 009-AC2, 009-AC5
 // Один Reel. Нет доступа или удалён — NOT_FOUND.
 export async function getReel(userId: string, reelId: string): Promise<Reel | ErrorCode> {
-  return notReady('009 getReel', { userId, reelId })
+  const reel = await prisma.reel.findFirst({
+    where: { id: reelId, author: visibleAuthor(userId) },
+    select: {
+      id: true,
+      mediaId: true,
+      caption: true,
+      createdAt: true,
+      author: { select: { id: true, username: true, fullName: true, avatarId: true } },
+      saved: { where: { userId }, select: { userId: true } },
+      likes: { where: { userId }, select: { userId: true } },
+      _count: { select: { likes: true } },
+    },
+  })
+  if (!reel) return 'NOT_FOUND'
+
+  return {
+    id: reel.id,
+    author: reel.author,
+    mediaId: reel.mediaId,
+    caption: reel.caption,
+    createdAt: reel.createdAt.toISOString(),
+    saved: reel.saved.length > 0,
+    liked: reel.likes.length > 0,
+    likeCount: reel._count.likes,
+  }
 }
 
 // DELETE /api/reels/:reelId · 009-AC4, 009-AC5
