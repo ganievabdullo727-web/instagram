@@ -1,8 +1,20 @@
-export default function PostArchivePage() {
+import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/features/account/account.server'
+import PostArchive from '@/features/posts/PostArchive'
+import { getPostArchive } from '@/features/posts/posts.server'
+
+export default async function PostArchivePage() {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+  const page = await getPostArchive()
+
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="text-xl font-semibold">Архив публикаций</h1>
-      <p className="mt-2 text-sm text-muted-foreground">006 · Murod · features/posts</p>
+    <main className="mx-auto flex w-full max-w-[935px] flex-col gap-4 py-4 md:py-8">
+      <header className="flex flex-col gap-1 px-4 md:px-0">
+        <h1 className="text-xl font-semibold">Архив публикаций</h1>
+        <p className="text-sm text-muted-foreground">Видно только вам</p>
+      </header>
+      <PostArchive initialPage={page} />
     </main>
   )
 }

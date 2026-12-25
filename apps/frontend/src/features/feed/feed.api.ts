@@ -36,8 +36,8 @@ export async function getPostLikesPage(postId: string, cursor?: string) {
   try {
     const { data } = await api.get<UserCardPage>(`/posts/${postId}/likes`, { params: { cursor } })
     return data
-  } catch {
-    return null
+  } catch (error) {
+    return getErrorCode(error)
   }
 }
 
@@ -45,8 +45,8 @@ export async function getCommentsPage(postId: string, cursor?: string) {
   try {
     const { data } = await api.get<CommentPage>(`/posts/${postId}/comments`, { params: { cursor } })
     return data
-  } catch {
-    return null
+  } catch (error) {
+    return getErrorCode(error)
   }
 }
 
@@ -56,8 +56,8 @@ export async function getRepliesPage(commentId: string, cursor?: string) {
       params: { cursor },
     })
     return data
-  } catch {
-    return null
+  } catch (error) {
+    return getErrorCode(error)
   }
 }
 

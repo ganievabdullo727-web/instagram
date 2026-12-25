@@ -1,12 +1,16 @@
-type PostPageProps = { params: Promise<{ postId: string }> }
+import { notFound, redirect } from 'next/navigation'
+import { getCurrentUser } from '@/features/account/account.server'
+import { getComments } from '@/features/feed/feed.server'
+import PostList from '@/features/posts/PostList'
+import { getPost } from '@/features/posts/posts.server'
 
-export default async function PostPage({ params }: PostPageProps) {
+export default async function PostPage({ params }: { params: Promise<{ postId: string }> }) {
   const { postId } = await params
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
 
-  return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="text-xl font-semibold break-words">Публикация {postId}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">006 · Murod · features/posts</p>
-    </main>
-  )
+  const post = await getPost(postId)
+  if (!post) notFound()
+  const comments = post.commentsDisabled || post.archived ? undefined : await getComments(postId)
+  return <PostList posts={[post]} userId={user.id} single initialComments={comments} />
 }
