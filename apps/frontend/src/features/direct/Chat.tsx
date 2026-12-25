@@ -122,6 +122,8 @@ export default function Chat({
       if (event.userId !== partner.id) return
       setOnline(event.online)
       if (!event.online) setTyping(false)
+      // Отменяет чтение, начатое до сигнала: его ответ мог устареть.
+      setVersion((prev) => prev + 1)
     }
     const handleTyping = (event: TypingEvent) => {
       if (event.conversationId !== id) return
@@ -136,7 +138,7 @@ export default function Chat({
       socket.off('presence', handlePresence)
       socket.off('typing', handleTyping)
     }
-  }, [id, partner.id])
+  }, [id, partner.id, setVersion])
 
   useEffect(() => {
     const handleVisible = () => setVisible(document.visibilityState === 'visible')

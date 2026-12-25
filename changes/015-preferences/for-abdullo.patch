@@ -1,0 +1,325 @@
+diff --git a/apps/frontend/next.config.ts b/apps/frontend/next.config.ts
+index 529beb1..49d43b9 100644
+--- a/apps/frontend/next.config.ts
++++ b/apps/frontend/next.config.ts
+@@ -5,6 +5,8 @@ import type { NextConfig } from 'next'
+ const apiUrl = process.env.API_URL ?? 'http://127.0.0.1:4000'
+ 
+ const nextConfig: NextConfig = {
++  // Видео до 50 МБ идёт через прокси. По умолчанию Next.js передаёт только 10 МБ.
++  experimental: { proxyClientMaxBodySize: '55mb' },
+   async redirects() {
+     return [
+       {
+diff --git a/apps/frontend/src/app/layout.tsx b/apps/frontend/src/app/layout.tsx
+index c1cd7f1..b359c59 100644
+--- a/apps/frontend/src/app/layout.tsx
++++ b/apps/frontend/src/app/layout.tsx
+@@ -5,18 +5,23 @@ import type { ReactNode } from 'react'
+ import { TooltipProvider } from '@/components/ui/tooltip'
+ import { Toaster } from '@/components/ui/sonner'
+ import AppShell from '@/features/interface/AppShell'
++import { getLanguage } from '@/features/preferences/preferences.server'
++import PreferencesProvider from '@/features/preferences/PreferencesProvider'
+ 
+ export const metadata = { title: 'Instagram' }
+ 
+ export default async function Layout({ children }: { children: ReactNode }) {
+   const user = (await cookies()).has('session') ? await getCurrentUser() : null
++  const language = await getLanguage()
+   return (
+-    <html lang="ru">
++    <html lang={language} suppressHydrationWarning>
+       <body className="bg-background text-sm text-foreground">
+-        <TooltipProvider>
+-          <AppShell username={user?.username}>{children}</AppShell>
+-          <Toaster />
+-        </TooltipProvider>
++        <PreferencesProvider language={language} inLayout>
++          <TooltipProvider>
++            <AppShell username={user?.username}>{children}</AppShell>
++            <Toaster />
++          </TooltipProvider>
++        </PreferencesProvider>
+       </body>
+     </html>
+   )
+diff --git a/apps/frontend/src/app/settings/page.tsx b/apps/frontend/src/app/settings/page.tsx
+index 80a93b4..d03f878 100644
+--- a/apps/frontend/src/app/settings/page.tsx
++++ b/apps/frontend/src/app/settings/page.tsx
+@@ -1,18 +1,21 @@
+ import Link from 'next/link'
+-import { ChevronRight, KeyRound, UserRound } from 'lucide-react'
++import { ChevronRight, KeyRound, Languages, UserRound } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
+ import LogoutButton from '@/features/account/LogoutButton'
++import { getText } from '@/features/preferences/preferences.server'
+ 
+ const settingsLinks = [
+   { href: '/settings/profile', label: 'Редактировать профиль', icon: UserRound },
+   { href: '/settings/password', label: 'Смена пароля', icon: KeyRound },
++  { href: '/settings/preferences', label: 'Язык и тема', icon: Languages },
+ ]
+ 
+-export default function SettingsPage() {
++export default async function SettingsPage() {
++  const t = await getText()
+   return (
+     <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-6">
+-      <h1 className="text-xl font-semibold">Настройки</h1>
+-      <nav aria-label="Разделы настроек" className="grid gap-1 rounded-xl border p-1">
++      <h1 className="text-xl font-semibold">{t('Настройки')}</h1>
++      <nav aria-label={t('Разделы настроек')} className="grid gap-1 rounded-xl border p-1">
+         {settingsLinks.map(({ href, label, icon: Icon }) => (
+           <Button
+             key={href}
+@@ -22,7 +25,7 @@ export default function SettingsPage() {
+           >
+             <Link href={href}>
+               <Icon aria-hidden="true" />
+-              <span className="flex-1 text-left">{label}</span>
++              <span className="flex-1 text-left">{t(label)}</span>
+               <ChevronRight className="text-muted-foreground" aria-hidden="true" />
+             </Link>
+           </Button>
+diff --git a/apps/frontend/src/features/interface/AppShell.tsx b/apps/frontend/src/features/interface/AppShell.tsx
+index b6220f5..8d088d3 100644
+--- a/apps/frontend/src/features/interface/AppShell.tsx
++++ b/apps/frontend/src/features/interface/AppShell.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { redirect, usePathname } from 'next/navigation'
+ import type { ReactNode } from 'react'
++import LiveCounters from '@/features/notifications/LiveCounters'
+ import Sidebar from './Sidebar'
+ import TopBar from './TopBar'
+ import BottomNav from './BottomNav'
+@@ -20,9 +21,10 @@ export default function AppShell({
+ 
+   return (
+     <>
++      <LiveCounters />
+       <Sidebar username={username} />
+       <TopBar ownProfile={pathname.toLowerCase() === '/profile/' + username.toLowerCase()} />
+-      <div className="min-h-dvh pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0 md:pl-18 min-[1264px]:pl-61">
++      <div className="min-h-dvh pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0 md:pl-18 min-[79rem]:pl-61">
+         {children}
+       </div>
+       <BottomNav username={username} />
+diff --git a/apps/frontend/src/features/interface/BottomNav.tsx b/apps/frontend/src/features/interface/BottomNav.tsx
+index de0f916..6967acb 100644
+--- a/apps/frontend/src/features/interface/BottomNav.tsx
++++ b/apps/frontend/src/features/interface/BottomNav.tsx
+@@ -1,11 +1,13 @@
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { navItems } from './nav-items'
+ import NavItem from './NavItem'
+ 
+ export default function BottomNav({ username }: { username?: string }) {
++  const { t } = useText()
+   const items = navItems.filter((el) => el.bottom).sort((a, b) => (a.bottom ?? 0) - (b.bottom ?? 0))
+   return (
+     <nav
+-      aria-label="Главное меню"
++      aria-label={t('Главное меню')}
+       className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t bg-background pt-0.5 pb-[calc(3px+env(safe-area-inset-bottom))] md:hidden"
+     >
+       {items.map((el) => (
+diff --git a/apps/frontend/src/features/interface/NavItem.tsx b/apps/frontend/src/features/interface/NavItem.tsx
+index 58a773e..a024772 100644
+--- a/apps/frontend/src/features/interface/NavItem.tsx
++++ b/apps/frontend/src/features/interface/NavItem.tsx
+@@ -11,6 +11,8 @@ import {
+ } from '@/components/ui/dialog'
+ import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet'
+ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
++import UnreadBadge from '@/features/notifications/UnreadBadge'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { cn } from '@/lib/utils'
+ import type { accountItems } from './nav-items'
+ 
+@@ -27,16 +29,21 @@ const choices = [
+ ]
+ 
+ export default function NavItem({ item, username, mobile = false }: NavItemProps) {
++  const { t } = useText()
+   const pathname = usePathname()
+   const href = item.id === 'profile' && username ? '/profile/' + username : item.href
+   const active = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
+   const content = (
+     <>
+-      <item.icon
+-        className={cn('size-6!', active && 'fill-current')}
+-        strokeWidth={active ? 2.5 : 2}
+-      />
+-      {!mobile && <span className="hidden min-[1264px]:inline">{item.label}</span>}
++      <span className="relative">
++        <item.icon
++          className={cn('size-6!', active && 'fill-current')}
++          strokeWidth={active ? 2.5 : 2}
++        />
++        {item.id === 'direct' && <UnreadBadge kind="chats" />}
++        {item.id === 'notifications' && <UnreadBadge kind="notifications" />}
++      </span>
++      {!mobile && <span className="hidden min-[1264px]:inline">{t(item.label)}</span>}
+     </>
+   )
+   const style = cn(
+@@ -47,7 +54,7 @@ export default function NavItem({ item, username, mobile = false }: NavItemProps
+ 
+   if (item.id === 'create') {
+     const trigger = (
+-      <Button variant="ghost" aria-label={item.label} className={style}>
++      <Button variant="ghost" aria-label={t(item.label)} className={style}>
+         {content}
+       </Button>
+     )
+@@ -61,17 +68,17 @@ export default function NavItem({ item, username, mobile = false }: NavItemProps
+             side="bottom"
+             className="gap-1 p-5 pb-[calc(20px+env(safe-area-inset-bottom))]"
+           >
+-            <SheetTitle className="pb-3">Создать</SheetTitle>
++            <SheetTitle className="pb-3">{t('Создать')}</SheetTitle>
+             {choices.map((el) => (
+               <SheetClose key={el.id} asChild>
+                 <Button asChild variant="ghost" className="h-11 justify-start">
+-                  <Link href={el.href}>{el.label}</Link>
++                  <Link href={el.href}>{t(el.label)}</Link>
+                 </Button>
+               </SheetClose>
+             ))}
+             <SheetClose asChild>
+               <Button
+-                aria-label="Закрыть"
++                aria-label={t('Закрыть')}
+                 size="icon"
+                 variant="ghost"
+                 className="absolute top-2 right-2 size-11 md:size-9"
+@@ -90,17 +97,17 @@ export default function NavItem({ item, username, mobile = false }: NavItemProps
+           aria-describedby={undefined}
+           className="max-w-sm gap-1 rounded-xl"
+         >
+-          <DialogTitle className="pb-3">Создать</DialogTitle>
++          <DialogTitle className="pb-3">{t('Создать')}</DialogTitle>
+           {choices.map((el) => (
+             <DialogClose key={el.id} asChild>
+               <Button asChild variant="ghost" className="h-11 justify-start">
+-                <Link href={el.href}>{el.label}</Link>
++                <Link href={el.href}>{t(el.label)}</Link>
+               </Button>
+             </DialogClose>
+           ))}
+           <DialogClose asChild>
+             <Button
+-              aria-label="Закрыть"
++              aria-label={t('Закрыть')}
+               size="icon"
+               variant="ghost"
+               className="absolute top-2 right-2 size-11 md:size-9"
+@@ -114,7 +121,7 @@ export default function NavItem({ item, username, mobile = false }: NavItemProps
+   }
+   const link = (
+     <Button asChild variant="ghost" className={style}>
+-      <Link href={href} aria-label={item.label} aria-current={active ? 'page' : undefined}>
++      <Link href={href} aria-label={t(item.label)} aria-current={active ? 'page' : undefined}>
+         {content}
+       </Link>
+     </Button>
+@@ -124,7 +131,7 @@ export default function NavItem({ item, username, mobile = false }: NavItemProps
+     <Tooltip>
+       <TooltipTrigger asChild>{link}</TooltipTrigger>
+       <TooltipContent side="right" className="min-[1264px]:hidden">
+-        {item.label}
++        {t(item.label)}
+       </TooltipContent>
+     </Tooltip>
+   )
+diff --git a/apps/frontend/src/features/interface/Sidebar.tsx b/apps/frontend/src/features/interface/Sidebar.tsx
+index c1811e1..84bd313 100644
+--- a/apps/frontend/src/features/interface/Sidebar.tsx
++++ b/apps/frontend/src/features/interface/Sidebar.tsx
+@@ -8,16 +8,18 @@ import {
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+ } from '@/components/ui/dropdown-menu'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { navItems, accountItems } from './nav-items'
+ import NavItem from './NavItem'
+ 
+ export default function Sidebar({ username }: { username?: string }) {
++  const { t } = useText()
+   return (
+     <aside className="fixed inset-y-0 left-0 z-40 hidden w-18 flex-col overflow-y-auto border-r bg-background px-3 py-5 md:flex min-[1264px]:w-61">
+       <div className="mb-7 hidden px-3 py-3 text-2xl font-semibold tracking-tight min-[1264px]:block">
+         Instagram
+       </div>
+-      <nav aria-label="Главное меню" className="mb-4 flex flex-col gap-1">
++      <nav aria-label={t('Главное меню')} className="mb-4 flex flex-col gap-1">
+         {navItems.map((el) => (
+           <NavItem key={el.id} item={el} username={username} />
+         ))}
+@@ -25,12 +27,12 @@ export default function Sidebar({ username }: { username?: string }) {
+       <DropdownMenu>
+         <DropdownMenuTrigger asChild>
+           <Button
+-            aria-label="Ещё"
++            aria-label={t('Ещё')}
+             variant="ghost"
+             className="mt-auto h-12 shrink-0 justify-start gap-4 px-3! text-base font-normal"
+           >
+             <Menu className="size-6!" />
+-            <span className="hidden min-[1264px]:inline">Ещё</span>
++            <span className="hidden min-[1264px]:inline">{t('Ещё')}</span>
+           </Button>
+         </DropdownMenuTrigger>
+         <DropdownMenuContent align="start" side="top" className="w-56 p-2">
+@@ -38,13 +40,13 @@ export default function Sidebar({ username }: { username?: string }) {
+             <DropdownMenuItem key={el.id} asChild>
+               <Link href={el.href} className="min-h-11 gap-3">
+                 <el.icon />
+-                {el.label}
++                {t(el.label)}
+               </Link>
+             </DropdownMenuItem>
+           ))}
+           <DropdownMenuItem asChild>
+             <Link href="/settings/password" className="min-h-11">
+-              Смена пароля
++              {t('Смена пароля')}
+             </Link>
+           </DropdownMenuItem>
+           <LogoutButton menu />
+diff --git a/apps/frontend/src/features/interface/TopBar.tsx b/apps/frontend/src/features/interface/TopBar.tsx
+index b311fab..7b2177d 100644
+--- a/apps/frontend/src/features/interface/TopBar.tsx
++++ b/apps/frontend/src/features/interface/TopBar.tsx
+@@ -1,12 +1,14 @@
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { accountItems, navItems } from './nav-items'
+ import NavItem from './NavItem'
+ 
+ export default function TopBar({ ownProfile }: { ownProfile: boolean }) {
++  const { t } = useText()
+   const items = navItems.filter((el) => el.top).sort((a, b) => (a.top ?? 0) - (b.top ?? 0))
+   return (
+     <header className="fixed inset-x-0 top-0 z-40 flex h-11 items-center justify-between border-b bg-background pr-1 pl-4 md:hidden">
+       <span className="text-xl font-semibold tracking-tight">Instagram</span>
+-      <nav className="flex" aria-label="Поиск и сообщения">
++      <nav className="flex" aria-label={t('Поиск и сообщения')}>
+         {items.map((el) => (
+           <NavItem key={el.id} item={el} mobile />
+         ))}
+diff --git a/playwright.config.ts b/playwright.config.ts
+index 9bad632..7363d52 100644
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
+ export default defineConfig({
+   testDir: 'e2e',
+   workers: 1,
+-  use: { baseURL: 'http://127.0.0.1:3100', channel: process.env.PW_CHANNEL },
++  use: { baseURL: 'http://127.0.0.1:3100', channel: process.env.PW_CHANNEL, locale: 'ru-RU' },
+   projects: [
+     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+     {

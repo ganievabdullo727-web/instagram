@@ -155,3 +155,26 @@ test('[006-AC12][011-AC3] без доступа к посту нет ссылк�
   expect(await screen.findByText('Публикация недоступна.')).toBeTruthy()
   expect(screen.queryByRole('link', { name: /^Публикация/ })).toBeNull()
 })
+
+test('[011-AC12] запоздавший ответ не возвращает «В сети» после выхода собеседника', async () => {
+  open([], { online: true })
+  await screen.findByText('Напишите первое сообщение.')
+  await waitFor(() => expect(getConversationById).toHaveBeenCalled())
+  // Чат перечитывает данные: ответ собран до выхода собеседника, а придёт после сигнала.
+  let answer: (value: Conversation) => void = () => {}
+  vi.mocked(getConversationById).mockImplementationOnce(
+    () => new Promise((resolve) => (answer = resolve)),
+  )
+  const calls = vi.mocked(getConversationById).mock.calls.length
+  const refresh = vi.mocked(listenEvents).mock.calls.at(-1)?.[0]
+  act(() => refresh?.())
+  await waitFor(() => expect(getConversationById).toHaveBeenCalledTimes(calls + 1))
+  vi.mocked(getConversationById).mockResolvedValue({ ...conversation, online: false })
+  for (const el of vi.mocked(socket.on).mock.calls) {
+    if ((el[0] as string) !== 'presence') continue
+    const handlePresence = el[1] as unknown as (event: object) => void
+    act(() => handlePresence({ userId: 'boris', online: false }))
+  }
+  await act(async () => answer({ ...conversation, online: true }))
+  expect(screen.queryByText(/В сети/)).toBeNull()
+})

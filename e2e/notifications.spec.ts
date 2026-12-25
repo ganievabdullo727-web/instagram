@@ -27,7 +27,7 @@ test('[012-AC5] [012-AC7] [012-AC9] подписка появляется без
     await expect(page.getByRole('link', { name: new RegExp(reader) })).toBeVisible({
       timeout: 5000,
     })
-    await expect(page.getByLabel('Непрочитанных: 1')).toBeVisible()
+    await expect(page.getByRole('main').getByLabel('Непрочитанных: 1')).toBeVisible()
     expect((await second.request.put('/api/follows/' + id)).status()).toBe(204)
     await expect(page.getByRole('link', { name: new RegExp(friend) })).toBeVisible({
       timeout: 5000,
@@ -36,9 +36,9 @@ test('[012-AC5] [012-AC7] [012-AC9] подписка появляется без
 
     const row = page.getByRole('article').filter({ hasText: reader })
     await row.getByRole('button', { name: 'Отметить прочитанным' }).click()
-    await expect(page.getByLabel('Непрочитанных: 1')).toBeVisible()
+    await expect(page.getByRole('main').getByLabel('Непрочитанных: 1')).toBeVisible()
     await page.reload()
-    await expect(page.getByLabel('Непрочитанных: 1')).toBeVisible()
+    await expect(page.getByRole('main').getByLabel('Непрочитанных: 1')).toBeVisible()
     await expect(row.getByRole('button')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Отметить прочитанным' })).toHaveCount(1)
     const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -68,7 +68,7 @@ test('[012-AC8] после разрыва связи пропущенная за
       timeout: 45_000,
     })
     await expect(page.getByRole('article')).toHaveCount(1)
-    await expect(page.getByLabel('Непрочитанных: 1')).toBeVisible()
+    await expect(page.getByRole('main').getByLabel('Непрочитанных: 1')).toBeVisible()
   } finally {
     await reader.close()
   }

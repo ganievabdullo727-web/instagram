@@ -88,6 +88,8 @@ export default function ConversationsList({
       setItems((prev) =>
         prev.map((el) => (el.user.id === event.userId ? { ...el, online: event.online } : el)),
       )
+      // Отменяет чтение, начатое до сигнала: его ответ мог устареть.
+      void refresh()
     }
     const unlisten = listenEvents(() => void refresh())
     socket.on('presence', handlePresence)

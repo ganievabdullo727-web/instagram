@@ -15,18 +15,31 @@ export function useText() {
 
 interface PreferencesProviderProps {
   language: Language
+  // true только в app/layout.tsx, где у <html> есть suppressHydrationWarning.
+  inLayout?: boolean
   children: ReactNode
 }
 
 // Язык приходит с сервера, тему хранит next-themes. Вложенный ThemeProvider ничего не меняет.
-export default function PreferencesProvider({ language, children }: PreferencesProviderProps) {
+// Скрипт next-themes красит страницу до первого показа. Вне layout он вызвал бы предупреждение React,
+// поэтому там отключён, и тема включается сразу после запуска страницы.
+export default function PreferencesProvider({
+  language,
+  inLayout = false,
+  children,
+}: PreferencesProviderProps) {
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
 
   return (
     <LanguageContext value={language}>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        scriptProps={inLayout ? undefined : { type: 'application/json' }}
+      >
         {children}
       </ThemeProvider>
     </LanguageContext>
