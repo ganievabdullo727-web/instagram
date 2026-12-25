@@ -4,7 +4,13 @@ import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { app } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
-import { checkMedia, maxPhotoSize, mediaFolder } from '../src/modules/media/media.service.js'
+import {
+  checkMedia,
+  maxPhotoSize,
+  maxVideoSize,
+  mediaFolder,
+} from '../src/modules/media/media.service.js'
+import { createVideo, hideDuration, resizeVideo } from './sample-video.js'
 
 const prefix = randomUUID().replaceAll('-', '').slice(0, 12)
 const png = Buffer.from(
@@ -184,17 +190,96 @@ describe('013 media', () => {
     await viewer.agent.get('/api/media/' + mediaId).expect(404)
   })
 
-  // Видео и голос ждут решения о способе измерить длительность.
-  it.todo(
-    '[013-AC2] видео истории, Reel и поста проходит на 50 000 000 байт, плюс один байт отклоняется',
+  it.each(['POST', 'STORY', 'REEL'])(
+    '[013-AC2] видео для %s проходит на 50 000 000 байт, плюс один байт отклоняется',
+    async (purpose) => {
+      const video = await createVideo(2)
+      const { body } = await upload(owner, purpose, resizeVideo(video, maxVideoSize)).expect(201)
+      expect(body).toEqual({ mediaId: expect.any(String), kind: 'VIDEO' })
+      const saved = await prisma.media.findUniqueOrThrow({ where: { id: body.mediaId } })
+      expect(saved).toMatchObject({ mimeType: 'video/mp4', size: maxVideoSize, duration: 2000 })
+
+      const before = await readdir(mediaFolder)
+      const large = resizeVideo(video, maxVideoSize + 1)
+      const refused = await upload(owner, purpose, large).expect(413)
+      expect(refused.body.code).toBe('FILE_TOO_LARGE')
+      expect(await readdir(mediaFolder)).toEqual(before)
+    },
+    20_000,
   )
-  it.todo(
-    '[013-AC3][013-AC4] для Story, Reel и поста включая карусель принять 60, 90 и 180 секунд соответственно, превышение отклонить, для голоса принять 60 секунд и 5 000 000 байт, отклонить отдельное превышение времени или размера',
+
+  it.each([
+    { purpose: 'STORY', seconds: 60 },
+    { purpose: 'REEL', seconds: 90 },
+    { purpose: 'POST', seconds: 180 },
+  ])(
+    '[013-AC3] видео для $purpose проходит на $seconds секундах, плюс одна отклоняется',
+    async ({ purpose, seconds }) => {
+      const { body } = await upload(owner, purpose, await createVideo(seconds)).expect(201)
+      expect(body.kind).toBe('VIDEO')
+
+      const before = await readdir(mediaFolder)
+      const long = await createVideo(seconds + 1)
+      const refused = await upload(owner, purpose, long).expect(422)
+      expect(refused.body.code).toBe('FILE_TOO_LONG')
+      await upload(owner, purpose, hideDuration(long)).expect(422)
+      await upload(owner, purpose, await createVideo(seconds + 1, 'webm')).expect(422)
+      expect(await readdir(mediaFolder)).toEqual(before)
+    },
   )
-  it.todo(
-    '[013-AC6] прямой запрос с подменённым типом, недопустимым размером или длительностью отклоняется при обходе формы',
-  )
-  it.todo(
-    '[013-AC5][013-AC7] два допустимых видео с суммой больше 50 МБ проходят, ошибка одного файла исключает частичный пост и сообщение с ошибочным вложением',
-  )
+
+  it('[013-AC6] формат видео определяется по содержимому', async () => {
+    const types = [
+      { type: 'mp4', mimeType: 'video/mp4' },
+      { type: 'mov', mimeType: 'video/quicktime' },
+      { type: 'webm', mimeType: 'video/webm' },
+    ] as const
+    for (const el of types) {
+      const { body } = await upload(owner, 'POST', await createVideo(1, el.type)).expect(201)
+      const saved = await prisma.media.findUniqueOrThrow({ where: { id: body.mediaId } })
+      expect(saved).toMatchObject({ kind: 'VIDEO', mimeType: el.mimeType })
+    }
+
+    const before = await readdir(mediaFolder)
+    const video = await createVideo(1)
+    const broken = Buffer.concat([video.subarray(0, 40), Buffer.alloc(5000, 7)])
+    await upload(owner, 'POST', broken).expect(415)
+    await upload(owner, 'AVATAR', video).expect(415)
+    await upload(owner, 'MESSAGE', video).expect(415)
+    expect(await readdir(mediaFolder)).toEqual(before)
+  })
+
+  it('[013-AC5][013-AC7] смешанная карусель с двумя видео больше 50 МБ в сумме проходит', async () => {
+    const video = resizeVideo(await createVideo(1), 30_000_000)
+    const first = await upload(owner, 'POST', video).expect(201)
+    const second = await upload(owner, 'POST', video).expect(201)
+    const image = await uploadId(owner, 'POST')
+    const mediaIds = [first.body.mediaId, image, second.body.mediaId]
+    expect(await checkMedia(owner.id, mediaIds, 'POST')).toBeUndefined()
+    expect(await checkMedia(viewer.id, mediaIds, 'POST')).toBe('NOT_FOUND')
+    expect(await checkMedia(owner.id, [first.body.mediaId], 'REEL')).toBe('NOT_FOUND')
+  }, 20_000)
+
+  it('[013-AC8][013-AC9] Reel читается частями и закрывается после отписки', async () => {
+    const closed = await person('reel', true)
+    const video = await createVideo(2)
+    const { body } = await upload(closed, 'REEL', video).expect(201)
+    const path = '/api/media/' + body.mediaId
+    await prisma.reel.create({ data: { authorId: closed.id, mediaId: body.mediaId } })
+    await viewer.agent.get(path).expect(404)
+
+    const follow = { ownerId: closed.id, followerId: viewer.id }
+    await prisma.follow.create({ data: { ...follow, status: 'ACCEPTED' } })
+    const part = await viewer.agent.get(path).set('Range', 'bytes=0-99').expect(206)
+    expect(part.headers).toMatchObject({
+      'content-type': 'video/mp4',
+      'content-range': 'bytes 0-99/' + video.length,
+    })
+    expect(part.body).toEqual(video.subarray(0, 100))
+    await prisma.follow.deleteMany({ where: follow })
+    await viewer.agent.get(path).set('Range', 'bytes=0-99').expect(404)
+  })
+
+  // Голос, 013-AC4, — отдельная поставка для Direct.
+  it.todo('[013-AC4] голос проходит на 5 000 000 байт и 60 секундах, превышение отклоняется')
 })

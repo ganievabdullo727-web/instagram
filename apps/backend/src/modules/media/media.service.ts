@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { open, unlink } from 'node:fs/promises'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
+import { FilePathSource, Input, MP4, QTFF, WEBM } from 'mediabunny'
 import { prisma } from '../../lib/prisma.js'
 import { visibleAuthor } from '../access/access.service.js'
 
@@ -34,10 +35,34 @@ function getPhotoType(start: Buffer) {
   return null
 }
 
+// Похож ли файл на MP4, MOV или WebM. Нужно до конца загрузки, чтобы выбрать предел размера.
+function startsLikeVideo(start: Buffer) {
+  return (
+    start.subarray(4, 8).toString('latin1') === 'ftyp' ||
+    start.subarray(0, 4).toString('hex') === '1a45dfa3'
+  )
+}
+
+// Длительность считается по самим кадрам: в заголовке файла её легко подделать.
+// Файл без видео или с повреждённым содержимым даёт null.
+async function getVideoInfo(path: string) {
+  const input = new Input({ formats: [MP4, QTFF, WEBM], source: new FilePathSource(path) })
+  try {
+    if (!(await input.getPrimaryVideoTrack())) return null
+    const mimeType = (await input.getMimeType()).split(';')[0]
+    return { mimeType, seconds: await input.computeDuration() }
+  } catch {
+    return null
+  } finally {
+    input.dispose()
+  }
+}
+
 // POST /api/media?purpose=POST · 013-AC1, 013-AC2, 013-AC3, 013-AC4, 013-AC6
 // Пишет файл на диск частями. После предела остаток только дочитывается, чтобы клиент получил
 // ответ FILE_TOO_LARGE. При любом отказе или обрыве недописанный файл удаляется.
-// Пока принимает фото. Видео и голос получают FILE_TYPE, пока не измеряется длительность.
+// Фото подходит для всего, кроме Reel. Видео — для поста, Story и Reel, с пределом длительности.
+// Голос пока получает FILE_TYPE, 013-AC4.
 export async function saveMedia(
   userId: string,
   purpose: MediaPurpose,
@@ -47,23 +72,38 @@ export async function saveMedia(
   const output = await open(mediaFolder + fileName, 'wx')
   let start = Buffer.alloc(0)
   let size = 0
+  let maxSize = maxPhotoSize
   let saved = false
 
   try {
     for await (const chunk of file) {
       size += chunk.length
-      if (size > maxPhotoSize) continue
       if (start.length < 12) start = Buffer.concat([start, chunk]).subarray(0, 12)
-      await output.appendFile(chunk)
+      if (startsLikeVideo(start)) maxSize = maxVideoSize
+      if (size <= maxSize) await output.appendFile(chunk)
     }
-    if (size > maxPhotoSize) return 'FILE_TOO_LARGE'
+    if (size > maxSize) return 'FILE_TOO_LARGE'
+
+    const data = { ownerId: userId, purpose, fileName, size }
+    const select = { id: true, kind: true }
+    if (startsLikeVideo(start)) {
+      if (purpose === 'AVATAR' || purpose === 'MESSAGE') return 'FILE_TYPE'
+      const video = await getVideoInfo(mediaFolder + fileName)
+      if (!video) return 'FILE_TYPE'
+      if (video.seconds > maxSeconds[purpose]) return 'FILE_TOO_LONG'
+
+      const duration = Math.round(video.seconds * 1000)
+      const media = await prisma.media.create({
+        data: { ...data, kind: 'VIDEO', mimeType: video.mimeType, duration },
+        select,
+      })
+      saved = true
+      return { mediaId: media.id, kind: media.kind }
+    }
+
     const mimeType = getPhotoType(start)
     if (!mimeType || purpose === 'REEL') return 'FILE_TYPE'
-
-    const media = await prisma.media.create({
-      data: { ownerId: userId, purpose, kind: 'IMAGE', mimeType, fileName, size },
-      select: { id: true, kind: true },
-    })
+    const media = await prisma.media.create({ data: { ...data, kind: 'IMAGE', mimeType }, select })
     saved = true
     return { mediaId: media.id, kind: media.kind }
   } finally {
