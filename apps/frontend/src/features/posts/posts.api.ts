@@ -13,6 +13,15 @@ export async function createPost(input: CreatePostInput): Promise<Post | ErrorCo
   }
 }
 
+export async function getPostDetails(postId: string): Promise<Post | ErrorCode> {
+  try {
+    const { data } = await api.get<Post>(`/posts/${postId}`)
+    return data
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
 export async function updatePost(
   postId: string,
   input: UpdatePostInput,

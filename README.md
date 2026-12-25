@@ -26,6 +26,7 @@
 
 ## Каркас интерфейса
 
+- [Карусель публикации](apps/frontend/src/features/posts/PostCarousel.tsx) используется при создании поста и при просмотре на `/p/[postId]`.
 - [Страницы](apps/frontend/src/app) используют [общую оболочку](apps/frontend/src/features/interface/AppShell.tsx) и [единый список переходов](apps/frontend/src/features/interface/nav-items.ts). После входа ссылка ведёт в собственный [профиль](apps/frontend/src/features/profile) по адресу `/profile/[username]`. Форма редактирования находится в `/settings/profile`. [Проверки и зависимости 002](changes/002-profile/evidence.md).
 - [Компоненты shadcn/ui](apps/frontend/src/components/ui) добавляет Abdullo. [Цвета тем](apps/frontend/src/features/preferences/theme.css) подготовлены для 015.
 - [Проверка маршрутов](e2e/routes.spec.ts) и [проверка меню](e2e/navigation.spec.ts) запускаются через `npm run e2e`. [Отчёт 014](changes/014-interface/evidence.md) отделяет проверку каркаса от приёмки экранов.

@@ -1,12 +1,20 @@
+import { notFound, redirect } from 'next/navigation'
+import { getCurrentUser } from '@/features/account/account.server'
+import ReelCard from '@/features/stories-reels/ReelCard'
+import { getReel } from '@/features/stories-reels/stories-reels.server'
+
 type ReelPageProps = { params: Promise<{ reelId: string }> }
 
 export default async function ReelPage({ params }: ReelPageProps) {
   const { reelId } = await params
-
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+  const reel = await getReel(reelId)
+  if (!reel) notFound()
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="text-xl font-semibold break-words">Reel {reelId}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">009 · Murod · features/stories-reels</p>
+    <main className="mx-auto w-full max-w-[540px] md:py-4">
+      <h1 className="sr-only">Reel</h1>
+      <ReelCard key={reel.id} reel={reel} isOwner={reel.author.id === user.id} />
     </main>
   )
 }

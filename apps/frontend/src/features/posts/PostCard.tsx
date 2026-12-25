@@ -1,0 +1,279 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { Heart, MessageCircle, Send } from 'lucide-react'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { CommentPage, ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
+import { errorMessages } from '@/lib/error-messages'
+import { getCommentsPage, togglePostLike } from '@/features/feed/feed.api'
+import BookmarkButton from '@/features/explore/BookmarkButton'
+import PostLikes from '@/features/feed/PostLikes'
+import CommentList from '@/features/feed/CommentList'
+import PostCarousel from './PostCarousel'
+import { getMediaUrl } from '@/features/media/media.api'
+import { cn } from '@/lib/utils'
+import { getPostDetails, updatePost } from './posts.api'
+import PostMenu from './PostMenu'
+import DialogSharePost from './DialogSharePost'
+
+interface PostCardProps {
+  post: Post
+  single: boolean
+  isOwner?: boolean
+  userId?: string
+  initialComments?: CommentPage | null
+}
+
+export default function PostCard({
+  post,
+  single,
+  isOwner,
+  userId,
+  initialComments,
+}: PostCardProps) {
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
+  const [sharing, setSharing] = useState<{ link?: string } | null>(null)
+  const [settings, setSettings] = useState<UpdatePostInput>({})
+  const [liked, setLiked] = useState(post.liked)
+  const [likeCount, setLikeCount] = useState(post.likeCount)
+  const [commentCount, setCommentCount] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [showHeart, setShowHeart] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
+  const [error, setError] = useState('')
+  const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
+  const caption = settings.caption ?? post.caption
+
+  const handleAccessError = (code: ErrorCode) => {
+    if (code === 'NOT_FOUND' || code === 'UNAUTHORIZED' || code === 'FORBIDDEN')
+      setUnavailable(true)
+    if (code === 'COMMENTS_DISABLED') {
+      setSettings((prev) => ({ ...prev, commentsDisabled: true }))
+      setError(errorMessages[code])
+    }
+  }
+
+  const handleCommentError = async (code: ErrorCode) => {
+    if (code !== 'NOT_FOUND') return handleAccessError(code)
+    // Исчезнуть мог только комментарий. Не теряем черновик доступной публикации.
+    const result = await getCommentsPage(post.id)
+    if (typeof result === 'string') handleAccessError(result)
+  }
+
+  const handleLike = async (doubleTap = false) => {
+    if (saving || post.archived) return
+    if (doubleTap && liked) return setShowHeart(true)
+    setSaving(true)
+    setError('')
+    const code = await togglePostLike(post.id, liked)
+    setSaving(false)
+    if (code) {
+      handleAccessError(code)
+      return setError(errorMessages[code])
+    }
+    setShowHeart(doubleTap)
+    setLiked(!liked)
+    if (likeCount !== null) setLikeCount(liked ? likeCount - 1 : likeCount + 1)
+  }
+
+  const handleSave = async (input: UpdatePostInput) => {
+    const code = await updatePost(post.id, input)
+    if (code) return code
+
+    setSettings((prev) => ({ ...prev, ...input }))
+    setError('')
+    if (input.commentsDisabled === false) {
+      // Пока обсуждение было выключено, сервер не показывал число комментариев.
+      const current = await getPostDetails(post.id)
+      if (typeof current === 'string') {
+        handleAccessError(current)
+        setError(errorMessages[current])
+      } else {
+        setCommentCount(current.commentCount)
+      }
+    }
+    router.refresh()
+  }
+
+  const handleReady = (element: HTMLDivElement | null) => {
+    // Фото может загрузиться до того, как React подключит обработчик MediaView.
+    if (element && !ready) setReady(true)
+  }
+
+  if (unavailable)
+    return (
+      <p role="alert" className="p-4 text-destructive">
+        {errorMessages.NOT_FOUND}
+      </p>
+    )
+
+  return (
+    <Card
+      role="article"
+      className={cn(
+        'min-w-0 gap-3 rounded-none border-b bg-background pt-0 pb-6 text-foreground ring-0',
+        single &&
+          'md:grid md:grid-cols-[minmax(0,1fr)_minmax(335px,40%)] md:grid-rows-[auto_1fr_auto] md:gap-0 md:rounded-lg md:border md:pb-0',
+      )}
+    >
+      {/* Автор */}
+      <CardHeader
+        className={cn(
+          'flex min-w-0 items-center gap-3 px-3',
+          single ? 'md:col-start-2 md:row-start-1 md:border-b md:p-4' : 'md:px-0',
+        )}
+      >
+        <Avatar className="size-9">
+          {post.author.avatarId && <AvatarImage src={getMediaUrl(post.author.avatarId)} alt="" />}
+          <AvatarFallback>{post.author.username.slice(0, 1).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{post.author.username}</p>
+          <time dateTime={post.createdAt} className="text-xs text-muted-foreground">
+            {ready &&
+              new Date(post.createdAt).toLocaleString(document.documentElement.lang || undefined)}
+          </time>
+        </div>
+        {isOwner && (
+          <PostMenu
+            post={{ ...post, ...settings }}
+            onSave={handleSave}
+            onShare={(link) => setSharing({ link })}
+          />
+        )}
+        {!single && (
+          <Button asChild variant="ghost" className="h-11 md:h-9">
+            <Link href={'/p/' + post.id}>Открыть пост</Link>
+          </Button>
+        )}
+      </CardHeader>
+      {/* Медиа */}
+      <CardContent
+        ref={handleReady}
+        className={cn(
+          'relative min-w-0 bg-muted px-0',
+          single
+            ? 'md:col-start-1 md:row-span-3 md:row-start-1 md:flex md:flex-col md:justify-center md:border-r md:[&_img]:rounded-none'
+            : 'md:rounded-xl',
+        )}
+      >
+        {ready ? (
+          <PostCarousel
+            media={post.media}
+            alt={caption || 'Публикация ' + post.author.username}
+            onDoubleLike={post.archived ? undefined : () => handleLike(true)}
+          />
+        ) : (
+          <Skeleton className="aspect-square w-full rounded-none" />
+        )}
+        {showHeart && (
+          <Heart
+            aria-hidden="true"
+            onAnimationEnd={() => setShowHeart(false)}
+            className="pointer-events-none absolute inset-0 m-auto size-24 animate-in fill-like text-like zoom-in duration-500"
+          />
+        )}
+      </CardContent>
+      {/* Счётчики и отправка публикации */}
+      <div
+        className={cn(
+          'flex items-center gap-4 px-3',
+          single ? 'md:col-start-2 md:row-start-3 md:border-t md:px-4 md:py-3' : 'md:px-0',
+        )}
+      >
+        <div className="flex items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-11 md:size-9"
+            aria-label={liked ? 'Больше не нравится' : 'Нравится'}
+            aria-pressed={liked}
+            disabled={saving || post.archived}
+            onClick={() => handleLike()}
+          >
+            <Heart className={cn('size-6', liked && 'fill-like text-like')} />
+          </Button>
+          {likeCount !== null && (
+            <PostLikes
+              postId={post.id}
+              count={likeCount}
+              onUnavailable={() => setUnavailable(true)}
+              onHidden={() => {
+                setLikeCount(null)
+                setError(errorMessages.FORBIDDEN)
+              }}
+            />
+          )}
+        </div>
+        {!commentsDisabled && !post.archived && (
+          <Button asChild variant="ghost" className="h-11 gap-2 px-1 md:h-9">
+            <Link href={'/p/' + post.id + '#comments'} aria-label="Комментарии">
+              <MessageCircle className="size-6" />
+              {commentCount ?? post.commentCount}
+            </Link>
+          </Button>
+        )}
+        <Button
+          type="button"
+          aria-label="Поделиться"
+          variant="ghost"
+          size="icon"
+          className="size-11 md:size-9"
+          onClick={() => setSharing({})}
+        >
+          <Send className="size-6" />
+        </Button>
+        {!post.archived && <BookmarkButton id={post.id} type="POST" initialSaved={post.saved} />}
+      </div>
+      {sharing && (
+        <DialogSharePost
+          postId={post.id}
+          userId={userId}
+          initialLink={sharing.link}
+          onClose={() => setSharing(null)}
+        />
+      )}
+
+      {/* Подпись и обсуждение */}
+      <div
+        className={cn(
+          'min-w-0 space-y-3 px-3 text-sm',
+          single
+            ? 'md:col-start-2 md:row-start-2 md:max-h-[55dvh] md:overflow-y-auto md:p-4'
+            : 'md:px-0',
+        )}
+      >
+        {caption && <p className="wrap-anywhere whitespace-pre-wrap">{caption}</p>}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+        {single && userId && !post.archived && !commentsDisabled && (
+          <section id="comments" aria-label="Комментарии" className="scroll-mt-14">
+            {initialComments === undefined ? (
+              <Skeleton className="h-12 w-full" />
+            ) : (
+              <CommentList
+                postId={post.id}
+                initialPage={initialComments}
+                userId={userId}
+                onCount={(change) =>
+                  setCommentCount((prev) => Math.max(0, (prev ?? post.commentCount) + change))
+                }
+                onAccessError={handleCommentError}
+              />
+            )}
+          </section>
+        )}
+      </div>
+    </Card>
+  )
+}

@@ -25,7 +25,7 @@ export type Post = {
 }
 
 // mediaIds в порядке выбора, от 1 до 10.
-export type CreatePostInput = { mediaIds: string[]; caption: string }
+export type CreatePostInput = { mediaIds: string[]; caption?: string }
 
 // Состава файлов здесь нет: менять его после публикации нельзя, 006-AC7.
 export type UpdatePostInput = {
