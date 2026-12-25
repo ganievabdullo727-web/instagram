@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import MediaView from '@/features/media/MediaView'
 import { getMediaUrl } from '@/features/media/media.api'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { cn } from '@/lib/utils'
 import { deleteMessage, removeReaction, setReaction } from './direct.api'
@@ -44,6 +45,7 @@ export default function MessageRow({
   canSend,
   onChange,
 }: MessageRowProps) {
+  const { t } = useText()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -74,7 +76,9 @@ export default function MessageRow({
 
   return (
     <article
-      aria-label={isMine ? 'Ваше сообщение' : 'Сообщение от ' + partner.username}
+      aria-label={
+        isMine ? t('Ваше сообщение') : t('Сообщение от {name}', { name: partner.username })
+      }
       className={cn('group flex items-end gap-2', isMine && 'flex-row-reverse')}
     >
       {!isMine && (
@@ -107,19 +111,21 @@ export default function MessageRow({
             rel="noreferrer"
             className="block w-50"
           >
-            <MediaView mediaId={message.mediaId} kind="IMAGE" alt="Фото, открыть" />
+            <MediaView mediaId={message.mediaId} kind="IMAGE" alt={t('Фото, открыть')} />
           </a>
         )}
         {message.mediaId && message.mediaKind === 'AUDIO' && (
           <div className="w-64 max-w-full">
-            <MediaView mediaId={message.mediaId} kind="AUDIO" alt="Голосовое сообщение" />
+            <MediaView mediaId={message.mediaId} kind="AUDIO" alt={t('Голосовое сообщение')} />
           </div>
         )}
         {message.postId && <SharedPost postId={message.postId} />}
         {/* Реакции */}
         {message.reactions.length > 0 && (
           <p
-            aria-label={'Реакции: ' + message.reactions.map((el) => el.emoji).join(' ')}
+            aria-label={t('Реакции: {emoji}', {
+              emoji: message.reactions.map((el) => el.emoji).join(' '),
+            })}
             className="z-10 -mt-1.5 rounded-full border-2 border-background bg-secondary px-1.5 text-sm"
           >
             {message.reactions.map((el) => (
@@ -129,7 +135,7 @@ export default function MessageRow({
         )}
         {error && !open && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>
@@ -140,7 +146,7 @@ export default function MessageRow({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Действия с сообщением"
+              aria-label={t('Действия с сообщением')}
               className="size-11 self-center text-muted-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:size-9 md:opacity-0 md:group-hover:opacity-100"
             >
               <Ellipsis />
@@ -153,7 +159,9 @@ export default function MessageRow({
                 .map((el) => (
                   <DropdownMenuItem
                     key={el}
-                    aria-label={(el === myEmoji ? 'Убрать реакцию ' : 'Реакция ') + el}
+                    aria-label={t(el === myEmoji ? 'Убрать реакцию {emoji}' : 'Реакция {emoji}', {
+                      emoji: el,
+                    })}
                     className={cn(
                       'size-11 justify-center text-2xl md:size-9',
                       el === myEmoji && 'bg-accent',
@@ -170,7 +178,7 @@ export default function MessageRow({
                 className="min-h-11 md:min-h-9"
                 onSelect={() => setOpen(true)}
               >
-                Отменить отправку
+                {t('Отменить отправку')}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -180,18 +188,20 @@ export default function MessageRow({
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отменить отправку сообщения?</AlertDialogTitle>
-            <AlertDialogDescription>Оно исчезнет у вас и у собеседника.</AlertDialogDescription>
+            <AlertDialogTitle>{t('Отменить отправку сообщения?')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('Оно исчезнет у вас и у собеседника.')}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           {error && (
             <p role="alert" className="text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={saving}>Оставить</AlertDialogCancel>
+            <AlertDialogCancel disabled={saving}>{t('Оставить')}</AlertDialogCancel>
             <Button variant="destructive" disabled={saving} onClick={handleDelete}>
-              Отменить отправку
+              {t('Отменить отправку')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

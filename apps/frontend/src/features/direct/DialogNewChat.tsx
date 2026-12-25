@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { getMediaUrl } from '@/features/media/media.api'
 import { getFollowingPage } from '@/features/profile/profile.api'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { openConversation, searchPartners } from './direct.api'
 
@@ -20,6 +21,7 @@ interface DialogNewChatProps {
 }
 
 export default function DialogNewChat({ username, children }: DialogNewChatProps) {
+  const { t } = useText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -66,17 +68,17 @@ export default function DialogNewChat({ username, children }: DialogNewChatProps
       >
         {/* Заголовок */}
         <DialogTitle className="flex h-14 shrink-0 items-center justify-center border-b font-semibold">
-          Новое сообщение
+          {t('Новое сообщение')}
         </DialogTitle>
         {/* Кому */}
         <div className="flex shrink-0 items-center gap-3 border-b px-4 py-1">
           <Label htmlFor="new-chat-search" className="font-semibold">
-            Кому:
+            {t('Кому:')}
           </Label>
           <Input
             id="new-chat-search"
             value={text}
-            placeholder="Поиск..."
+            placeholder={t('Поиск...')}
             autoComplete="off"
             className="h-11 border-0 text-base focus-visible:ring-0 md:text-sm dark:bg-transparent"
             onChange={(event) => setText(event.target.value)}
@@ -86,7 +88,7 @@ export default function DialogNewChat({ username, children }: DialogNewChatProps
         <RadioGroup
           value={userId}
           onValueChange={setUserId}
-          aria-label="Собеседник"
+          aria-label={t('Собеседник')}
           className="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto py-2"
         >
           {items?.map((el) => (
@@ -108,18 +110,18 @@ export default function DialogNewChat({ username, children }: DialogNewChatProps
           ))}
           {!items && (
             <p role="status" className="p-4 text-center">
-              Загрузка…
+              {t('Загрузка…')}
             </p>
           )}
           {items?.length === 0 && !error && (
             <p role="status" className="p-4 text-center text-muted-foreground">
-              {query ? 'Никого не нашли.' : 'Найдите человека по имени.'}
+              {t(query ? 'Никого не нашли.' : 'Найдите человека по имени.')}
             </p>
           )}
         </RadioGroup>
         {error && (
           <p role="alert" className="p-3 text-center text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         {/* Открыть чат */}
@@ -129,7 +131,7 @@ export default function DialogNewChat({ username, children }: DialogNewChatProps
             disabled={!userId || saving}
             onClick={handleOpen}
           >
-            Чат
+            {t('Чат')}
           </Button>
         </div>
       </DialogContent>

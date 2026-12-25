@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { registerForTest } from './session.js'
 
+test.use({ locale: 'ru-RU' })
+
 async function openProfileId(page: Page, username: string) {
   const response = await page.request.get('/api/profiles/' + username)
   return (await response.json()).id as string

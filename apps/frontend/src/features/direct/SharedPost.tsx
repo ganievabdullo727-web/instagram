@@ -7,6 +7,7 @@ import type { ErrorCode, Post } from '@instagram/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { getMediaUrl } from '@/features/media/media.api'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { getSharedPost } from './direct.api'
 
 interface SharedPostProps {
@@ -14,6 +15,7 @@ interface SharedPostProps {
 }
 
 export default function SharedPost({ postId }: SharedPostProps) {
+  const { t } = useText()
   const [post, setPost] = useState<Post | ErrorCode | null>(null)
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function SharedPost({ postId }: SharedPostProps) {
   if (post === 'NOT_FOUND') {
     return (
       <p role="status" className="rounded-2xl border px-3 py-2 text-muted-foreground">
-        Публикация недоступна.
+        {t('Публикация недоступна.')}
       </p>
     )
   }
@@ -40,7 +42,7 @@ export default function SharedPost({ postId }: SharedPostProps) {
     return (
       <Button variant="outline" className="h-11 rounded-2xl" asChild>
         <Link href={'/p/' + postId}>
-          <Grid3x3 /> Публикация
+          <Grid3x3 /> {t('Публикация')}
         </Link>
       </Button>
     )
@@ -51,7 +53,7 @@ export default function SharedPost({ postId }: SharedPostProps) {
   return (
     <Link
       href={'/p/' + postId}
-      aria-label={'Публикация ' + author.username}
+      aria-label={t('Публикация {name}', { name: author.username })}
       className="block w-60 max-w-full overflow-hidden rounded-2xl border bg-secondary text-secondary-foreground"
     >
       {/* Автор */}

@@ -3,6 +3,7 @@ import { registerForTest } from './session.js'
 
 // Голос записывается с искусственного микрофона браузера.
 test.use({
+  locale: 'ru-RU',
   launchOptions: {
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   },

@@ -3,6 +3,7 @@ import type { Notification } from '@instagram/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { getMediaUrl } from '@/features/media/media.api'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import { getTimeAgo } from './time'
 
@@ -42,6 +43,7 @@ export default function NotificationRow({
   saving,
   onRead,
 }: NotificationRowProps) {
+  const { t } = useText()
   const { actor, media } = item
   return (
     <article className="flex items-center gap-2 px-4 py-2 md:px-0">
@@ -59,9 +61,9 @@ export default function NotificationRow({
         </Avatar>
         {/* Что сделал */}
         <p className={cn('min-w-0 flex-1 wrap-anywhere', !item.read && 'font-medium')}>
-          <span className="font-semibold">{actor.username}</span> {texts[item.kind]}{' '}
+          <span className="font-semibold">{actor.username}</span> {t(texts[item.kind])}{' '}
           <time dateTime={item.createdAt} className="font-normal text-muted-foreground">
-            {getTimeAgo(item.createdAt, now)}
+            {getTimeAgo(item.createdAt, now, t)}
           </time>
         </p>
         {/* Файл публикации */}
@@ -92,7 +94,7 @@ export default function NotificationRow({
           variant="ghost"
           size="icon"
           className="size-11 md:size-9"
-          aria-label="Отметить прочитанным"
+          aria-label={t('Отметить прочитанным')}
           disabled={saving}
           onClick={onRead}
         >

@@ -15,6 +15,8 @@ import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@/components/u
 import { Button } from '@/components/ui/button'
 import { getMediaUrl } from '@/features/media/media.api'
 import { listenEvents, socket } from '@/features/notifications/live-events'
+import type { Language } from '@/features/preferences/language'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { getConversationById, getMessagesPage, readMessages } from './direct.api'
 import MessageForm from './MessageForm'
 import MessageRow from './MessageRow'
@@ -30,8 +32,8 @@ function needsTime(message: Message, previous?: Message) {
   return new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() > hour
 }
 
-function getTime(date: string) {
-  return new Date(date).toLocaleString('ru', {
+function getTime(date: string, language: Language) {
+  return new Date(date).toLocaleString(language, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -54,6 +56,7 @@ export default function Chat({
   version,
   setVersion,
 }: ChatProps) {
+  const { language, t } = useText()
   const { id, user: partner } = initialConversation
   // Как на сервере: новые сообщения первыми.
   const [items, setItems] = useState(initialPage?.items ?? [])
@@ -159,11 +162,11 @@ export default function Chat({
   }
 
   return (
-    <section aria-label="Чат" className="flex min-w-0 flex-1 flex-col">
+    <section aria-label={t('Чат')} className="flex min-w-0 flex-1 flex-col">
       {/* Собеседник */}
       <header className="flex h-15 shrink-0 items-center gap-1 border-b px-1 md:h-19 md:px-4">
         <Button variant="ghost" size="icon" className="size-11 md:hidden" asChild>
-          <Link href="/direct" aria-label="К диалогам">
+          <Link href="/direct" aria-label={t('К диалогам')}>
             <ChevronLeft className="size-6" />
           </Link>
         </Button>
@@ -177,12 +180,15 @@ export default function Chat({
             {online && <AvatarBadge className="size-3" />}
           </Avatar>
           <span className="min-w-0">
-            <h1 aria-label={'Чат ' + partner.username} className="truncate font-semibold">
+            <h1
+              aria-label={t('Чат {name}', { name: partner.username })}
+              className="truncate font-semibold"
+            >
               {partner.fullName || partner.username}
             </h1>
             <span className="block truncate text-xs text-muted-foreground">
               {partner.username}
-              {online && ' · В сети'}
+              {online && ' · ' + t('В сети')}
             </span>
           </span>
         </Link>
@@ -202,7 +208,7 @@ export default function Chat({
               disabled={!error && items.length <= (pages - 1) * 20}
               onClick={() => setPages(pages + 1)}
             >
-              Показать ещё
+              {t('Показать ещё')}
             </Button>
           )}
           {messages.map((el, index) => (
@@ -212,7 +218,7 @@ export default function Chat({
                   dateTime={el.createdAt}
                   className="py-3 text-center text-xs text-muted-foreground"
                 >
-                  {getTime(el.createdAt)}
+                  {getTime(el.createdAt, language)}
                 </time>
               )}
               <MessageRow
@@ -223,19 +229,19 @@ export default function Chat({
                 onChange={() => setVersion((prev) => prev + 1)}
               />
               {el.id === seenId && (
-                <p className="self-end text-xs text-muted-foreground">Просмотрено</p>
+                <p className="self-end text-xs text-muted-foreground">{t('Просмотрено')}</p>
               )}
             </Fragment>
           ))}
           {items.length === 0 && !error && (
             <p role="status" className="py-10 text-center text-muted-foreground">
-              Напишите первое сообщение.
+              {t('Напишите первое сообщение.')}
             </p>
           )}
           {error && (
             <div className="flex flex-col items-center">
               <p role="alert" className="p-3 text-destructive">
-                {error}
+                {t(error)}
               </p>
               <Button
                 type="button"
@@ -243,13 +249,13 @@ export default function Chat({
                 className="min-h-11"
                 onClick={() => setVersion((prev) => prev + 1)}
               >
-                Повторить
+                {t('Повторить')}
               </Button>
             </div>
           )}
           {typing && (
             <p role="status" className="text-sm text-muted-foreground">
-              {partner.username} печатает…
+              {t('{name} печатает…', { name: partner.username })}
             </p>
           )}
         </div>
@@ -263,7 +269,7 @@ export default function Chat({
           role="status"
           className="shrink-0 border-t p-4 text-center text-sm text-muted-foreground"
         >
-          Вы не можете отправлять сообщения в этом чате.
+          {t('Вы не можете отправлять сообщения в этом чате.')}
         </p>
       )}
     </section>

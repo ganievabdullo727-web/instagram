@@ -13,6 +13,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { uploadMedia } from '@/features/media/media.api'
 import { socket } from '@/features/notifications/live-events'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { sendMessage } from './direct.api'
 import { messageEmojis } from './emoji'
@@ -29,6 +30,7 @@ interface MessageFormProps {
 }
 
 export default function MessageForm({ conversationId, onSend, onBlock }: MessageFormProps) {
+  const { t } = useText()
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [recording, setRecording] = useState(false)
@@ -141,7 +143,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
       {error && (
         <div className="flex items-center justify-center gap-2 pb-2">
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
           {failedFile && (
             <Button
@@ -151,7 +153,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
               disabled={saving}
               onClick={() => handleFile(failedFile)}
             >
-              Повторить
+              {t('Повторить')}
             </Button>
           )}
         </div>
@@ -163,21 +165,21 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Удалить запись"
+            aria-label={t('Удалить запись')}
             className="size-11 md:size-9"
             onClick={() => handleStop(false)}
           >
             <Trash2 className="size-6" />
           </Button>
           <p role="status" className="flex-1 text-destructive">
-            Идёт запись, до 1 минуты…
+            {t('Идёт запись, до 1 минуты…')}
           </p>
           <Button
             type="button"
             className="min-h-11 rounded-full font-semibold md:min-h-9"
             onClick={() => handleStop(true)}
           >
-            Отправить запись
+            {t('Отправить запись')}
           </Button>
         </div>
       )}
@@ -190,7 +192,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Эмодзи"
+                aria-label={t('Эмодзи')}
                 className="size-11 md:size-9"
               >
                 <Smile className="size-6" />
@@ -200,7 +202,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
               {messageEmojis.map((el) => (
                 <DropdownMenuItem
                   key={el}
-                  aria-label={'Вставить ' + el}
+                  aria-label={t('Вставить {emoji}', { emoji: el })}
                   className="size-11 justify-center text-2xl md:size-9"
                   onSelect={() => handleText(text + el)}
                 >
@@ -213,8 +215,8 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
             value={text}
             rows={1}
             maxLength={5000}
-            aria-label="Сообщение"
-            placeholder="Напишите сообщение…"
+            aria-label={t('Сообщение')}
+            placeholder={t('Напишите сообщение…')}
             className="max-h-30 min-h-0 flex-1 resize-none border-0 text-base focus-visible:ring-0 md:text-sm dark:bg-transparent"
             onChange={(event) => handleText(event.target.value)}
             onKeyDown={(event) => {
@@ -230,7 +232,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
               className="min-h-11 font-semibold text-primary md:min-h-9"
               disabled={saving}
             >
-              Отправить
+              {t('Отправить')}
             </Button>
           )}
           {!text.trim() && (
@@ -239,7 +241,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Записать голосовое сообщение"
+                aria-label={t('Записать голосовое сообщение')}
                 className="size-11 md:size-9"
                 disabled={saving}
                 onClick={handleRecord}
@@ -250,7 +252,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Отправить фото"
+                aria-label={t('Отправить фото')}
                 className="size-11 md:size-9"
                 disabled={saving}
                 onClick={() => fileRef.current?.click()}
@@ -263,7 +265,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
             ref={fileRef}
             type="file"
             hidden
-            aria-label="Фото для сообщения"
+            aria-label={t('Фото для сообщения')}
             accept="image/jpeg,image/png,image/webp"
             onChange={(event) => {
               const file = event.target.files?.[0]
@@ -275,7 +277,7 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
       )}
       {saving && (
         <p role="status" className="sr-only">
-          Отправка…
+          {t('Отправка…')}
         </p>
       )}
     </form>

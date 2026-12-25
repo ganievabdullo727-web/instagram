@@ -6,6 +6,7 @@ import type { NotificationPage } from '@instagram/shared'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { listenEvents } from './live-events'
 import NotificationRow from './NotificationRow'
@@ -21,6 +22,7 @@ interface NotificationsListProps {
 }
 
 export default function NotificationsList({ initialPage, username }: NotificationsListProps) {
+  const { t } = useText()
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor ?? null)
   const [unreadCount, setUnreadCount] = useState(initialPage?.unreadCount ?? 0)
@@ -119,7 +121,10 @@ export default function NotificationsList({ initialPage, username }: Notificatio
     <>
       {/* Счётчик */}
       {unreadCount > 0 && (
-        <Badge aria-label={'Непрочитанных: ' + unreadCount} className="mx-4 md:mx-0">
+        <Badge
+          aria-label={t('Непрочитанных: {count}', { count: unreadCount })}
+          className="mx-4 md:mx-0"
+        >
           {unreadCount}
         </Badge>
       )}
@@ -134,7 +139,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
             className="border-b py-3 last:border-b-0"
           >
             <h2 id={'notifications-' + el.id} className="px-4 pb-2 text-base font-semibold md:px-0">
-              {el.title}
+              {t(el.title)}
             </h2>
             {el.items.map((item) => (
               <NotificationRow
@@ -152,13 +157,13 @@ export default function NotificationsList({ initialPage, username }: Notificatio
       {items.length === 0 && !cursor && !error && (
         <div role="status" className="flex flex-col items-center gap-2 px-8 py-10 text-center">
           <Heart className="mb-2 size-16 rounded-full border-2 border-foreground p-3" />
-          <p className="text-2xl font-semibold">Действия с вашими публикациями</p>
-          <p>Здесь будут показаны отметки «Нравится» и комментарии к вашим публикациям.</p>
+          <p className="text-2xl font-semibold">{t('Действия с вашими публикациями')}</p>
+          <p>{t('Здесь будут показаны отметки «Нравится» и комментарии к вашим публикациям.')}</p>
         </div>
       )}
       {error && (
         <p role="alert" className="p-3 text-center text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       {(cursor || (error && items.length === 0)) && (
@@ -169,7 +174,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
           disabled={saving}
           onClick={handleLoadMore}
         >
-          {error ? 'Повторить' : 'Показать ещё'}
+          {t(error ? 'Повторить' : 'Показать ещё')}
         </Button>
       )}
     </>
