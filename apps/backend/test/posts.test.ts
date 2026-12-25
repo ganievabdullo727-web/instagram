@@ -10,6 +10,7 @@ import {
   getPostArchive,
   restorePost,
 } from '../src/modules/posts/posts.service.js'
+import { createComment, getComments } from '../src/modules/feed/feed.service.js'
 import { checkMedia } from '../src/modules/media/media.service.js'
 import { visibleAuthor } from '../src/modules/access/access.service.js'
 import { prisma } from '../src/lib/prisma.js'
@@ -272,7 +273,26 @@ describe('006 posts', () => {
       expect(prisma.post.updateMany).not.toHaveBeenCalled()
     })
   })
-  it.todo('[006-AC6] 007 отклоняет комментарии и ответы при отключении обсуждения')
+  it('[006-AC6][007-AC9] 007 отклоняет комментарии и ответы при отключении обсуждения', async () => {
+    const post = {
+      id: 'post',
+      authorId: 'owner',
+      createdAt: new Date(),
+      archivedAt: null,
+      caption: '',
+      hideLikes: false,
+      commentsDisabled: true,
+    }
+    vi.mocked(prisma.post.findFirst)
+      .mockResolvedValueOnce(post)
+      .mockResolvedValueOnce(post)
+      .mockResolvedValueOnce(post)
+    expect(await getComments('viewer', post.id)).toBe('COMMENTS_DISABLED')
+    expect(await createComment('viewer', post.id, { text: 'Текст' })).toBe('COMMENTS_DISABLED')
+    expect(await createComment('owner', post.id, { text: 'Ответ', parentId: 'parent' })).toBe(
+      'COMMENTS_DISABLED',
+    )
+  })
 
   it('[006-AC9][006-AC10] меняет только archivedAt у своего поста', async () => {
     vi.mocked(prisma.post.updateMany).mockResolvedValueOnce({ count: 1 })

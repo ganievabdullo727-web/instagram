@@ -16,7 +16,7 @@ import CommentList from '@/features/feed/CommentList'
 import PostCarousel from './PostCarousel'
 import { getMediaUrl } from '@/features/media/media.api'
 import { cn } from '@/lib/utils'
-import { updatePost } from './posts.api'
+import { getPostDetails, updatePost } from './posts.api'
 import PostMenu from './PostMenu'
 import DialogSharePost from './DialogSharePost'
 
@@ -46,6 +46,7 @@ export default function PostCard({
   const [unavailable, setUnavailable] = useState(false)
   const [error, setError] = useState('')
   const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
+  const caption = settings.caption ?? post.caption
 
   const handleAccessError = (code: ErrorCode) => {
     if (code === 'NOT_FOUND' || code === 'UNAUTHORIZED' || code === 'FORBIDDEN')
@@ -82,6 +83,17 @@ export default function PostCard({
     if (code) return code
 
     setSettings((prev) => ({ ...prev, ...input }))
+    setError('')
+    if (input.commentsDisabled === false) {
+      // Пока обсуждение было выключено, сервер не показывал число комментариев.
+      const current = await getPostDetails(post.id)
+      if (typeof current === 'string') {
+        handleAccessError(current)
+        setError(errorMessages[current])
+      } else {
+        setCommentCount(current.commentCount)
+      }
+    }
     router.refresh()
   }
 
@@ -148,10 +160,7 @@ export default function PostCard({
         )}
       >
         {ready ? (
-          <PostCarousel
-            media={post.media}
-            alt={post.caption || 'Публикация ' + post.author.username}
-          />
+          <PostCarousel media={post.media} alt={caption || 'Публикация ' + post.author.username} />
         ) : (
           <Skeleton className="aspect-square w-full rounded-none" />
         )}
@@ -224,7 +233,7 @@ export default function PostCard({
             : 'md:px-0',
         )}
       >
-        {post.caption && <p className="wrap-anywhere whitespace-pre-wrap">{post.caption}</p>}
+        {caption && <p className="wrap-anywhere whitespace-pre-wrap">{caption}</p>}
         {error && (
           <p role="alert" className="text-destructive">
             {error}

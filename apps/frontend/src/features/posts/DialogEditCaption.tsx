@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import type { Post } from '@instagram/shared'
+import type { ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,7 +19,6 @@ import {
 import MediaView from '@/features/media/MediaView'
 import { getMediaUrl } from '@/features/media/media.api'
 import { errorMessages } from '@/lib/error-messages'
-import { updatePost } from './posts.api'
 
 const schema = z.object({
   caption: z.string().trim().max(2200, 'Не больше 2200 символов'),
@@ -31,10 +29,10 @@ type CaptionInput = z.infer<typeof schema>
 interface DialogEditCaptionProps {
   post: Post
   onClose: () => void
+  onSave: (input: UpdatePostInput) => Promise<ErrorCode | undefined>
 }
 
-export default function DialogEditCaption({ post, onClose }: DialogEditCaptionProps) {
-  const router = useRouter()
+export default function DialogEditCaption({ post, onClose, onSave }: DialogEditCaptionProps) {
   const [error, setError] = useState('')
   const {
     register,
@@ -52,11 +50,10 @@ export default function DialogEditCaption({ post, onClose }: DialogEditCaptionPr
 
   const onSubmit = async (data: CaptionInput) => {
     setError('')
-    const code = await updatePost(post.id, { caption: data.caption })
+    const code = await onSave({ caption: data.caption })
     if (code) return setError(errorMessages[code])
 
     onClose()
-    router.refresh()
   }
 
   return (

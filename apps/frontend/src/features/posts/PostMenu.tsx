@@ -223,7 +223,9 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
       </Dialog>
 
       {/* Редактирование описания */}
-      {menu === 'edit' && <DialogEditCaption post={post} onClose={() => setMenu(null)} />}
+      {menu === 'edit' && (
+        <DialogEditCaption post={post} onSave={onSave} onClose={() => setMenu(null)} />
+      )}
       {menu === 'delete' && <DialogDeletePost post={post} onClose={() => setMenu(null)} />}
     </>
   )

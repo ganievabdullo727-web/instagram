@@ -319,6 +319,7 @@ test('[006-AC5][006-AC6][006-AC9][006-AC10][006-AC11] автор управля�
   await dialog.getByRole('button', { name: 'Поделиться' }).click()
   await expect(page).toHaveURL(/\/p\/[^/]+$/)
   const url = page.url()
+  const before = await (await page.request.get('/api/feed')).json()
   const menu = page.getByRole('button', { name: 'Меню публикации' })
   const action = isMobile ? 'menuitem' : 'button'
   await menu.click()
@@ -336,6 +337,8 @@ test('[006-AC5][006-AC6][006-AC9][006-AC10][006-AC11] автор управля�
   const tile = page.getByRole('link', { name: 'Публикация', exact: true })
   await expect(tile).toHaveAttribute('href', new URL(url).pathname)
   await expect(page.getByText('Видно только вам')).toBeVisible()
+  const hidden = await (await page.request.get('/api/feed')).json()
+  expect(hidden.items).not.toContainEqual(expect.objectContaining({ id: before.items[0].id }))
   await page.screenshot({ path: info.outputPath('archive.png') })
   await tile.click()
   await menu.click()
@@ -343,6 +346,15 @@ test('[006-AC5][006-AC6][006-AC9][006-AC10][006-AC11] автор управля�
   await expect(page.getByRole(action, { name: 'Включить комментарии' })).toBeVisible()
   await page.getByRole(action, { name: 'Восстановить' }).click()
   await expect(page.getByRole('link', { name: 'Лента', exact: true })).toBeVisible()
+  const restored = await (await page.request.get('/api/feed')).json()
+  expect('/p/' + before.items[0].id).toBe(new URL(url).pathname)
+  expect(restored.items[0]).toMatchObject({
+    id: before.items[0].id,
+    createdAt: before.items[0].createdAt,
+    caption: 'Исправленное описание',
+    hideLikes: true,
+    commentsDisabled: true,
+  })
   await page.goto('/archive')
   await expect(page.getByText('В архиве пока нет публикаций.')).toBeVisible()
   await page.goto(url)
