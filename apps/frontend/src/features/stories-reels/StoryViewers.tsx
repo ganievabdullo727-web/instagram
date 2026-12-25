@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Users } from 'lucide-react'
 import type { UserCardPage } from '@instagram/shared'
+import { errorMessages } from '@/lib/error-messages'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -38,7 +39,8 @@ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
     if (!result) return setError(true)
     setPage((prev) => {
       if (!cursor || !prev) return result
-      return { items: [...prev.items, ...result.items], nextCursor: result.nextCursor }
+      const added = result.items.filter((el) => !prev.items.find((item) => item.id === el.id))
+      return { items: [...prev.items, ...added], nextCursor: result.nextCursor }
     })
   }
 
@@ -69,7 +71,7 @@ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
           {loading && <p role="status">Загрузка…</p>}
           {error && (
             <p role="alert" className="text-destructive">
-              Не удалось загрузить зрителей.
+              {errorMessages.SERVER_ERROR}
             </p>
           )}
           {(error || page?.nextCursor) && (

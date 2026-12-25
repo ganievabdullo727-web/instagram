@@ -91,10 +91,10 @@ export async function getStoryAuthors(userId: string): Promise<StoryAuthor[]> {
     },
     orderBy: { username: 'asc' },
   })
-  return authors.map(({ stories, ...user }) => ({
-    user,
-    hasUnseen: user.id !== userId && stories.length > 0,
-  }))
+  return authors.map((el) => {
+    const { stories, ...user } = el
+    return { user, hasUnseen: user.id !== userId && stories.length > 0 }
+  })
 }
 
 export async function getUserStories(

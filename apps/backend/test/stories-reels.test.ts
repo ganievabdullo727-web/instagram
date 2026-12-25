@@ -53,12 +53,12 @@ async function publish() {
 
 beforeEach(async () => {
   await prisma.user.createMany({
-    data: users.map((id) => ({
-      id,
-      username: id.slice(0, 8),
+    data: users.map((el) => ({
+      id: el,
+      username: el.slice(0, 8),
       fullName: 'Тест',
       isPrivate: true,
-      email: id + '@example.test',
+      email: el + '@example.test',
       passwordHash: randomUUID(),
     })),
   })
@@ -200,16 +200,16 @@ it('[009-AC1][009-AC7][009-AC14] одинаковое время и вторая
   try {
     const { story } = await publish()
     await prisma.user.createMany({
-      data: viewers.map((id) => ({
-        id,
-        username: id.slice(0, 8),
+      data: viewers.map((el) => ({
+        id: el,
+        username: el.slice(0, 8),
         fullName: 'Тест',
-        email: id + '@example.test',
+        email: el + '@example.test',
         passwordHash: randomUUID(),
       })),
     })
     await prisma.storyView.createMany({
-      data: viewers.map((userId) => ({ userId, storyId: story.id, createdAt })),
+      data: viewers.map((el) => ({ userId: el, storyId: story.id, createdAt })),
     })
     for (const id of viewers) {
       await prisma.story.create({
