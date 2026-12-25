@@ -69,29 +69,33 @@ export async function fillDatabase(group = 'feed0010') {
     return group + '-0000-4000-8000-0000000000' + number
   }
 
-  const accounts: SeedAccount[] = []
+  let accounts: SeedAccount[] = []
   for (const [index, fullName] of names.entries()) {
     const username = group + '.' + (index + 1)
     const passwordHash = await argon2.hash(result.data, { type: argon2.argon2id })
-    accounts.push({
-      id: id(10 + index),
-      username,
-      email: username + '@example.test',
-      fullName,
-      passwordHash,
-      isPrivate: index === 0,
-    })
+    accounts = [
+      ...accounts,
+      {
+        id: id(10 + index),
+        username,
+        email: username + '@example.test',
+        fullName,
+        passwordHash,
+        isPrivate: index === 0,
+      },
+    ]
   }
 
   const [owner, follower, pending] = accounts
 
   await prisma.$transaction(async (tx) => {
     for (const el of accounts) {
-      await tx.user.upsert({
+      const user = await tx.user.upsert({
         where: { id: el.id, username: el.username, email: el.email },
         create: el,
         update: el,
       })
+      if (!user) throw new Error('Конфликт ID демонстрационных данных')
     }
 
     const links = [
@@ -131,7 +135,12 @@ export async function fillDatabase(group = 'feed0010') {
       ]
       for (const item of messages) {
         const data = { ...item, conversationId: chat.id }
-        await tx.message.upsert({ where: { id: item.id }, create: data, update: data })
+        const message = await tx.message.upsert({
+          where: { id: item.id, senderId: item.senderId, conversationId: chat.id },
+          create: data,
+          update: { text: item.text },
+        })
+        if (!message) throw new Error('Конфликт ID демонстрационных данных')
       }
     }
   })
@@ -163,18 +172,40 @@ export async function fillDatabase(group = 'feed0010') {
 
     await prisma.$transaction(async (tx) => {
       const post = { id: postId, authorId, caption }
-      await tx.post.upsert({ where: { id: postId }, create: post, update: post })
-      await tx.postMedia.upsert({
-        where: { postId_position: { postId, position: 0 } },
-        create: { postId, position: 0, mediaId: photo },
-        update: { mediaId: photo },
+      // Совпадения ID недостаточно. Чужие записи не перезаписываем.
+      const savedPost = await tx.post.upsert({
+        where: { id: postId, authorId },
+        create: post,
+        update: { caption },
       })
+      if (!savedPost) throw new Error('Конфликт ID демонстрационных данных')
+      const link = await tx.postMedia.upsert({
+        where: { postId_position: { postId, position: 0 }, mediaId: photo },
+        create: { postId, position: 0, mediaId: photo },
+        update: {},
+      })
+      if (!link) throw new Error('Конфликт ID демонстрационных данных')
       const comment = { id: id(30 + index), postId, authorId: el.viewerId, text: el.text }
-      await tx.comment.upsert({ where: { id: comment.id }, create: comment, update: comment })
+      const savedComment = await tx.comment.upsert({
+        where: { id: comment.id, authorId: el.viewerId, postId },
+        create: comment,
+        update: { text: el.text },
+      })
+      if (!savedComment) throw new Error('Конфликт ID демонстрационных данных')
       const story = { id: id(40 + index), authorId, mediaId: storyFile, createdAt: el.createdAt }
-      await tx.story.upsert({ where: { id: story.id }, create: story, update: story })
+      const savedStory = await tx.story.upsert({
+        where: { id: story.id, authorId, mediaId: storyFile },
+        create: story,
+        update: { createdAt: el.createdAt },
+      })
+      if (!savedStory) throw new Error('Конфликт ID демонстрационных данных')
       const reel = { id: id(50 + index), authorId, mediaId: reelFile, caption }
-      await tx.reel.upsert({ where: { id: reel.id }, create: reel, update: reel })
+      const savedReel = await tx.reel.upsert({
+        where: { id: reel.id, authorId, mediaId: reelFile },
+        create: reel,
+        update: { caption },
+      })
+      if (!savedReel) throw new Error('Конфликт ID демонстрационных данных')
     })
   }
 }
