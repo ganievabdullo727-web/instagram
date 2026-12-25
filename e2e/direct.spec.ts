@@ -1,0 +1,258 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+import { registerForTest } from './session.js'
+
+// Голос записывается с искусственного микрофона браузера.
+test.use({
+  launchOptions: {
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  },
+})
+
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function openPerson(browser: Browser, like: Page, baseURL?: string) {
+  const context = await browser.newContext({ baseURL, viewport: like.viewportSize() })
+  const page = await context.newPage()
+  return { page, username: await registerForTest(page.request) }
+}
+
+async function getProfileId(page: Page, username: string) {
+  return (await (await page.request.get('/api/profiles/' + username)).json()).id as string
+}
+
+async function openChat(page: Page, username: string) {
+  const userId = await getProfileId(page, username)
+  const response = await page.request.post('/api/direct', { data: { userId } })
+  expect(response.status()).toBe(201)
+  return '/direct/' + (await response.json()).id
+}
+
+async function write(page: Page, text: string) {
+  const button = page.getByRole('button', { name: 'Отправить', exact: true })
+  // Сразу после перезагрузки страница ещё не слушает ввод, поэтому заполнение повторяется.
+  await expect(async () => {
+    await page.getByRole('textbox', { name: 'Сообщение' }).fill('')
+    await page.getByRole('textbox', { name: 'Сообщение' }).fill(text)
+    await expect(button).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
+  await button.click()
+}
+
+test('[011-AC1] [011-AC10] [011-AC11] [011-AC14] [011-AC15] переписка в двух окнах', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000)
+  const owner = await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  try {
+    // Новый диалог открывается через окно выбора из подписок.
+    await page.request.put('/api/follows/' + (await getProfileId(page, username)))
+    await page.goto('/direct')
+    await page.getByRole('button', { name: 'Новое сообщение' }).click()
+    await page.getByText(username).first().click()
+    await page.getByRole('button', { name: 'Чат', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Чат ' + username })).toBeVisible()
+    const chat = new URL(page.url()).pathname
+    await friend.goto(chat)
+    await expect(friend.getByRole('heading', { name: 'Чат ' + owner })).toBeVisible()
+    // На компьютере боковое меню не закрывает список диалогов.
+    const menu = page.getByRole('complementary')
+    if (await menu.isVisible()) {
+      const menuBox = await menu.boundingBox()
+      const listBox = await page.getByRole('region', { name: 'Диалоги' }).boundingBox()
+      expect(listBox!.x).toBeGreaterThanOrEqual(menuBox!.x + menuBox!.width - 1)
+    }
+
+    await write(page, 'Привет!')
+    const hello = friend.getByRole('article').filter({ hasText: 'Привет!' })
+    await expect(hello).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText('Просмотрено')).toBeVisible({ timeout: 5000 })
+
+    await page.getByRole('button', { name: 'Эмодзи' }).click()
+    await page.getByRole('menuitem', { name: 'Вставить 🔥' }).click()
+    await page.getByRole('button', { name: 'Отправить', exact: true }).click()
+    await expect(friend.getByRole('article').filter({ hasText: '🔥' })).toBeVisible({
+      timeout: 5000,
+    })
+
+    await page
+      .getByLabel('Фото для сообщения')
+      .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png })
+    const photo = friend.getByRole('img', { name: 'Фото, открыть' })
+    await expect(photo).toBeVisible({ timeout: 5000 })
+    await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1)
+
+    await page.getByRole('button', { name: 'Записать голосовое сообщение' }).click()
+    await expect(page.getByText('Идёт запись, до 1 минуты…')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await page.getByRole('button', { name: 'Отправить запись' }).click()
+    const voice = friend.locator('audio')
+    await expect(voice).toHaveCount(1, { timeout: 5000 })
+    await voice.evaluate(async (el: HTMLAudioElement) => {
+      el.muted = true
+      await el.play()
+    })
+    await expect
+      .poll(() => voice.evaluate((el: HTMLAudioElement) => el.currentTime))
+      .toBeGreaterThan(0)
+
+    // Реакция стоит у выбранного сообщения, соседние не меняются.
+    await hello.hover()
+    await hello.getByRole('button', { name: 'Действия с сообщением' }).click()
+    await friend.getByRole('menuitem', { name: 'Реакция ❤️' }).click()
+    const mine = page.getByRole('article').filter({ hasText: 'Привет!' })
+    await expect(mine.getByLabel('Реакции: ❤️')).toBeVisible({ timeout: 5000 })
+    await expect(page.getByLabel(/^Реакции/)).toHaveCount(1)
+    await expect(friend.getByLabel(/^Реакции/)).toHaveCount(1)
+
+    // Отмена видна обоим и сохраняется после перезагрузки.
+    await mine.hover()
+    await mine.getByRole('button', { name: 'Действия с сообщением' }).click()
+    await page.getByRole('menuitem', { name: 'Отменить отправку' }).click()
+    await page.getByRole('button', { name: 'Отменить отправку' }).click()
+    await expect(friend.getByRole('article')).toHaveCount(3, { timeout: 5000 })
+    await expect(page.getByRole('article')).toHaveCount(3)
+    await friend.reload()
+    await expect(friend.getByRole('article')).toHaveCount(3)
+    await expect(friend.getByRole('article').filter({ hasText: 'Привет!' })).toHaveCount(0)
+    for (const el of [page, friend]) {
+      const width = await el.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      expect(width).toBeLessThanOrEqual(0)
+    }
+  } finally {
+    await friend.context().close()
+  }
+})
+
+test('[011-AC12] [011-AC16] присутствие и «печатает…»', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000)
+  await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  try {
+    const chat = await openChat(page, username)
+    await page.goto(chat)
+    await expect(page.getByRole('heading', { name: 'Чат ' + username })).toBeVisible()
+    const online = page.getByText(username + ' · В сети')
+    await expect(online).toHaveCount(0)
+
+    await friend.goto(chat)
+    await expect(online).toBeVisible({ timeout: 5000 })
+    const second = await friend.context().newPage()
+    await second.goto(chat)
+    await expect(second.getByRole('textbox', { name: 'Сообщение' })).toBeVisible()
+    await second.close()
+    await page.waitForTimeout(1000)
+    await expect(online).toBeVisible()
+
+    await friend.getByRole('textbox', { name: 'Сообщение' }).pressSequentially('Пишу')
+    const typing = page.getByText(username + ' печатает…')
+    await expect(typing).toBeVisible({ timeout: 3000 })
+    await expect(friend.getByText(/печатает…/)).toHaveCount(0)
+    await expect(typing).toHaveCount(0, { timeout: 5000 })
+
+    await friend.goto('about:blank')
+    await expect(online).toHaveCount(0, { timeout: 5000 })
+  } finally {
+    await friend.context().close()
+  }
+})
+
+test('[011-AC13] [011-AC17] непрочитанные диалоги считаются отдельно от уведомлений', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000)
+  const owner = await registerForTest(page.request)
+  const first = await openPerson(browser, page, baseURL)
+  const second = await openPerson(browser, page, baseURL)
+  try {
+    const chat = await openChat(first.page, owner)
+    const other = await openChat(second.page, owner)
+    await page.goto('/direct')
+    await expect(
+      page
+        .getByText('Пока нет сообщений.')
+        .or(page.getByLabel('Диалоги').getByRole('link', { name: 'Demo' }).first()),
+    ).toBeVisible()
+    for (const [author, path, text] of [
+      [first.page, chat, 'Раз'],
+      [first.page, chat, 'Два'],
+      [second.page, other, 'Три'],
+    ] as const) {
+      const response = await author.request.post('/api' + path + '/messages', { data: { text } })
+      expect(response.status()).toBe(201)
+    }
+    const unread = page.getByLabel(/^Непрочитанных сообщений/)
+    await expect(unread).toHaveCount(2, { timeout: 5000 })
+    const count = async () => (await (await page.request.get('/api/direct')).json()).unreadCount
+    expect(await count()).toBe(2)
+    await first.page.goto(chat)
+    await expect(first.page.getByText('Два').last()).toBeVisible()
+    await expect(first.page.getByText('Просмотрено')).toHaveCount(0)
+
+    await page.goto(chat)
+    await expect(first.page.getByText('Просмотрено')).toBeVisible({ timeout: 5000 })
+    await expect.poll(count).toBe(1)
+    const notifications = await (await page.request.get('/api/notifications')).json()
+    expect(notifications.unreadCount).toBe(0)
+  } finally {
+    await first.page.context().close()
+    await second.page.context().close()
+  }
+})
+
+test('[011-AC3] [011-AC7] [011-AC9] отписка закрывает ввод обоим, история остаётся', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000)
+  const owner = await registerForTest(page.request)
+  const reader = await openPerson(browser, page, baseURL)
+  const stranger = await openPerson(browser, page, baseURL)
+  const setPrivate = async (isPrivate: boolean) => {
+    const settings = await (await page.request.get('/api/me/profile')).json()
+    const response = await page.request.patch('/api/me/profile', {
+      data: { ...settings, isPrivate },
+    })
+    expect(response.status()).toBe(204)
+  }
+  try {
+    const ownerId = await getProfileId(reader.page, owner)
+    await reader.page.request.put('/api/follows/' + ownerId)
+    await setPrivate(true)
+    const chat = await openChat(reader.page, owner)
+    await reader.page.goto(chat)
+    await write(reader.page, 'До отписки')
+    await expect(reader.page.getByRole('article')).toHaveCount(1)
+    // Чат дочитывает право писать после отправки. Отписка должна случиться позже.
+    await reader.page.waitForLoadState('networkidle')
+    expect((await reader.page.request.delete('/api/follows/' + ownerId)).status()).toBe(204)
+
+    // Чат был открыт до отписки: отправка отклонена, ввод закрыт.
+    await write(reader.page, 'После отписки')
+    const blocked = 'Вы не можете отправлять сообщения в этом чате.'
+    await expect(reader.page.getByText(blocked)).toBeVisible()
+    await page.goto(chat)
+    await expect(page.getByText(blocked)).toBeVisible()
+    await expect(page.getByRole('article').filter({ hasText: 'До отписки' })).toBeVisible()
+
+    await setPrivate(false)
+    await reader.page.reload()
+    await write(reader.page, 'Снова можно')
+    await expect(reader.page.getByRole('article')).toHaveCount(2)
+
+    await stranger.page.goto(chat)
+    await expect(stranger.page.getByText('До отписки')).toHaveCount(0)
+    await expect(stranger.page.getByRole('textbox', { name: 'Сообщение' })).toHaveCount(0)
+  } finally {
+    await reader.page.context().close()
+    await stranger.page.context().close()
+  }
+})

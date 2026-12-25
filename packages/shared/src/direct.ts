@@ -27,7 +27,17 @@ export type Conversation = {
   canSend: boolean
 }
 
-export type ConversationPage = { items: Conversation[]; nextCursor: string | null }
+// unreadCount — сколько всего диалогов с непрочитанными, 011-AC17. Сервер отдаёт его всегда.
+// Поле необязательно, чтобы не ломать готовые вызовы 006.
+export type ConversationPage = {
+  items: Conversation[]
+  nextCursor: string | null
+  unreadCount?: number
+}
+
+// Сигналы Socket.IO без записи в базу, 011-AC12 и 011-AC16.
+export type PresenceEvent = { userId: string; online: boolean }
+export type TypingEvent = { conversationId: string; userId: string }
 
 // Хотя бы одно поле должно быть заполнено.
 export type SendMessageInput = { text?: string; mediaId?: string; postId?: string }
