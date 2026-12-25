@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { ErrorCode, GridItem, GridPage } from '@instagram/shared'
 import { makeCursor, readCursor } from '../../lib/cursor.js'
 import { prisma } from '../../lib/prisma.js'
@@ -10,6 +11,23 @@ interface GridRow {
   type: GridItem['type']
   createdAt: Date
 }
+
+interface ExploreRow extends GridRow {
+  score: bigint
+}
+
+interface ExploreCursor {
+  id: string
+  userId: string
+  expiresAt: number
+  last: ExploreRow
+  postIds: string[]
+  reelIds: string[]
+}
+
+const cursorLifetime = 30 * 60 * 1000
+const cursorLimit = 200
+let cursors: ExploreCursor[] = []
 
 async function getGrid(userId: string, page: GridRow[], saved: boolean): Promise<GridItem[]> {
   const author = visibleAuthor(userId)
@@ -60,58 +78,51 @@ async function getGrid(userId: string, page: GridRow[], saved: boolean): Promise
 }
 
 export async function getExplore(userId: string, cursor?: string): Promise<GridPage> {
-  const last = cursor ? readCursor(cursor) : null
-  const [, , lastType, nextId, nextType] = cursor?.split('_') ?? []
+  const now = Date.now()
+  cursors = cursors.filter((el) => el.expiresAt > now)
+  const current = cursors.find((el) => el.id === cursor && el.userId === userId)
+  const postIds = current?.postIds ?? []
+  const reelIds = current?.reelIds ?? []
 
-  // Из двух записей на границе берём ту, что сейчас выше.
-  // Уже показанную исключаем, балл остаётся в базе.
-  const rows = await prisma.$queryRaw<GridRow[]>`
-    WITH ranked AS (
-      SELECT p.id::text AS id, 'POST' AS type, p."createdAt",
-        (SELECT count(*) FROM "PostLike" WHERE "postId" = p.id)
-        + CASE WHEN p."commentsDisabled" THEN 0
-          ELSE (SELECT count(*) FROM "Comment" WHERE "postId" = p.id) END AS score
-      FROM "Post" p
-      JOIN "User" u ON u.id = p."authorId"
-      WHERE NOT u."isPrivate" AND p."archivedAt" IS NULL
-        AND EXISTS (SELECT 1 FROM "PostMedia" WHERE "postId" = p.id)
+  // Рейтинг меняется. Отбираем только ещё не показанные посты и Reels.
+  const rows = await prisma.$queryRaw<ExploreRow[]>`
+    SELECT p.id::text AS id, 'POST' AS type, p."createdAt",
+      (SELECT count(*) FROM "PostLike" WHERE "postId" = p.id)
+      + CASE WHEN p."commentsDisabled" THEN 0
+        ELSE (SELECT count(*) FROM "Comment" WHERE "postId" = p.id) END AS score
+    FROM "Post" p
+    JOIN "User" u ON u.id = p."authorId"
+    WHERE NOT u."isPrivate" AND p."archivedAt" IS NULL
+      AND p.id <> ALL(${postIds}::uuid[])
+      AND EXISTS (SELECT 1 FROM "PostMedia" WHERE "postId" = p.id)
 
-      UNION ALL
+    UNION ALL
 
-      SELECT r.id::text, 'REEL', r."createdAt",
-        (SELECT count(*) FROM "ReelLike" WHERE "reelId" = r.id)
-      FROM "Reel" r
-      JOIN "User" u ON u.id = r."authorId"
-      WHERE NOT u."isPrivate"
-    ),
-    boundary AS (
-      SELECT score, "createdAt", id, type FROM ranked
-      WHERE (id, type) = (${nextId ?? null}, ${nextType ?? null})
-         OR (id, type) = (${last?.id ?? null}, ${lastType ?? null})
-      ORDER BY score DESC, "createdAt" DESC, id DESC, type DESC
-      LIMIT 1
-    )
-    SELECT r.id, r.type, r."createdAt"
-    FROM ranked r LEFT JOIN boundary b ON true
-    WHERE ${!last} OR (
-      (r.id, r.type) <> (${last?.id ?? null}, ${lastType ?? null})
-      AND CASE WHEN b.id IS NULL THEN
-        (r."createdAt", r.id) < (${last?.createdAt ?? null}::timestamptz, ${last?.id ?? null})
-      ELSE
-        (r.score, r."createdAt", r.id, r.type) <= (b.score, b."createdAt", b.id, b.type)
-      END
-    )
-    ORDER BY r.score DESC, r."createdAt" DESC, r.id DESC, r.type DESC
+    SELECT r.id::text, 'REEL', r."createdAt",
+      (SELECT count(*) FROM "ReelLike" WHERE "reelId" = r.id)
+    FROM "Reel" r
+    JOIN "User" u ON u.id = r."authorId"
+    WHERE NOT u."isPrivate" AND r.id <> ALL(${reelIds}::uuid[])
+
+    ORDER BY score DESC, "createdAt" DESC, id DESC, type DESC
     LIMIT ${pageSize + 1}
   `
 
   const page = rows.slice(0, pageSize)
-  const end = page[page.length - 1]
-  const next = rows[pageSize]
-  return {
-    items: await getGrid(userId, page, false),
-    nextCursor: next ? makeCursor(end) + '_' + end.type + '_' + next.id + '_' + next.type : null,
+  const items = await getGrid(userId, page, false)
+  if (rows.length <= pageSize) return { items, nextCursor: null }
+
+  // Дата, ID и исходный балл остаются на сервере. Клиент получает только ключ.
+  const next: ExploreCursor = {
+    id: randomUUID(),
+    userId,
+    expiresAt: Date.now() + cursorLifetime,
+    last: page[page.length - 1],
+    postIds: [...postIds, ...items.filter((el) => el.type === 'POST').map((el) => el.id)],
+    reelIds: [...reelIds, ...items.filter((el) => el.type === 'REEL').map((el) => el.id)],
   }
+  cursors = [next, ...cursors].slice(0, cursorLimit)
+  return { items, nextCursor: next.id }
 }
 
 export async function getSaved(userId: string, cursor?: string): Promise<GridPage> {

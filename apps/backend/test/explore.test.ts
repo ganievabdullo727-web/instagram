@@ -36,11 +36,11 @@ async function media(purpose: 'POST' | 'REEL' | 'STORY') {
 
 beforeEach(async () => {
   await prisma.user.createMany({
-    data: users.map((id) => ({
-      id,
-      username: id.slice(0, 12),
+    data: users.map((el) => ({
+      id: el,
+      username: el.slice(0, 12),
       fullName: 'Тест',
-      email: id + '@example.test',
+      email: el + '@example.test',
       passwordHash: randomUUID(),
     })),
   })
@@ -89,8 +89,8 @@ it('[008-AC1][008-AC2] только активные публичные мате
 })
 
 it('[008-AC3][008-AC4] ответ учитывается, выключенное обсуждение не учитывается', async () => {
-  await prisma.postLike.createMany({ data: [viewer, other].map((userId) => ({ userId, postId })) })
-  await prisma.reelLike.createMany({ data: users.map((userId) => ({ userId, reelId })) })
+  await prisma.postLike.createMany({ data: [viewer, other].map((el) => ({ userId: el, postId })) })
+  await prisma.reelLike.createMany({ data: users.map((el) => ({ userId: el, reelId })) })
   const root = await prisma.comment.create({ data: { authorId: viewer, postId, text: 'Вопрос' } })
   await prisma.comment.create({
     data: { authorId: owner, postId, parentId: root.id, text: 'Ответ' },
@@ -182,11 +182,174 @@ it('[008-AC3][008-AC5][008-AC9] граница из 20 записей переж
   expect(more.items).toHaveLength(2)
   const next = await getExplore(viewer, first.nextCursor ?? undefined)
   const ids = first.items.map((el) => el.id)
-  expect(next.items.find((el) => ids.find((id) => id === el.id) !== undefined)).toBeUndefined()
+  expect(next.items.find((el) => ids.find((item) => item === el.id) !== undefined)).toBeUndefined()
+})
+
+it('[008-AC3][008-AC5][R-053] после снижения рейтинга и удаления записей 19–21 не теряет следующие ролики', async () => {
+  let ids: string[] = []
+  for (const index of Array.from({ length: 23 }, (_, index) => index)) {
+    const users = index < 20 ? [owner, viewer, other] : [owner, viewer]
+    const reel = await prisma.reel.create({
+      data: {
+        authorId: owner,
+        mediaId: await media('REEL'),
+        createdAt: new Date(date.getTime() + index),
+        likes: { create: users.map((el) => ({ userId: el })) },
+      },
+      select: { id: true },
+    })
+    ids = [...ids, reel.id]
+  }
+  const first = await getExplore(viewer)
+  expect(first.items).toHaveLength(20)
+  expect(first.items[19].id).toBe(ids[0])
+  expect(first.nextCursor?.length).toBeLessThanOrEqual(200)
+  // Баллы обеих записей меняются до следующего запроса.
+  await prisma.reelLike.deleteMany({ where: { reelId: { in: [ids[0], ids[22]] } } })
+  const changed = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(changed.items.slice(0, 2).map((el) => el.id)).toEqual([ids[21], ids[20]])
+  // Падают отметки и у 19-й записи. Рейтинг двух следующих роликов не изменился.
+  await prisma.reelLike.deleteMany({ where: { reelId: ids[1] } })
+  const afterDrop = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(afterDrop.items.slice(0, 2).map((el) => el.id)).toEqual([ids[21], ids[20]])
+  expect(
+    afterDrop.items.find((el) => first.items.find((item) => item.id === el.id)),
+  ).toBeUndefined()
+
+  await prisma.reel.deleteMany({ where: { id: { in: [ids[0], ids[22]] } } })
+  const next = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(next.items.slice(0, 2).map((el) => el.id)).toEqual([ids[21], ids[20]])
+
+  // После удаления соседних роликов доступны и две записи без лайков.
+  await prisma.reel.delete({ where: { id: ids[1] } })
+  const refreshed = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(refreshed.items.slice(0, 2).map((el) => el.id)).toEqual([ids[21], ids[20]])
+  expect(refreshed.items.map((el) => el.id)).toContain(postId)
+  expect(refreshed.items.map((el) => el.id)).toContain(reelId)
+  expect(
+    refreshed.items.find((el) => first.items.find((item) => item.id === el.id)),
+  ).toBeUndefined()
+})
+
+it('[008-AC3][008-AC5][R-053] после массового снятия лайков видны все посты со скрытым счётчиком', async () => {
+  let ids: string[] = []
+  for (const index of Array.from({ length: 23 }, (_, index) => index)) {
+    const likes = index < 20 ? users : [viewer, other]
+    const post = await prisma.post.create({
+      data: {
+        authorId: owner,
+        hideLikes: true,
+        media: { create: { mediaId: await media('POST'), position: 0 } },
+        createdAt: new Date(date.getTime() + index),
+        likes: { create: likes.map((el) => ({ userId: el })) },
+      },
+      select: { id: true },
+    })
+    ids = [...ids, post.id]
+  }
+
+  const first = await getExplore(viewer)
+  expect(first.items).toHaveLength(20)
+  expect(first.nextCursor?.length).toBeLessThanOrEqual(200)
+  await prisma.postLike.deleteMany({ where: { postId: { in: [ids[2], ids[1], ids[0], ids[22]] } } })
+  const next = await getExplore(viewer, first.nextCursor ?? undefined)
+  const own = next.items.filter((el) => ids.find((id) => id === el.id) !== undefined)
+  expect(own.map((el) => el.id)).toEqual([ids[21], ids[20], ids[22]])
+  expect(next.items.find((el) => first.items.find((item) => item.id === el.id))).toBeUndefined()
+
+  await prisma.postLike.deleteMany({ where: { postId: { in: ids.slice(0, 20) } } })
+  const allChanged = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(allChanged.items.slice(0, 2).map((el) => el.id)).toEqual([ids[21], ids[20]])
+  for (const item of next.items) {
+    expect(item).not.toHaveProperty('score')
+    expect(item).not.toHaveProperty('likeCount')
+  }
+})
+
+it('[008-AC3][008-AC5][R-053] на третьей странице видны новый лидер и ролики после потери лайков', async () => {
+  let ids: string[] = []
+  for (const index of Array.from({ length: 43 }, (_, index) => index)) {
+    const reel = await prisma.reel.create({
+      data: {
+        authorId: owner,
+        mediaId: await media('REEL'),
+        createdAt: new Date(date.getTime() - index),
+        likes: { create: [{ userId: viewer }] },
+      },
+      select: { id: true },
+    })
+    ids = [...ids, reel.id]
+  }
+  const first = await getExplore(viewer)
+  const second = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(first.items.map((el) => el.id)).toEqual(ids.slice(0, 20))
+  expect(second.items.map((el) => el.id)).toEqual(ids.slice(20, 40))
+  expect(second.nextCursor?.length).toBeLessThanOrEqual(200)
+
+  // Между запросами выше всех роликов поднялся пост со скрытым счётчиком.
+  await prisma.postLike.createMany({ data: users.map((userId) => ({ userId, postId })) })
+  const afterLike = await getExplore(viewer, second.nextCursor ?? undefined)
+  expect(afterLike.items.slice(0, 4).map((el) => el.id)).toEqual([postId, ...ids.slice(40)])
+
+  await prisma.reelLike.deleteMany({ where: { reelId: { in: ids.slice(38, 41) } } })
+  const third = await getExplore(viewer, second.nextCursor ?? undefined)
+  expect(third.items.slice(0, 3).map((el) => el.id)).toEqual([postId, ...ids.slice(41)])
+  expect(third.items.map((el) => el.id)).toContain(ids[40])
+  expect(third.items.find((el) => ids.slice(0, 40).find((id) => id === el.id))).toBeUndefined()
+  expect(third.nextCursor).toBeNull()
+})
+
+it('[008-AC3][008-AC5][R-053] при обмене местами видны все публикации ровно один раз', async () => {
+  const createdAt = new Date('2095-01-01')
+  let ids: string[] = []
+  for (const index of Array.from({ length: 43 }, (_, index) => index)) {
+    const post = await prisma.post.create({
+      data: {
+        authorId: owner,
+        createdAt: new Date(createdAt.getTime() - index),
+        hideLikes: true,
+        media: { create: { mediaId: await media('POST'), position: 0 } },
+        likes: { create: [{ userId: viewer }] },
+      },
+      select: { id: true },
+    })
+    ids = [...ids, post.id]
+  }
+
+  const first = await getExplore(viewer)
+  expect(first.items.map((el) => el.id)).toEqual(ids.slice(0, 20))
+
+  expect(first.nextCursor).toBeTruthy()
+  const foreign = await getExplore(other, first.nextCursor ?? undefined)
+  expect(foreign.items).toEqual(first.items)
+  const unknown = await getExplore(viewer, randomUUID())
+  expect(unknown.items).toEqual(first.items)
+
+  // 21-я запись стала первой, а первая опустилась. Место 18 не изменилось.
+  await prisma.postLike.create({ data: { postId: ids[20], userId: other } })
+  await prisma.postLike.deleteMany({ where: { postId: ids[0] } })
+  const second = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(second.items.map((el) => el.id)).toEqual(ids.slice(20, 40))
+
+  // Теперь вверх поднялся ещё не показанный Reel, а часть постов потеряла лайки.
+  await prisma.reelLike.createMany({ data: users.map((userId) => ({ userId, reelId })) })
+  await prisma.postLike.deleteMany({ where: { postId: { in: ids.slice(20, 35) } } })
+  const third = await getExplore(viewer, second.nextCursor ?? undefined)
+  const own = third.items.filter(
+    (el) => el.id === reelId || el.id === postId || ids.find((id) => id === el.id) !== undefined,
+  )
+  expect(own.map((el) => el.id)).toEqual([reelId, ...ids.slice(40), postId])
+  expect(third.nextCursor).toBeNull()
+
+  // Доступ проверяется и для старого курсора.
+  await prisma.user.update({ where: { id: owner }, data: { isPrivate: true } })
+  const closed = await getExplore(viewer, second.nextCursor ?? undefined)
+  expect(closed.items.find((el) => ids.find((id) => id === el.id))).toBeUndefined()
+  expect(closed.items.find((el) => el.id === reelId || el.id === postId)).toBeUndefined()
 })
 
 it('[008-AC3][008-AC5] изменение лайков на границе не прячет следующие записи', async () => {
-  const ids: string[] = []
+  let ids: string[] = []
   for (const index of Array.from({ length: 23 }, (_, index) => index)) {
     const likes = index < 20 ? users : [viewer, other]
     const reel = await prisma.reel.create({
@@ -194,10 +357,10 @@ it('[008-AC3][008-AC5] изменение лайков на границе не 
         authorId: owner,
         mediaId: await media('REEL'),
         createdAt: new Date(date.getTime() - index),
-        likes: { create: likes.map((userId) => ({ userId })) },
+        likes: { create: likes.map((el) => ({ userId: el })) },
       },
     })
-    ids.push(reel.id)
+    ids = [...ids, reel.id]
   }
   const first = await getExplore(viewer)
   expect(first.items.map((el) => el.id)).toEqual(ids.slice(0, 20))

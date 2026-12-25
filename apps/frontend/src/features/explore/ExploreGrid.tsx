@@ -17,9 +17,11 @@ interface ExploreGridProps {
 
 export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
   const [ready, setReady] = useState(false)
-  const [page, setPage] = useState(initialPage)
+  const initial = { source: initialPage, page: initialPage, error: !initialPage }
+  const [loaded, setLoaded] = useState(initial)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(!initialPage)
+  if (loaded.source !== initialPage) setLoaded(initial)
+  const { page, error } = loaded
 
   const handleReady = (element: HTMLElement | null) => {
     if (element && !ready) setReady(true)
@@ -31,13 +33,16 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
     const cursor = page?.nextCursor ?? undefined
     const result = saved ? await getSavedPage(cursor) : await getExplorePage(cursor)
     setSaving(false)
-    if (!result) return setError(true)
-    setError(false)
+    if (!result) return setLoaded({ source: initialPage, page, error: true })
     const items = page?.items ?? []
     const added = result.items.filter(
       (el) => items.find((item) => item.type === el.type && item.id === el.id) === undefined,
     )
-    setPage({ items: [...items, ...added], nextCursor: result.nextCursor })
+    setLoaded({
+      source: initialPage,
+      page: { items: [...items, ...added], nextCursor: result.nextCursor },
+      error: false,
+    })
   }
 
   return (
