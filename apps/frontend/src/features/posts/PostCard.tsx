@@ -43,6 +43,7 @@ export default function PostCard({
   const [likeCount, setLikeCount] = useState(post.likeCount)
   const [commentCount, setCommentCount] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const [showHeart, setShowHeart] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const [error, setError] = useState('')
   const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
@@ -64,8 +65,9 @@ export default function PostCard({
     if (typeof result === 'string') handleAccessError(result)
   }
 
-  const handleLike = async () => {
+  const handleLike = async (doubleTap = false) => {
     if (saving || post.archived) return
+    if (doubleTap && liked) return setShowHeart(true)
     setSaving(true)
     setError('')
     const code = await togglePostLike(post.id, liked)
@@ -74,6 +76,7 @@ export default function PostCard({
       handleAccessError(code)
       return setError(errorMessages[code])
     }
+    setShowHeart(doubleTap)
     setLiked(!liked)
     if (likeCount !== null) setLikeCount(liked ? likeCount - 1 : likeCount + 1)
   }
@@ -153,16 +156,27 @@ export default function PostCard({
       <CardContent
         ref={handleReady}
         className={cn(
-          'min-w-0 bg-muted px-0',
+          'relative min-w-0 bg-muted px-0',
           single
             ? 'md:col-start-1 md:row-span-3 md:row-start-1 md:flex md:flex-col md:justify-center md:border-r md:[&_img]:rounded-none'
             : 'md:rounded-xl',
         )}
       >
         {ready ? (
-          <PostCarousel media={post.media} alt={caption || 'Публикация ' + post.author.username} />
+          <PostCarousel
+            media={post.media}
+            alt={caption || 'Публикация ' + post.author.username}
+            onDoubleLike={post.archived ? undefined : () => handleLike(true)}
+          />
         ) : (
           <Skeleton className="aspect-square w-full rounded-none" />
+        )}
+        {showHeart && (
+          <Heart
+            aria-hidden="true"
+            onAnimationEnd={() => setShowHeart(false)}
+            className="pointer-events-none absolute inset-0 m-auto size-24 animate-in fill-like text-like zoom-in duration-500"
+          />
         )}
       </CardContent>
       {/* Счётчики и отправка публикации */}
@@ -181,7 +195,7 @@ export default function PostCard({
             aria-label={liked ? 'Больше не нравится' : 'Нравится'}
             aria-pressed={liked}
             disabled={saving || post.archived}
-            onClick={handleLike}
+            onClick={() => handleLike()}
           >
             <Heart className={cn('size-6', liked && 'fill-like text-like')} />
           </Button>

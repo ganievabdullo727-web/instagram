@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Route } from '@playwright/test'
 import type { Post } from '@instagram/shared'
+import { randomUUID } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { prisma } from '../apps/backend/src/lib/prisma.js'
+import { mediaFolder } from '../apps/backend/src/modules/media/media.service.js'
 import { registerForTest } from './session.js'
 
 async function publish(owner: APIRequestContext, photo: Buffer, caption: string): Promise<Post> {
@@ -220,3 +224,77 @@ test('[007-AC13] прокрутка, повтор после ошибки и д�
   await expect(comments.getByRole('button', { name: 'Ответить' })).toHaveCount(21)
   await expect(comments.getByRole('button', { name: 'Показать ещё' })).toHaveCount(0)
 })
+
+for (const kind of ['IMAGE', 'VIDEO'] as const) {
+  test(
+    '[007-AC4][007-AC14] двойное нажатие на ' + kind + ' сохраняет один лайк',
+    async ({ page, isMobile }, info) => {
+      const username = await registerForTest(page.request)
+      const caption = (kind === 'IMAGE' ? 'Фото ' : 'Видео ') + username
+      if (kind === 'IMAGE') {
+        await publish(page.request, await page.screenshot(), caption)
+      } else {
+        // Пока 013 принимает только фото, проверяем уже сохранённое видео.
+        const me = await page.request.get('/api/auth/me')
+        expect(me.status()).toBe(200)
+        const fileName = randomUUID()
+        const clip = await readFile(new URL('./007-video.mp4', import.meta.url))
+        await writeFile(mediaFolder + fileName, clip, { flag: 'wx' })
+        const video = await prisma.media.create({
+          data: {
+            ownerId: (await me.json()).id,
+            kind: 'VIDEO',
+            purpose: 'POST',
+            fileName,
+            mimeType: 'video/mp4',
+            size: clip.length,
+          },
+        })
+        const result = await page.request.post('/api/posts', {
+          data: { mediaIds: [video.id], caption },
+        })
+        expect(result.status()).toBe(201)
+      }
+
+      await page.goto('/')
+      const card = page.getByRole('article').filter({ hasText: caption })
+      const file =
+        kind === 'IMAGE' ? card.getByRole('img', { name: caption }) : card.getByLabel(caption)
+      const like = card.getByRole('button', { name: 'Нравится', exact: true })
+      const unlike = card.getByRole('button', { name: 'Больше не нравится' })
+      const count = card.getByRole('button', { name: 'Отметки «Нравится»' })
+      await expect(count).toHaveText('0')
+      if (kind === 'VIDEO') {
+        await expect.poll(() => file.evaluate((el: HTMLVideoElement) => el.videoWidth)).toBe(320)
+      }
+      for (const step of ['first', 'repeat', 'button']) {
+        if (step === 'button') {
+          await unlike.click()
+          await expect(count).toHaveText('0')
+          await like.click()
+          await expect(unlike).toBeVisible()
+        }
+        await card.evaluate((el) => {
+          el.addEventListener('animationstart', (event) => {
+            if (event.target instanceof SVGElement) el.setAttribute('data-heart', 'visible')
+          })
+        })
+        const area = { position: { x: 72, y: 85 } }
+        if (isMobile) {
+          await file.tap(area)
+          await file.tap(area)
+        } else {
+          await file.dblclick(area)
+        }
+        await expect(card).toHaveAttribute('data-heart', 'visible')
+        await expect(unlike).toBeVisible()
+        await expect(count).toHaveText('1')
+        if (step === 'first') await page.screenshot({ path: info.outputPath(kind + '.png') })
+        expect(await page.evaluate(() => document.fullscreenElement === null)).toBe(true)
+        await page.reload()
+        await expect(unlike).toBeVisible()
+        await expect(count).toHaveText('1')
+      }
+    },
+  )
+}
