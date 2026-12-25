@@ -1,0 +1,14 @@
+import type { UserCard } from '@instagram/shared'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getMediaUrl } from '@/features/media/media.api'
+
+export default function StoryAvatar({ user, large }: { user: UserCard; large?: boolean }) {
+  return (
+    <Avatar className={large ? 'size-16 border-2 border-background' : 'size-9'}>
+      {user.avatarId && <AvatarImage src={getMediaUrl(user.avatarId)} alt="" />}
+      <AvatarFallback className="text-foreground">
+        {user.username.slice(0, 1).toUpperCase()}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
