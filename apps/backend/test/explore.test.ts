@@ -19,6 +19,7 @@ const postId = randomUUID()
 const reelId = randomUUID()
 // Даты раньше набора 007, чтобы не менять порядок его ленты при параллельном запуске.
 const date = new Date('2090-01-01T00:00:00Z')
+let startCursor: string | undefined
 
 async function media(purpose: 'POST' | 'REEL' | 'STORY') {
   const file = await prisma.media.create({
@@ -34,6 +35,48 @@ async function media(purpose: 'POST' | 'REEL' | 'STORY') {
   return file.id
 }
 
+async function createReels(count: number, createdAt: Date) {
+  const files = Array.from({ length: count }, () => ({
+    id: randomUUID(),
+    ownerId: owner,
+    fileName: randomUUID(),
+    size: 100,
+    kind: 'VIDEO' as const,
+    purpose: 'REEL' as const,
+    mimeType: 'video/mp4',
+  }))
+  await prisma.media.createMany({ data: files })
+  const reels = files.map((el) => ({
+    id: randomUUID(),
+    mediaId: el.id,
+    authorId: owner,
+    createdAt,
+  }))
+  await prisma.reel.createMany({ data: reels })
+  return reels
+}
+
+// После e2e в Explore могут остаться публикации других пользователей.
+async function getStartCursor() {
+  const existing = await getExplore(viewer)
+  if (existing.items.length === 0) return undefined
+
+  // Сервер не выдаёт курсор последней страницы. Сдвигаем её границу старыми роликами.
+  const tail = await createReels(20, new Date(0))
+  const ids = tail.map((el) => el.id)
+  const total = (await prisma.post.count()) + (await prisma.reel.count())
+  let page = await getExplore(viewer)
+  let cursor: string | undefined
+  for (let read = 0; page.nextCursor && read < total; read += 20) {
+    cursor = page.nextCursor
+    page = await getExplore(viewer, cursor)
+  }
+  expect(page.nextCursor).toBeNull()
+  for (const item of page.items) expect(ids).toContain(item.id)
+  await prisma.reel.deleteMany({ where: { authorId: owner, id: { in: ids } } })
+  return cursor
+}
+
 beforeEach(async () => {
   await prisma.user.createMany({
     data: users.map((el) => ({
@@ -44,6 +87,8 @@ beforeEach(async () => {
       passwordHash: randomUUID(),
     })),
   })
+  startCursor = await getStartCursor()
+
   await prisma.post.create({
     data: {
       id: postId,
@@ -74,17 +119,17 @@ it('[008-AC1][008-AC2] только активные публичные мате
     data: { authorId: owner, mediaId: await media('STORY'), createdAt: date },
   })
   await prisma.follow.create({ data: { ownerId: owner, followerId: viewer, status: 'ACCEPTED' } })
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   const ids = first.items.map((el) => el.id)
   expect(ids).toContain(postId)
   expect(ids).toContain(reelId)
   expect(ids).not.toContain(story.id)
   await prisma.post.update({ where: { id: postId }, data: { archivedAt: new Date() } })
-  const archived = await getExplore(viewer)
+  const archived = await getExplore(viewer, startCursor)
   expect(archived.items.find((el) => el.id === postId)).toBeUndefined()
   await prisma.post.update({ where: { id: postId }, data: { archivedAt: null } })
   await prisma.user.update({ where: { id: owner }, data: { isPrivate: true } })
-  const next = await getExplore(viewer)
+  const next = await getExplore(viewer, startCursor)
   expect(next.items.find((el) => el.id === postId || el.id === reelId)).toBeUndefined()
 })
 
@@ -95,18 +140,18 @@ it('[008-AC3][008-AC4] ответ учитывается, выключенное
   await prisma.comment.create({
     data: { authorId: owner, postId, parentId: root.id, text: 'Ответ' },
   })
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   const before = first.items.filter((el) => el.id === postId || el.id === reelId)
   expect(before.map((el) => el.id)).toEqual([postId, reelId])
   await prisma.post.update({ where: { id: postId }, data: { commentsDisabled: true } })
-  const next = await getExplore(viewer)
+  const next = await getExplore(viewer, startCursor)
   const after = next.items.filter((el) => el.id === postId || el.id === reelId)
   expect(after.map((el) => el.id)).toEqual([reelId, postId])
 })
 
 it('[008-AC5] при равном балле новый выше, нет баллов и счётчиков', async () => {
   await prisma.reel.update({ where: { id: reelId }, data: { createdAt: new Date('2089-01-01') } })
-  const { items } = await getExplore(viewer)
+  const { items } = await getExplore(viewer, startCursor)
   const mine = items.filter((el) => el.id === postId || el.id === reelId)
   expect(mine.map((el) => el.id)).toEqual([postId, reelId])
   for (const el of mine) {
@@ -149,29 +194,29 @@ it('[008-AC8][008-AC9][008-AC10] доступ проверяется при за
   expect(await prisma.savedReel.count({ where: { reelId } })).toBe(0)
 })
 
+it('[008-AC3][008-AC5][R-053] просмотренный пост с четырьмя комментариями не сдвигает новые страницы', async () => {
+  await prisma.comment.createMany({
+    data: Array.from({ length: 4 }, () => ({ authorId: other, postId, text: 'Ответ' })),
+  })
+  const cursor = await getStartCursor()
+  const reels = await createReels(21, date)
+  const first = await getExplore(viewer, cursor)
+  const second = await getExplore(viewer, first.nextCursor ?? undefined)
+  expect(first.items).toHaveLength(20)
+  expect(second.items).toHaveLength(1)
+  expect(second.nextCursor).toBeNull()
+  const ids = [...first.items, ...second.items].map((el) => el.id)
+  for (const reel of reels) expect(ids).toContain(reel.id)
+  expect(await prisma.comment.count({ where: { postId } })).toBe(4)
+})
+
 it('[008-AC3][008-AC5][008-AC9] граница из 20 записей переживает удаление', async () => {
-  const files = Array.from({ length: 23 }, () => ({
-    id: randomUUID(),
-    ownerId: owner,
-    fileName: randomUUID(),
-    size: 100,
-    kind: 'VIDEO' as const,
-    purpose: 'REEL' as const,
-    mimeType: 'video/mp4',
-  }))
-  await prisma.media.createMany({ data: files })
   const createdAt = new Date('2095-01-01')
-  const reels = files.map((el) => ({
-    id: randomUUID(),
-    mediaId: el.id,
-    authorId: owner,
-    createdAt,
-  }))
-  await prisma.reel.createMany({ data: reels })
+  const reels = await createReels(23, createdAt)
   await prisma.savedReel.createMany({
     data: reels.map((el) => ({ userId: viewer, reelId: el.id, createdAt })),
   })
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   const saved = await getSaved(viewer)
   expect(first.items).toHaveLength(20)
   expect(saved.items).toHaveLength(20)
@@ -200,7 +245,7 @@ it('[008-AC3][008-AC5][R-053] после снижения рейтинга и у
     })
     ids = [...ids, reel.id]
   }
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   expect(first.items).toHaveLength(20)
   expect(first.items[19].id).toBe(ids[0])
   expect(first.nextCursor?.length).toBeLessThanOrEqual(200)
@@ -248,7 +293,7 @@ it('[008-AC3][008-AC5][R-053] после массового снятия лай�
     ids = [...ids, post.id]
   }
 
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   expect(first.items).toHaveLength(20)
   expect(first.nextCursor?.length).toBeLessThanOrEqual(200)
   await prisma.postLike.deleteMany({ where: { postId: { in: [ids[2], ids[1], ids[0], ids[22]] } } })
@@ -280,7 +325,7 @@ it('[008-AC3][008-AC5][R-053] на третьей странице видны н
     })
     ids = [...ids, reel.id]
   }
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   const second = await getExplore(viewer, first.nextCursor ?? undefined)
   expect(first.items.map((el) => el.id)).toEqual(ids.slice(0, 20))
   expect(second.items.map((el) => el.id)).toEqual(ids.slice(20, 40))
@@ -316,14 +361,15 @@ it('[008-AC3][008-AC5][R-053] при обмене местами видны вс
     ids = [...ids, post.id]
   }
 
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   expect(first.items.map((el) => el.id)).toEqual(ids.slice(0, 20))
 
   expect(first.nextCursor).toBeTruthy()
+  const home = await getExplore(viewer)
   const foreign = await getExplore(other, first.nextCursor ?? undefined)
-  expect(foreign.items).toEqual(first.items)
+  expect(foreign.items).toEqual(home.items)
   const unknown = await getExplore(viewer, randomUUID())
-  expect(unknown.items).toEqual(first.items)
+  expect(unknown.items).toEqual(home.items)
 
   // 21-я запись стала первой, а первая опустилась. Место 18 не изменилось.
   await prisma.postLike.create({ data: { postId: ids[20], userId: other } })
@@ -362,7 +408,7 @@ it('[008-AC3][008-AC5] изменение лайков на границе не 
     })
     ids = [...ids, reel.id]
   }
-  const first = await getExplore(viewer)
+  const first = await getExplore(viewer, startCursor)
   expect(first.items.map((el) => el.id)).toEqual(ids.slice(0, 20))
   await prisma.reelLike.deleteMany({ where: { reelId: ids[20], userId: viewer } })
   const moved = await getExplore(viewer, first.nextCursor ?? undefined)
