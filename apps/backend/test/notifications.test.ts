@@ -134,18 +134,22 @@ describe('012 notifications', () => {
       postId: post.id,
       storyId: null,
       reelId: null,
+      media: null,
       createdAt: expect.any(String),
       read: false,
     })
     expect(list.items[3].storyId).toBe(story.id)
-    expect(list.items[2].reelId).toBe(reel.id)
+    expect(list.items[2]).toMatchObject({
+      reelId: reel.id,
+      media: { mediaId: reelFile.id, kind: 'VIDEO' },
+    })
 
     const day = 24 * 60 * 60 * 1000
     await prisma.story.update({
       where: { id: story.id },
       data: { createdAt: new Date(Date.now() - day) },
     })
-    expect((await getList(author)).items[3].storyId).toBeNull()
+    expect((await getList(author)).items[3]).toMatchObject({ storyId: null, media: null })
   })
 
   it('[012-AC1][012-AC2] своё действие и откат не оставляют уведомления', async () => {

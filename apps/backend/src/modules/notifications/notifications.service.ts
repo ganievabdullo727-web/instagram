@@ -32,35 +32,47 @@ export async function getNotifications(userId: string, cursor?: string): Promise
 
   // Право на пост, Story и Reel проверяется при каждой выдаче.
   const author = visibleAuthor(userId)
-  const select = { id: true }
+  const media = { select: { id: true, kind: true } }
   const posts = await prisma.post.findMany({
-    where: { id: { in: page.flatMap((el) => el.postId ?? []) }, archivedAt: null, author },
-    select,
+    where: {
+      id: { in: page.map((el) => el.postId).filter((el) => el !== null) },
+      archivedAt: null,
+      author,
+    },
+    select: { id: true, media: { select: { media }, orderBy: { position: 'asc' }, take: 1 } },
   })
   const stories = await prisma.story.findMany({
     where: {
-      id: { in: page.flatMap((el) => el.storyId ?? []) },
+      id: { in: page.map((el) => el.storyId).filter((el) => el !== null) },
       createdAt: { gt: new Date(Date.now() - storyLifetime) },
       author,
     },
-    select,
+    select: { id: true, media },
   })
   const reels = await prisma.reel.findMany({
-    where: { id: { in: page.flatMap((el) => el.reelId ?? []) }, author },
-    select,
+    where: { id: { in: page.map((el) => el.reelId).filter((el) => el !== null) }, author },
+    select: { id: true, media },
   })
 
-  return {
-    items: page.map((el) => ({
+  const items = page.map((el) => {
+    const post = posts.find((item) => item.id === el.postId)
+    const story = stories.find((item) => item.id === el.storyId)
+    const reel = reels.find((item) => item.id === el.reelId)
+    const file = post?.media[0]?.media ?? story?.media ?? reel?.media
+    return {
       id: el.id,
       kind: el.kind,
       actor: el.actor,
-      postId: posts.find((post) => post.id === el.postId)?.id ?? null,
-      storyId: stories.find((story) => story.id === el.storyId)?.id ?? null,
-      reelId: reels.find((reel) => reel.id === el.reelId)?.id ?? null,
+      postId: post?.id ?? null,
+      storyId: story?.id ?? null,
+      reelId: reel?.id ?? null,
+      media: file ? { mediaId: file.id, kind: file.kind } : null,
       createdAt: el.createdAt.toISOString(),
       read: !!el.readAt,
-    })),
+    }
+  })
+  return {
+    items,
     nextCursor: rows.length > pageSize ? makeCursor(page[pageSize - 1]) : null,
     unreadCount: await prisma.notification.count({ where: { recipientId: userId, readAt: null } }),
   }
