@@ -27,7 +27,10 @@ const messageBody = z
     postId: z.uuid().optional(),
   })
   .refine((data) => data.text || data.mediaId || data.postId)
-const reactionBody = z.object({ emoji: z.string().min(1).max(16) })
+// Только эмодзи: реакция не должна заменять текст сообщения.
+const emojiPattern =
+  /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*$/u
+const reactionBody = z.object({ emoji: z.string().max(16).regex(emojiPattern) })
 
 export const directRouter = Router()
 

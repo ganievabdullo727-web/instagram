@@ -20,6 +20,8 @@ export type Notification = {
   postId: string | null
   storyId: string | null
   reelId: string | null
+  // Первый файл поста, Story или Reel для картинки справа. null — объект недоступен или это подписка.
+  media: { mediaId: string; kind: 'IMAGE' | 'VIDEO' | 'AUDIO' } | null
   createdAt: string
   read: boolean
 }
