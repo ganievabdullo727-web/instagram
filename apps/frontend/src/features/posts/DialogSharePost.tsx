@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 
 interface DialogSharePostProps {
   postId: string
+  userId?: string
   initialLink?: string
   onClose: () => void
 }
@@ -40,7 +41,12 @@ export async function copyPostLink(postId: string) {
   }
 }
 
-export default function DialogSharePost({ postId, initialLink, onClose }: DialogSharePostProps) {
+export default function DialogSharePost({
+  postId,
+  userId,
+  initialLink,
+  onClose,
+}: DialogSharePostProps) {
   const [query, setQuery] = useState('')
   const [manualLink, setManualLink] = useState(initialLink)
   const [items, setItems] = useState<Recipient[]>([])
@@ -56,10 +62,12 @@ export default function DialogSharePost({ postId, initialLink, onClose }: Dialog
     const timer = setTimeout(
       async () => {
         if (text) {
-          const users = await searchUsers(text)
+          const users = await searchUsers(text, 'preview')
           if (!active) return
-          if (users) setItems(users.map((user) => ({ user, canSend: true })))
-          else setListError('Не удалось выполнить поиск.')
+          if (users) {
+            const recipients = users.filter((el) => el.id !== userId)
+            setItems(recipients.map((el) => ({ user: el, canSend: true })))
+          } else setListError('Не удалось выполнить поиск.')
         } else {
           const page = await getConversationsPage()
           if (!active) return
@@ -81,7 +89,7 @@ export default function DialogSharePost({ postId, initialLink, onClose }: Dialog
       active = false
       clearTimeout(timer)
     }
-  }, [query])
+  }, [query, userId])
 
   const handleSearch = (value: string) => {
     if (value === query) return

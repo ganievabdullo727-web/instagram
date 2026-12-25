@@ -170,7 +170,21 @@ test('[006-AC12] передаёт в Direct только ID поста и соо
   vi.mocked(searchUsers).mockResolvedValueOnce([])
   fireEvent.change(screen.getByRole('textbox', { name: 'Поиск' }), { target: { value: 'abc' } })
   expect(await screen.findByText('Никого не найдено.')).toBeTruthy()
+  expect(searchUsers).toHaveBeenCalledWith('abc', 'preview')
   expect(screen.queryByRole('button', { name: 'Отправить' })).toBeNull()
+})
+
+test('[006-AC12] поиск получателя не предлагает отправить пост самому себе', async () => {
+  vi.mocked(getConversationsPage).mockResolvedValueOnce({ items: [], nextCursor: null })
+  vi.mocked(searchUsers).mockResolvedValueOnce([post.author])
+  render(<PostCard post={post} single={false} userId={post.author.id} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
+  await screen.findByText('Пока нет диалогов.')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Поиск' }), {
+    target: { value: post.author.username },
+  })
+  expect(await screen.findByText('Никого не найдено.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: post.author.username })).toBeNull()
 })
 
 test('[006-AC12] повтор после отказа отправляет пост в уже открытый чат без двойного клика', async () => {

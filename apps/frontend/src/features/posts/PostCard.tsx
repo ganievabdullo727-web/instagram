@@ -235,6 +235,7 @@ export default function PostCard({
       {sharing && (
         <DialogSharePost
           postId={post.id}
+          userId={userId}
           initialLink={sharing.link}
           onClose={() => setSharing(null)}
         />
