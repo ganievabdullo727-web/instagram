@@ -1,6 +1,17 @@
 set -e
 check_search_004=false
 check_delivery_005=false
+
+verify_dev1_plan() {
+  feature_dir="$1"
+  git ls-files --error-unmatch -- "changes/$feature_dir/gate-3.txt" >/dev/null
+  if ! git diff --quiet -- tz "changes/$feature_dir"; then
+    printf 'Для проверки %s добавьте в индекс согласованные документы.\n' "$feature_dir" >&2
+    exit 1
+  fi
+  node scripts/aw.mjs verify "$feature_dir"
+}
+
 if git rev-parse --verify HEAD >/dev/null 2>&1 && ! git diff --cached --quiet -- apps packages e2e; then
   if [ "$(git branch --show-current)" = dev1 ]; then
     # Согласованные изменения общих компонентов, аккаунта и аватаров в dev1.
@@ -36,7 +47,10 @@ if git rev-parse --verify HEAD >/dev/null 2>&1 && ! git diff --cached --quiet --
         apps/frontend/src/features/search/search.api.ts|\
         apps/frontend/src/features/search/search.test.tsx|\
         e2e/search.spec.ts) check_search_004=true ;;
-        e2e/delivery.spec.ts) check_delivery_005=true ;;
+        e2e/account.spec.ts) verify_dev1_plan 001-account ;;
+        e2e/profile-view.spec.ts) verify_dev1_plan 002-profile ;;
+        e2e/access.spec.ts) verify_dev1_plan 003-access ;;
+        e2e/delivery.spec.ts|e2e/load.spec.ts) check_delivery_005=true ;;
         *)
           printf 'Для этого файла требуется обычная проверка AW: %s\n' "$path" >&2
           exit 1
