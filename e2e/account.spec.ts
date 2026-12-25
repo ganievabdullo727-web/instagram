@@ -21,7 +21,7 @@ test('[001-AC1][001-AC4][001-AC9][001-AC10] регистрация, пароль
   await page.getByLabel('Имя и фамилия').fill('Demo')
   await page.getByLabel('Имя пользователя', { exact: true }).fill(username)
   await page.getByLabel('Пароль', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Отправить' }).click()
+  await page.getByRole('button', { name: 'Создать', exact: true }).click()
   await expect(page).toHaveURL('/')
   await page.reload()
   await expect(page.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute(
@@ -31,7 +31,7 @@ test('[001-AC1][001-AC4][001-AC9][001-AC10] регистрация, пароль
   for (const id of [email, username]) {
     if (id === username) {
       await page.goto('/settings/password')
-      await page.getByLabel('Текущий пароль').fill(password)
+      await page.getByLabel('Текущий пароль', { exact: true }).fill(password)
       await page.getByLabel('Новый пароль', { exact: true }).fill(next)
       await page.getByLabel('Повторите новый пароль').fill(next)
       await page.getByRole('button', { name: 'Изменить пароль' }).click()
@@ -45,7 +45,7 @@ test('[001-AC1][001-AC4][001-AC9][001-AC10] регистрация, пароль
     await page.getByRole(isMobile ? 'link' : 'menuitem', { name: 'Настройки', exact: true }).click()
     await page.getByRole('button', { name: 'Выйти', exact: true }).click()
     await expect(page).toHaveURL('/login')
-    await page.getByRole('textbox').fill(id)
+    await page.getByLabel('Имя пользователя или электронный адрес', { exact: true }).fill(id)
     await page.getByLabel('Пароль', { exact: true }).fill(id === email ? password : next)
     await page.getByRole('button', { name: 'Войти', exact: true }).click()
     await expect(page).toHaveURL('/')

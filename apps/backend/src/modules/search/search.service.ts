@@ -1,27 +1,73 @@
 import type { ErrorCode, SearchHistoryItem, UserCard } from '@instagram/shared'
-import { notReady } from '../../lib/not-ready.js'
+import { prisma } from '../../lib/prisma.js'
 
 // 004 · Поиск · Dev 1 · Abdullo
 // Пишите тело функций вместо notReady. Имена, аргументы и ответ уже связаны с router и фронтендом.
 // Порядок работы и общие функции: docs/backend.md
 
+const searchLimit = 20
+const userCardFields = { id: true, username: true, fullName: true, avatarId: true } as const
+
 // GET /api/search/users · 004-AC1, 004-AC2, 004-AC4
-// Искать по username и полному имени без учёта регистра, до 20 человек. Закрытые профили тоже
-// находить, но отдавать только карточку. Запрос сохранить в историю.
-export async function searchUsers(userId: string, text: string): Promise<UserCard[]> {
-  return notReady('004 searchUsers', { userId, text })
+// Закрытый профиль находится по имени, но ответ ограничен полями карточки.
+export async function searchUsers(
+  userId: string,
+  text: string,
+  saveToHistory = true,
+): Promise<UserCard[]> {
+  const exact = await prisma.user.findUnique({
+    where: { username: text.toLowerCase() },
+    select: userCardFields,
+  })
+  // PostgreSQL воспринимает проценты и подчёркивания как шаблон LIKE.
+  const escapedText = text.replace(/[\\%_]/g, '\\$&')
+  const exactNames = await prisma.user.findMany({
+    where: {
+      fullName: { equals: escapedText, mode: 'insensitive' },
+      ...(exact && { id: { not: exact.id } }),
+    },
+    orderBy: { username: 'asc' },
+    take: exact ? searchLimit - 1 : searchLimit,
+    select: userCardFields,
+  })
+  const firstMatches = exact ? [exact, ...exactNames] : exactNames
+  const contains = { contains: escapedText, mode: 'insensitive' } as const
+  const matches = await prisma.user.findMany({
+    where: {
+      OR: [{ username: contains }, { fullName: contains }],
+      id: { notIn: firstMatches.map((el) => el.id) },
+    },
+    orderBy: { username: 'asc' },
+    take: searchLimit - firstMatches.length,
+    select: userCardFields,
+  })
+  if (saveToHistory) {
+    const createdAt = new Date()
+    await prisma.searchHistory.upsert({
+      where: { userId_query: { userId, query: text } },
+      create: { userId, query: text, createdAt },
+      update: { createdAt },
+    })
+  }
+  return [...firstMatches, ...matches]
 }
 
 // GET /api/me/search-history · 004-AC4, 004-AC7
 // Моя история, новые сверху.
 export async function getSearchHistory(userId: string): Promise<SearchHistoryItem[]> {
-  return notReady('004 getSearchHistory', { userId })
+  const history = await prisma.searchHistory.findMany({
+    where: { userId },
+    select: { id: true, query: true, createdAt: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  })
+  return history.map((el) => ({ ...el, createdAt: el.createdAt.toISOString() }))
 }
 
 // DELETE /api/me/search-history · 004-AC6, 004-AC7
 // Удалить всю свою историю.
 export async function clearSearchHistory(userId: string): Promise<ErrorCode | undefined> {
-  return notReady('004 clearSearchHistory', { userId })
+  await prisma.searchHistory.deleteMany({ where: { userId } })
+  return undefined
 }
 
 // DELETE /api/me/search-history/:searchId · 004-AC5, 004-AC7
@@ -30,5 +76,8 @@ export async function deleteSearch(
   userId: string,
   searchId: string,
 ): Promise<ErrorCode | undefined> {
-  return notReady('004 deleteSearch', { userId, searchId })
+  const { count } = await prisma.searchHistory.deleteMany({
+    where: { id: searchId, userId },
+  })
+  return count ? undefined : 'NOT_FOUND'
 }

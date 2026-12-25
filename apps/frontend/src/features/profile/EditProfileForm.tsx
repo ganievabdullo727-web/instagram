@@ -1,11 +1,12 @@
 'use client'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Gender, ProfileSettings } from '@instagram/shared'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ChevronDown } from 'lucide-react'
+import { toast } from 'sonner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,10 +54,35 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
   const router = useRouter()
   const [gender, setGender] = useState(settings.gender)
   const [isPrivate, setIsPrivate] = useState(settings.isPrivate)
-  const [file, setFile] = useState<File | null>(null)
-  const [avatarId, setAvatarId] = useState(settings.avatarId)
+  const [selectedPhoto, setSelectedPhoto] = useState<{
+    file: File
+    previewUrl?: string
+    uploadedId?: string
+  } | null>(null)
+  const avatarId = settings.avatarId
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
+  const previewUrl = selectedPhoto?.previewUrl
+  useEffect(() => {
+    if (previewUrl) return () => URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
+
+  const choosePhoto = (file?: File) => {
+    if (!file) return
+    setError('')
+    setSelectedPhoto(null)
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0) {
+      setError('Выберите фото в формате JPEG, PNG или WebP.')
+      return
+    }
+    if (file.size > 10_000_000) {
+      setError('Фото должно быть не больше 10 МБ.')
+      return
+    }
+    const previewUrl =
+      typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : undefined
+    setSelectedPhoto({ file, previewUrl })
+  }
+
   const {
     register,
     handleSubmit,
@@ -65,37 +91,41 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
   } = useForm<ProfileInput>({ resolver: zodResolver(schema), defaultValues: settings })
   const onSubmit = async (data: ProfileInput) => {
     setError('')
-    setSaved(false)
-    let nextAvatarId = avatarId
-    if (file) {
-      if (file.size > 10000000) return setError(errorMessages.FILE_TOO_LARGE)
-      const media = await uploadMedia(file, 'AVATAR')
-      if (typeof media === 'string') return setError(errorMessages[media])
+    let nextAvatarId = selectedPhoto?.uploadedId ?? avatarId
+    if (selectedPhoto && !selectedPhoto.uploadedId) {
+      const media = await uploadMedia(selectedPhoto.file, 'AVATAR')
+      if (typeof media === 'string') {
+        setError('Фото не загружено. ' + errorMessages[media])
+        return
+      }
       nextAvatarId = media.mediaId
-      setAvatarId(nextAvatarId)
-      setFile(null)
+      setSelectedPhoto({ ...selectedPhoto, uploadedId: nextAvatarId })
     }
     const code = await updateProfile({ ...data, gender, isPrivate, avatarId: nextAvatarId })
     if (code === 'USERNAME_TAKEN')
       return setFieldError('username', { message: errorMessages[code] }, { shouldFocus: true })
     if (code) return setError(errorMessages[code])
-    setSaved(true)
+    toast.success('Сохранено')
+    router.replace('/profile/' + data.username.toLowerCase())
     router.refresh()
   }
   return (
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      onChange={() => {
-        setSaved(false)
-        setError('')
-      }}
+      onChange={() => setError('')}
       className="flex flex-col gap-5"
     >
       {/* Аватар */}
       <div className="flex items-center gap-3 rounded-2xl bg-secondary p-4">
         <Avatar className="size-14">
-          {avatarId && <AvatarImage src={getMediaUrl(avatarId)} alt="Фото профиля" />}
+          {(previewUrl || avatarId) && (
+            <AvatarImage
+              src={previewUrl || (avatarId ? getMediaUrl(avatarId) : undefined)}
+              alt={previewUrl ? 'Предпросмотр фото' : 'Фото профиля'}
+              className="object-cover"
+            />
+          )}
           <AvatarFallback>{settings.username.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
@@ -103,14 +133,15 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
             <p className="truncate text-base font-semibold">{settings.username}</p>
             <p className="hidden truncate text-muted-foreground md:block">{settings.fullName}</p>
           </div>
-          <Input
+          <input
             id="avatar"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             disabled={isSubmitting}
             className="peer sr-only"
             onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null)
+              event.stopPropagation()
+              choosePhoto(event.target.files?.[0])
               event.target.value = ''
             }}
           />
@@ -122,15 +153,20 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
           </Label>
         </div>
       </div>
-      {file && (
+      {selectedPhoto && (
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate">{file.name}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate">{selectedPhoto.file.name}</p>
+            <p className="text-xs text-muted-foreground">
+              Фото применится после сохранения профиля.
+            </p>
+          </div>
           <Button
             type="button"
             variant="ghost"
             disabled={isSubmitting}
             onClick={() => {
-              setFile(null)
+              setSelectedPhoto(null)
               setError('')
             }}
           >
@@ -138,7 +174,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
           </Button>
         </div>
       )}
-      {file && isSubmitting && <Progress aria-label="Загрузка фото" value={null} />}
+      {selectedPhoto && isSubmitting && <Progress aria-label="Загрузка фото" value={null} />}
       {/* Поля профиля */}
       <div className="flex flex-col gap-2">
         <Label htmlFor="username">Имя пользователя</Label>
@@ -214,7 +250,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
           disabled={isSubmitting}
           onCheckedChange={(value) => {
             setIsPrivate(value)
-            setSaved(false)
           }}
         />
       </div>
@@ -240,7 +275,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
                 className="min-h-11"
                 onSelect={() => {
                   setGender(el.id)
-                  setSaved(false)
                 }}
               >
                 {el.label}
@@ -258,7 +292,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
           {error}
         </p>
       )}
-      {saved && <p role="status">Сохранено</p>}
       <Button
         type="submit"
         className="h-11 rounded-full text-sm font-semibold md:w-56 md:self-end"

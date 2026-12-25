@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
+import PasswordInput from './PasswordInput'
 import { errorMessages } from '@/lib/error-messages'
 import { changePassword } from './account.api'
 
@@ -65,9 +65,9 @@ export default function PasswordScreen() {
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor="currentPassword">Текущий пароль</Label>
-          <Input
+          <PasswordInput
             id="currentPassword"
-            type="password"
+            passwordLabel="текущий пароль"
             autoComplete="current-password"
             disabled={isSubmitting}
             aria-invalid={errors.currentPassword !== undefined}
@@ -83,9 +83,9 @@ export default function PasswordScreen() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="newPassword">Новый пароль</Label>
-          <Input
+          <PasswordInput
             id="newPassword"
-            type="password"
+            passwordLabel="новый пароль"
             autoComplete="new-password"
             disabled={isSubmitting}
             aria-invalid={errors.newPassword !== undefined}
@@ -101,9 +101,9 @@ export default function PasswordScreen() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirmPassword">Повторите новый пароль</Label>
-          <Input
+          <PasswordInput
             id="confirmPassword"
-            type="password"
+            passwordLabel="повторный ввод пароля"
             autoComplete="new-password"
             disabled={isSubmitting}
             aria-invalid={errors.confirmPassword !== undefined}

@@ -3,15 +3,16 @@ import { registerForTest } from './session.js'
 
 test('[002-AC1] [002-AC3] настройки после перезагрузки и отказ при занятом имени', async ({
   page,
-  playwright,
+  browser,
   baseURL,
 }) => {
-  const other = await playwright.request.newContext({ baseURL })
-  const taken = await registerForTest(other)
-  await other.dispose()
+  const other = await browser.newContext({ baseURL })
+  const taken = await registerForTest(other.request)
+  await other.close()
   const username = await registerForTest(page.request)
   const renamed = username + 'new'
-  await page.goto('/settings/profile')
+  await page.goto('/settings/profile', { waitUntil: 'networkidle' })
+  await expect(page.getByLabel('Имя пользователя', { exact: true })).toHaveValue(username)
   const fields = [
     { name: 'Имя пользователя', value: renamed },
     { name: 'Имя и фамилия', value: 'Demo User' },
@@ -23,9 +24,14 @@ test('[002-AC1] [002-AC3] настройки после перезагрузки
   await gender.click()
   await page.getByRole('menuitem', { name: 'Женский' }).click()
   const save = page.getByRole('button', { name: 'Сохранить', exact: true })
+  const saved = page.waitForResponse(
+    (el) => el.url().endsWith('/api/me/profile') && el.request().method() === 'PATCH',
+  )
   await save.click()
-  await expect(page.getByText('Сохранено', { exact: true })).toBeVisible()
-  await page.reload()
+  expect((await saved).status()).toBe(204)
+  await expect(page).toHaveURL('/profile/' + renamed)
+  await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible()
+  await page.goto('/settings/profile')
   for (const el of fields)
     await expect(page.getByLabel(el.name, { exact: true })).toHaveValue(el.value)
   await expect(gender).toHaveText('Женский')
@@ -33,13 +39,14 @@ test('[002-AC1] [002-AC3] настройки после перезагрузки
   await name.fill(taken)
   await save.click()
   await expect(page.getByText('Это имя уже занято.')).toBeVisible()
+  await expect(page).toHaveURL('/settings/profile')
   await expect(name).toHaveValue(taken)
   await page.reload()
   await expect(name).toHaveValue(renamed)
 })
 
 test('[002-AC1] приватность сохраняется через 003', async ({ page }) => {
-  await registerForTest(page.request)
+  const username = await registerForTest(page.request)
   await page.goto('/settings/profile')
   const privacy = page.getByRole('switch', { name: 'Закрытый аккаунт' })
   await privacy.click()
@@ -49,12 +56,13 @@ test('[002-AC1] приватность сохраняется через 003', a
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
   const result = await response
   expect(result.status()).toBe(204)
-  await page.reload()
+  await expect(page).toHaveURL('/profile/' + username)
+  await page.goto('/settings/profile')
   await expect(privacy).toBeChecked()
 })
 
 test('[002-AC1] фото профиля сохраняется через 013', async ({ page }) => {
-  await registerForTest(page.request)
+  const username = await registerForTest(page.request)
   await page.goto('/settings/profile')
   const image = await page.getByRole('heading', { name: 'Редактирование профиля' }).screenshot()
   await page
@@ -65,15 +73,10 @@ test('[002-AC1] фото профиля сохраняется через 013', 
   )
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
   const result = await response
-  if (result.status() === 501) {
-    expect((await result.json()).code).toBe('NOT_READY')
-    await expect(page.getByText('Эта функция ещё не готова.')).toBeVisible()
-    test.fixme(true, '013 saveMedia возвращает NOT_READY')
-  }
   expect(result.ok()).toBe(true)
   const media = await result.json()
-  await expect(page.getByText('Сохранено', { exact: true })).toBeVisible()
-  await page.reload()
+  await expect(page).toHaveURL('/profile/' + username)
+  await page.goto('/settings/profile')
   await expect(page.getByRole('img', { name: 'Фото профиля' })).toHaveAttribute(
     'src',
     '/api/media/' + media.mediaId,

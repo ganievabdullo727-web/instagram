@@ -1,8 +1,12 @@
-export default function SearchPage() {
+import SearchBox from '@/features/search/SearchBox'
+import { getSearchHistory } from '@/features/search/search.server'
+
+export default async function SearchPage() {
+  const initialHistory = await getSearchHistory()
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-6 md:px-6 md:py-10">
       <h1 className="text-xl font-semibold">Поиск</h1>
-      <p className="mt-2 text-sm text-muted-foreground">004 · Abdullo · features/search</p>
+      <SearchBox initialHistory={initialHistory} />
     </main>
   )
 }

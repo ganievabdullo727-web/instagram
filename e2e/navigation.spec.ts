@@ -85,15 +85,19 @@ test('[014-AC9] дополнительные разделы на компьют�
     ['Сохранённое', '/saved'],
   ]) {
     const more = page.getByRole('button', { name: 'Ещё' })
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab')
-      if (await more.evaluate((el) => el.matches(':focus-visible'))) break
-    }
+    await page.getByRole('link', { name: 'Профиль', exact: true }).focus()
+    await page.keyboard.press('Tab')
     await expect(more).toBeFocused()
     await page.keyboard.press('Enter')
-    const item = page.getByRole('menuitem', { name: label })
-    await expect(page.getByRole('menuitem', { name: 'Настройки' })).toBeFocused()
-    if (label !== 'Настройки') await page.keyboard.press('ArrowDown')
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    await menu.press('Home')
+    await expect(menu.getByRole('menuitem', { name: 'Настройки', exact: true })).toBeFocused()
+    const item = menu.getByRole('menuitem', { name: label, exact: true })
+    if (label !== 'Настройки') {
+      await page.keyboard.press('ArrowDown')
+      await expect(menu.getByRole('menuitem', { name: 'Архив', exact: true })).toBeFocused()
+    }
     if (label === 'Сохранённое') await page.keyboard.press('ArrowDown')
     await expect(item).toBeFocused()
     await page.keyboard.press('Enter')

@@ -1,9 +1,11 @@
 import type { ErrorCode, MediaPurpose, UploadedMedia } from '@instagram/shared'
 import { randomUUID } from 'node:crypto'
-import { open, rm, unlink } from 'node:fs/promises'
+import { mkdir, open, rm, stat, unlink, writeFile } from 'node:fs/promises'
+import { basename, resolve } from 'node:path'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { FilePathSource, Input, MP4, QTFF, WEBM } from 'mediabunny'
+import sharp from 'sharp'
 import { prisma } from '../../lib/prisma.js'
 import { visibleAuthor } from '../access/access.service.js'
 
@@ -60,6 +62,73 @@ async function getRecordInfo(path: string) {
   }
 }
 
+const avatarFormats = ['jpeg', 'png', 'webp']
+const avatarMimeType = 'image/webp'
+
+function avatarStoragePath() {
+  return resolve(
+    process.env.AVATAR_STORAGE_DIR ||
+      fileURLToPath(new URL('../../../.media/avatars/', import.meta.url)),
+  )
+}
+
+async function readAvatar(file: Readable): Promise<Buffer | 'FILE_TOO_LARGE'> {
+  const chunks: Buffer[] = []
+  let total = 0
+  for await (const data of file.iterator({ destroyOnReturn: false })) {
+    const chunk = Buffer.isBuffer(data) ? data : Buffer.from(data)
+    total += chunk.length
+    if (total > maxPhotoSize) {
+      file.resume()
+      return 'FILE_TOO_LARGE'
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks, total)
+}
+
+async function saveAvatar(userId: string, file: Readable): Promise<UploadedMedia | ErrorCode> {
+  const input = await readAvatar(file)
+  if (typeof input === 'string') return input
+
+  let image: Buffer
+  try {
+    const source = sharp(input, { limitInputPixels: 40_000_000 })
+    const { format } = await source.metadata()
+    if (!format || !avatarFormats.includes(format)) return 'FILE_TYPE'
+    image = await source
+      .autoOrient()
+      .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toBuffer()
+  } catch {
+    return 'FILE_TYPE'
+  }
+
+  const directory = avatarStoragePath()
+  const fileName = randomUUID() + '.webp'
+  const path = resolve(directory, fileName)
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  await writeFile(path, image, { flag: 'wx', mode: 0o600 })
+  try {
+    const media = await prisma.media.create({
+      data: {
+        ownerId: userId,
+        purpose: 'AVATAR',
+        kind: 'IMAGE',
+        fileName,
+        mimeType: avatarMimeType,
+        size: image.length,
+      },
+      select: { id: true },
+    })
+    return { mediaId: media.id, kind: 'IMAGE' }
+  } catch (error) {
+    await unlink(path)
+    throw error
+  }
+}
+
 // POST /api/media?purpose=POST · 013-AC1, 013-AC2, 013-AC3, 013-AC4, 013-AC6
 // Пишет файл на диск частями. После предела остаток только дочитывается, чтобы клиент получил
 // ответ FILE_TOO_LARGE. При любом отказе или обрыве недописанный файл удаляется.
@@ -70,6 +139,7 @@ export async function saveMedia(
   purpose: MediaPurpose,
   file: Readable,
 ): Promise<UploadedMedia | ErrorCode> {
+  if (purpose === 'AVATAR') return saveAvatar(userId, file)
   const fileName = randomUUID()
   const output = await open(mediaFolder + fileName, 'wx')
   let start = Buffer.alloc(0)
@@ -89,7 +159,6 @@ export async function saveMedia(
     const data = { ownerId: userId, purpose, fileName, size }
     const select = { id: true, kind: true }
     if (startsLikeRecord(start)) {
-      if (purpose === 'AVATAR') return 'FILE_TYPE'
       const record = await getRecordInfo(mediaFolder + fileName)
       if (record?.kind !== (purpose === 'MESSAGE' ? 'AUDIO' : 'VIDEO')) return 'FILE_TYPE'
       if (record.seconds > maxSeconds[purpose]) return 'FILE_TOO_LONG'
@@ -140,9 +209,21 @@ export async function getMediaFile(
         },
       ],
     },
-    select: { fileName: true, mimeType: true },
+    select: { fileName: true, mimeType: true, purpose: true },
   })
   if (!media) return 'NOT_FOUND'
+  if (media.purpose === 'AVATAR') {
+    if (media.mimeType !== avatarMimeType || basename(media.fileName) !== media.fileName)
+      return 'NOT_FOUND'
+    const path = resolve(avatarStoragePath(), media.fileName)
+    try {
+      if (!(await stat(path)).isFile()) return 'NOT_FOUND'
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return 'NOT_FOUND'
+      throw error
+    }
+    return { path, mimeType: avatarMimeType }
+  }
   return { path: mediaFolder + media.fileName, mimeType: media.mimeType }
 }
 
@@ -159,6 +240,15 @@ export async function checkMedia(
   mediaIds: string[],
   purpose: MediaPurpose,
 ): Promise<ErrorCode | undefined> {
+  if (purpose === 'AVATAR') {
+    if (mediaIds.length !== 1) return 'VALIDATION'
+    const avatar = await prisma.media.findFirst({
+      where: { id: mediaIds[0], ownerId: userId, purpose: 'AVATAR', kind: 'IMAGE', avatarOf: null },
+      select: { id: true },
+    })
+    if (!avatar) return 'FORBIDDEN'
+    return
+  }
   const count = await prisma.media.count({
     where: { id: { in: mediaIds }, ownerId: userId, purpose, ...notAttached },
   })

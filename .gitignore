@@ -14,3 +14,4 @@ apps/backend/src/generated/
 *.pem
 *.key
 .claude/settings.local.json
+apps/backend/.media/
