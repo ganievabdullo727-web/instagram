@@ -1,16 +1,18 @@
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Route } from '@playwright/test'
 import type { Post } from '@instagram/shared'
-import { randomUUID } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
-import { prisma } from '../apps/backend/src/lib/prisma.js'
-import { mediaFolder } from '../apps/backend/src/modules/media/media.service.js'
+import { readFile } from 'node:fs/promises'
 import { registerForTest } from './session.js'
 
-async function publish(owner: APIRequestContext, photo: Buffer, caption: string): Promise<Post> {
+async function publish(
+  owner: APIRequestContext,
+  fileData: Buffer,
+  caption: string,
+  mimeType = 'image/png',
+): Promise<Post> {
   const file = await owner.post('/api/media?purpose=POST', {
-    data: photo,
-    headers: { 'Content-Type': 'image/png' },
+    data: fileData,
+    headers: { 'Content-Type': mimeType },
   })
   expect(file.status()).toBe(201)
   const result = await owner.post('/api/posts', {
@@ -83,6 +85,11 @@ test('[007-AC4][007-AC5][007-AC11][007-AC15] лайк одной карточк�
     await like.click()
     await expect(unlike).toBeVisible()
     await expect(count).toHaveText('1')
+    const likes = await owner.get('/api/notifications')
+    expect(likes.status()).toBe(200)
+    expect((await likes.json()).items).toMatchObject([
+      { kind: 'POST_LIKE', postId: post.id, actor: { username: viewer } },
+    ])
     await page.reload()
     await expect(unlike).toBeVisible()
     await count.click()
@@ -144,6 +151,17 @@ test('[007-AC6][007-AC7][007-AC8][007-AC9][007-AC10][007-AC12][006-AC6] комм
     await expect(comments.getByRole('button', { name: 'Удалить комментарий' })).toHaveCount(1)
     await comments.getByRole('button', { name: 'Нравится комментарий', exact: true }).last().click()
     await expect(comments.getByRole('button', { name: 'Снять лайк с комментария' })).toBeVisible()
+    const received = await owner.get('/api/notifications')
+    expect(received.status()).toBe(200)
+    expect((await received.json()).items).toMatchObject([
+      { kind: 'COMMENT_LIKE', postId: post.id },
+      { kind: 'COMMENT', postId: post.id },
+    ])
+    const replies = await page.request.get('/api/notifications')
+    expect(replies.status()).toBe(200)
+    expect((await replies.json()).items).toMatchObject([
+      { kind: 'REPLY', postId: post.id, actor: { username: name } },
+    ])
     await page.screenshot({ path: info.outputPath('comments.png') })
     await comments.getByRole('button', { name: 'Удалить комментарий' }).click()
     await page
@@ -234,26 +252,8 @@ for (const kind of ['IMAGE', 'VIDEO'] as const) {
       if (kind === 'IMAGE') {
         await publish(page.request, await page.screenshot(), caption)
       } else {
-        // Пока 013 принимает только фото, проверяем уже сохранённое видео.
-        const me = await page.request.get('/api/auth/me')
-        expect(me.status()).toBe(200)
-        const fileName = randomUUID()
         const clip = await readFile(new URL('./007-video.mp4', import.meta.url))
-        await writeFile(mediaFolder + fileName, clip, { flag: 'wx' })
-        const video = await prisma.media.create({
-          data: {
-            ownerId: (await me.json()).id,
-            kind: 'VIDEO',
-            purpose: 'POST',
-            fileName,
-            mimeType: 'video/mp4',
-            size: clip.length,
-          },
-        })
-        const result = await page.request.post('/api/posts', {
-          data: { mediaIds: [video.id], caption },
-        })
-        expect(result.status()).toBe(201)
+        await publish(page.request, clip, caption, 'video/mp4')
       }
 
       await page.goto('/')
