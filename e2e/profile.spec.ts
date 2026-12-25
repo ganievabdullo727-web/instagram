@@ -11,7 +11,8 @@ test('[002-AC1] [002-AC3] настройки после перезагрузки
   await other.dispose()
   const username = await registerForTest(page.request)
   const renamed = username + 'new'
-  await page.goto('/settings/profile')
+  await page.goto('/settings/profile', { waitUntil: 'networkidle' })
+  await expect(page.getByLabel('Имя пользователя', { exact: true })).toHaveValue(username)
   const fields = [
     { name: 'Имя пользователя', value: renamed },
     { name: 'Имя и фамилия', value: 'Demo User' },
@@ -23,8 +24,11 @@ test('[002-AC1] [002-AC3] настройки после перезагрузки
   await gender.click()
   await page.getByRole('menuitem', { name: 'Женский' }).click()
   const save = page.getByRole('button', { name: 'Сохранить', exact: true })
+  const saved = page.waitForResponse(
+    (el) => el.url().endsWith('/api/me/profile') && el.request().method() === 'PATCH',
+  )
   await save.click()
-  await expect(page.getByText('Сохранено', { exact: true })).toBeVisible()
+  expect((await saved).status()).toBe(204)
   await page.reload()
   for (const el of fields)
     await expect(page.getByLabel(el.name, { exact: true })).toHaveValue(el.value)
