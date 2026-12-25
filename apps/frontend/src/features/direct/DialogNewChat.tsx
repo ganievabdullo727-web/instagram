@@ -11,9 +11,8 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { getMediaUrl } from '@/features/media/media.api'
 import { getFollowingPage } from '@/features/profile/profile.api'
-import { searchUsers } from '@/features/search/search.api'
 import { errorMessages } from '@/lib/error-messages'
-import { openConversation } from './direct.api'
+import { openConversation, searchPartners } from './direct.api'
 
 interface DialogNewChatProps {
   username: string
@@ -36,7 +35,7 @@ export default function DialogNewChat({ username, children }: DialogNewChatProps
     let active = true
     const load = async () => {
       const page = query ? null : await getFollowingPage(username)
-      const users = query ? await searchUsers(query) : page?.items
+      const users = query ? await searchPartners(query) : page?.items
       if (!active) return
       setError(users ? '' : 'Не удалось загрузить список.')
       setItems(users?.filter((el) => el.username !== username) ?? [])

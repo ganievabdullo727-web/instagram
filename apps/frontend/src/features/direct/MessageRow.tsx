@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { Ellipsis, Grid3x3 } from 'lucide-react'
+import { Ellipsis } from 'lucide-react'
 import type { ErrorCode, Message, UserCard } from '@instagram/shared'
 import {
   AlertDialog,
@@ -28,6 +27,7 @@ import { errorMessages } from '@/lib/error-messages'
 import { cn } from '@/lib/utils'
 import { deleteMessage, removeReaction, setReaction } from './direct.api'
 import { isSingleEmoji, reactionEmojis } from './emoji'
+import SharedPost from './SharedPost'
 
 interface MessageRowProps {
   message: Message
@@ -115,13 +115,7 @@ export default function MessageRow({
             <MediaView mediaId={message.mediaId} kind="AUDIO" alt="Голосовое сообщение" />
           </div>
         )}
-        {message.postId && (
-          <Button variant="outline" className="h-11 rounded-2xl" asChild>
-            <Link href={'/p/' + message.postId}>
-              <Grid3x3 /> Публикация
-            </Link>
-          </Button>
-        )}
+        {message.postId && <SharedPost postId={message.postId} />}
         {/* Реакции */}
         {message.reactions.length > 0 && (
           <p

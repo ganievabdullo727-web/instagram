@@ -6,6 +6,7 @@ import {
   getConversationById,
   getConversationsPage,
   getMessagesPage,
+  getSharedPost,
   readMessages,
   sendMessage,
 } from './direct.api'
@@ -67,6 +68,7 @@ function setVisibility(state: 'visible' | 'hidden') {
 }
 
 beforeEach(() => {
+  vi.mocked(getSharedPost).mockResolvedValue('NOT_READY')
   Element.prototype.scrollTo = vi.fn()
   vi.mocked(listenEvents).mockReturnValue(() => {})
 })
@@ -131,4 +133,25 @@ test('[011-AC16] «печатает…» исчезает раньше 5 сек�
   expect(screen.getByText('boris печатает…')).toBeTruthy()
   act(() => vi.advanceTimersByTime(4_000))
   expect(screen.queryByText('boris печатает…')).toBeNull()
+})
+
+test('[006-AC12][011-AC1] пересланный пост показан карточкой с автором и обложкой', async () => {
+  vi.mocked(getSharedPost).mockResolvedValue({
+    id: 'post',
+    author: { ...partner, id: 'max', username: 'max.code' },
+    caption: 'Закат',
+    media: [{ mediaId: 'cover', kind: 'IMAGE' }],
+  } as never)
+  open([{ ...message('a', 'boris'), text: '', postId: 'post' }])
+  const link = await screen.findByRole('link', { name: 'Публикация max.code' })
+  expect(link.getAttribute('href')).toBe('/p/post')
+  expect(link.querySelector('img')?.getAttribute('src')).toBe('/api/media/cover')
+  expect(link.textContent).toContain('Закат')
+})
+
+test('[006-AC12][011-AC3] без доступа к посту нет ссылки, автора и обложки', async () => {
+  vi.mocked(getSharedPost).mockResolvedValue('NOT_FOUND')
+  open([{ ...message('a', 'boris'), text: '', postId: 'post' }])
+  expect(await screen.findByText('Публикация недоступна.')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: /^Публикация/ })).toBeNull()
 })

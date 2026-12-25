@@ -6,13 +6,25 @@ import type {
   ErrorCode,
   Message,
   MessagePage,
+  Post,
   SendMessageInput,
+  UserCard,
 } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
 export async function getConversationsPage(cursor?: string) {
   try {
     const { data } = await api.get<ConversationPage>('/direct', { params: { cursor } })
+    return data
+  } catch {
+    return null
+  }
+}
+
+// Поиск собеседника во время набора. preview=1 не записывает каждую букву в историю 004.
+export async function searchPartners(q: string) {
+  try {
+    const { data } = await api.get<UserCard[]>('/search/users', { params: { q, preview: '1' } })
     return data
   } catch {
     return null
@@ -59,6 +71,16 @@ export async function sendMessage(
 ): Promise<Message | ErrorCode> {
   try {
     const { data } = await api.post<Message>(`/direct/${conversationId}/messages`, input)
+    return data
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
+// Пересланный пост. Доступ получателя заново проверяет 006, без права — NOT_FOUND, R-052.
+export async function getSharedPost(postId: string): Promise<Post | ErrorCode> {
+  try {
+    const { data } = await api.get<Post>(`/posts/${postId}`)
     return data
   } catch (error) {
     return getErrorCode(error)
