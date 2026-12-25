@@ -142,7 +142,7 @@ export default function RegisterScreen() {
           className="h-11 rounded-full text-sm font-semibold"
           disabled={isSubmitting}
         >
-          {isSubmitting ? 'Подождите…' : 'Отправить'}
+          {isSubmitting ? 'Подождите…' : 'Создать'}
         </Button>
       </form>
       <Button asChild variant="secondary" className="h-11 rounded-full">

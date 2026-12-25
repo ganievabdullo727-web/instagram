@@ -21,7 +21,7 @@ test('[001-AC1][001-AC4][001-AC9][001-AC10] регистрация, пароль
   await page.getByLabel('Имя и фамилия').fill('Demo')
   await page.getByLabel('Имя пользователя', { exact: true }).fill(username)
   await page.getByLabel('Пароль', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Отправить' }).click()
+  await page.getByRole('button', { name: 'Создать', exact: true }).click()
   await expect(page).toHaveURL('/')
   await page.reload()
   await expect(page.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute(

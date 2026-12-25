@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ChevronDown } from 'lucide-react'
+import { toast } from 'sonner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -58,9 +59,8 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
     previewUrl?: string
     uploadedId?: string
   } | null>(null)
-  const [avatarId, setAvatarId] = useState(settings.avatarId)
+  const avatarId = settings.avatarId
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
   const previewUrl = selectedPhoto?.previewUrl
   useEffect(() => {
     if (previewUrl) return () => URL.revokeObjectURL(previewUrl)
@@ -68,7 +68,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
 
   const choosePhoto = (file?: File) => {
     if (!file) return
-    setSaved(false)
     setError('')
     setSelectedPhoto(null)
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0) {
@@ -92,7 +91,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
   } = useForm<ProfileInput>({ resolver: zodResolver(schema), defaultValues: settings })
   const onSubmit = async (data: ProfileInput) => {
     setError('')
-    setSaved(false)
     let nextAvatarId = selectedPhoto?.uploadedId ?? avatarId
     if (selectedPhoto && !selectedPhoto.uploadedId) {
       const media = await uploadMedia(selectedPhoto.file, 'AVATAR')
@@ -107,19 +105,15 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
     if (code === 'USERNAME_TAKEN')
       return setFieldError('username', { message: errorMessages[code] }, { shouldFocus: true })
     if (code) return setError(errorMessages[code])
-    setAvatarId(nextAvatarId)
-    setSelectedPhoto(null)
-    setSaved(true)
+    toast.success('Сохранено')
+    router.replace('/profile/' + data.username.toLowerCase())
     router.refresh()
   }
   return (
     <form
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      onChange={() => {
-        setSaved(false)
-        setError('')
-      }}
+      onChange={() => setError('')}
       className="flex flex-col gap-5"
     >
       {/* Аватар */}
@@ -256,7 +250,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
           disabled={isSubmitting}
           onCheckedChange={(value) => {
             setIsPrivate(value)
-            setSaved(false)
           }}
         />
       </div>
@@ -282,7 +275,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
                 className="min-h-11"
                 onSelect={() => {
                   setGender(el.id)
-                  setSaved(false)
                 }}
               >
                 {el.label}
@@ -300,7 +292,6 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
           {error}
         </p>
       )}
-      {saved && <p role="status">Сохранено</p>}
       <Button
         type="submit"
         className="h-11 rounded-full text-sm font-semibold md:w-56 md:self-end"

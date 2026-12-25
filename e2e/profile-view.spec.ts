@@ -53,3 +53,45 @@ test('[002-AC9] [002-AC7] ссылка открывает публичный п�
     await viewer.close()
   }
 })
+
+test('[002-AC9] копирование ссылки сохраняет ограничения закрытого профиля', async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  const username = await registerForTest(page.request)
+  const website = 'https://example.test/private'
+  const settings = await page.request.patch('/api/me/profile', {
+    data: {
+      username,
+      fullName: 'Закрытый профиль',
+      bio: '',
+      website,
+      gender: null,
+      isPrivate: true,
+      avatarId: null,
+    },
+  })
+  expect(settings.status()).toBe(204)
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/profile/' + username + '?tab=reels')
+  await page.getByRole('button', { name: 'Скопировать ссылку на профиль' }).click()
+  await expect(page.getByText('Ссылка скопирована')).toBeVisible()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  expect(link).toBe(new URL('/profile/' + username, page.url()).href)
+
+  const viewer = await browser.newPage({ baseURL, viewport: page.viewportSize() })
+  try {
+    await registerForTest(viewer.request)
+    await viewer.goto(link)
+    await expect(viewer.getByRole('heading', { name: username, exact: true })).toBeVisible()
+    await expect(viewer.getByText('Это закрытый профиль')).toBeVisible()
+    await expect(viewer.getByRole('link', { name: website })).toHaveCount(0)
+    await expect(viewer.getByRole('tab', { name: 'Публикации' })).toHaveCount(0)
+    await expect(viewer.getByRole('link', { name: '0 подписчики' })).toHaveCount(0)
+  } finally {
+    await viewer.close()
+  }
+})

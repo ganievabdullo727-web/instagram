@@ -13,7 +13,7 @@ test('[003-AC2] [003-AC3] [003-AC4] [003-AC6] [003-AC7] [003-AC13] запрос,
     await owner.goto('/settings/profile')
     await owner.getByRole('switch', { name: 'Закрытый аккаунт' }).click()
     await owner.getByRole('button', { name: 'Сохранить', exact: true }).click()
-    await expect(owner.getByText('Сохранено', { exact: true })).toBeVisible()
+    await expect(owner).toHaveURL('/profile/' + username)
     await page.goto('/profile/' + username)
     const follow = page.getByRole('button', { name: 'Подписаться', exact: true })
     const pending = page.getByRole('button', { name: 'Запрос отправлен' })

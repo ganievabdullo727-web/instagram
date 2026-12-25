@@ -27,7 +27,7 @@ test('[001-AC2] регистрация указывает все пропуще�
   render(<RegisterScreen />)
   expect(screen.getByText(/Учебный проект/)).toBeTruthy()
   expect(screen.getByRole('link').getAttribute('href')).toBe('/login')
-  fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Создать' }))
   expect(await screen.findAllByRole('alert')).toHaveLength(4)
   for (const el of ['Электронный адрес', 'Имя и фамилия', 'Пароль', 'Имя пользователя']) {
     expect(screen.getByLabelText(el).getAttribute('aria-invalid')).toBe('true')
@@ -39,7 +39,7 @@ test('[001-AC11] недопустимое имя и короткий парол�
   render(<RegisterScreen />)
   fireEvent.change(screen.getByLabelText('Имя пользователя'), { target: { value: 'имя 1' } })
   fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'demo123' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Создать' }))
   expect(await screen.findByText(/латинские буквы/)).toBeTruthy()
   expect(screen.getByText(/Минимум 8/)).toBeTruthy()
   expect(register).not.toHaveBeenCalled()
