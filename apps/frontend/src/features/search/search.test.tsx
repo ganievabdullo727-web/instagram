@@ -53,7 +53,7 @@ test('[004-AC3] пустой результат удаляет прежние к
 
   fireEvent.change(field, { target: { value: 'поздний ответ' } })
   expect(screen.queryByText('demo-user')).toBeNull()
-  await waitFor(() => expect(searchUsers).toHaveBeenCalledWith('поздний ответ'))
+  await waitFor(() => expect(searchUsers).toHaveBeenCalledWith('поздний ответ', 'preview'))
 
   fireEvent.change(field, { target: { value: 'никого нет' } })
   expect(await screen.findByText('Ничего не найдено.')).toBeTruthy()
@@ -89,7 +89,7 @@ test('[004-AC3] после ошибки можно повторить текущ
   expect((await screen.findByRole('alert')).textContent).toContain('Не удалось выполнить поиск.')
   fireEvent.click(screen.getByRole('button', { name: 'Повторить поиск' }))
   expect(await screen.findByText('demo-user')).toBeTruthy()
-  expect(searchUsers).toHaveBeenNthCalledWith(2, 'demo')
+  expect(searchUsers).toHaveBeenNthCalledWith(2, 'demo', 'preview')
 })
 
 const recentSearches = [
@@ -103,34 +103,38 @@ test('[004-AC4] [004-AC5] [004-AC6] удалить одну запись и оч
   vi.mocked(clearSearchHistory).mockResolvedValue(undefined)
   render(<SearchBox />)
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Удалить запрос «demo.user»' }))
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Отмена' }))
-  expect(deleteSearch).not.toHaveBeenCalled()
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Удалить запрос «demo.user»' }))
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Удалить' }))
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  const remove = await screen.findByRole('button', { name: 'Удалить запрос «demo.user»' })
+  remove.focus()
+  fireEvent.click(remove)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'demo.user' })).toBeNull())
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'История поиска' }))
   expect(deleteSearch).toHaveBeenCalledExactlyOnceWith('new')
   expect(screen.queryByRole('button', { name: 'demo.user' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Демо Пользователь' })).toBeTruthy()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Очистить всё' }))
+  const clear = screen.getByRole('button', { name: 'Очистить всё' })
+  fireEvent.click(clear)
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Отмена' }))
+  expect(clearSearchHistory).not.toHaveBeenCalled()
+
+  fireEvent.click(clear)
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Очистить' }))
   expect(await screen.findByText('История поиска пуста.')).toBeTruthy()
   expect(clearSearchHistory).toHaveBeenCalledTimes(1)
 })
 
-test('[004-AC5] при ошибке удаления запись остаётся, подтверждение можно повторить', async () => {
+test('[004-AC5] при ошибке удаления запись остаётся и её можно удалить повторно', async () => {
   vi.mocked(getSearchHistory).mockResolvedValue(recentSearches)
   vi.mocked(deleteSearch).mockResolvedValueOnce('SERVER_ERROR').mockResolvedValueOnce(undefined)
   render(<SearchBox />)
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Удалить запрос «demo.user»' }))
-  const dialog = within(screen.getByRole('alertdialog'))
-  fireEvent.click(dialog.getByRole('button', { name: 'Удалить' }))
-  expect((await dialog.findByRole('alert')).textContent).toContain('Повторите попытку.')
-  fireEvent.click(dialog.getByRole('button', { name: 'Удалить' }))
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  const remove = await screen.findByRole('button', { name: 'Удалить запрос «demo.user»' })
+  fireEvent.click(remove)
+  expect((await screen.findByRole('alert')).textContent).toContain('Повторите попытку.')
+  expect(remove.isConnected).toBe(true)
+  fireEvent.click(remove)
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'demo.user' })).toBeNull())
   expect(deleteSearch).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('button', { name: 'demo.user' })).toBeNull()
 })
@@ -144,10 +148,24 @@ test('[004-AC4] недавний запрос снова запускает по
   const field = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Поиск пользователей' })
   expect(field.value).toBe('demo.user')
   expect(document.activeElement).toBe(field)
-  await waitFor(() => expect(searchUsers).toHaveBeenCalledExactlyOnceWith('demo.user'))
+  await waitFor(() => expect(searchUsers).toHaveBeenCalledExactlyOnceWith('demo.user', 'preview'))
 })
 
-test('[004-AC4] история перечитывается после завершения уже отправленного запроса', async () => {
+test('[004-AC4] ввод обновляет выдачу, а отправка сохраняет только полный запрос', async () => {
+  vi.mocked(searchUsers).mockResolvedValue([card])
+  render(<SearchBox />)
+  const field = screen.getByRole('searchbox', { name: 'Поиск пользователей' })
+  fireEvent.change(field, { target: { value: 'dem' } })
+  expect(await screen.findByText('demo-user')).toBeTruthy()
+  expect(searchUsers).toHaveBeenCalledExactlyOnceWith('dem', 'preview')
+
+  fireEvent.change(field, { target: { value: 'demo.user' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Найти' }))
+  await waitFor(() => expect(searchUsers).toHaveBeenCalledWith('demo.user', 'submit'))
+  expect(searchUsers).not.toHaveBeenCalledWith('dem', 'submit')
+})
+
+test('[004-AC4] история перечитывается после завершения подтверждённого запроса', async () => {
   const slow: { finish?: (users: UserCard[]) => void } = {}
   const response = new Promise<UserCard[]>((resolve) => {
     slow.finish = resolve
@@ -160,7 +178,8 @@ test('[004-AC4] история перечитывается после заве�
   fireEvent.change(screen.getByRole('searchbox', { name: 'Поиск пользователей' }), {
     target: { value: 'demo.user' },
   })
-  await waitFor(() => expect(searchUsers).toHaveBeenCalledWith('demo.user'))
+  fireEvent.click(screen.getByRole('button', { name: 'Найти' }))
+  expect(searchUsers).toHaveBeenCalledWith('demo.user', 'submit')
   fireEvent.click(screen.getByRole('button', { name: 'Очистить запрос' }))
   expect(getSearchHistory).toHaveBeenCalledTimes(1)
   await act(async () => {

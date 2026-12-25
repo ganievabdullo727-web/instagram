@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { SearchHistoryItem, UserCard } from '@instagram/shared'
 import { Search, X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -28,7 +28,8 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<SearchResult | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [pendingSearches, setPendingSearches] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const text = query.trim()
   const currentResult = result?.query === text ? result : null
 
@@ -37,13 +38,8 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
 
     let active = true
     const timer = setTimeout(async () => {
-      setPendingSearches((previous) => previous + 1)
-      try {
-        const users = await searchUsers(text)
-        if (active) setResult({ query: text, users })
-      } finally {
-        setPendingSearches((previous) => previous - 1)
-      }
+      const users = await searchUsers(text, 'preview')
+      if (active) setResult({ query: text, users })
     }, 300)
 
     return () => {
@@ -65,6 +61,16 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
     input.current?.focus()
   }
 
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!text || saving) return
+    setSaving(true)
+    setSaveFailed(false)
+    const users = await searchUsers(text, 'submit')
+    setSaveFailed(users === null)
+    setSaving(false)
+  }
+
   const handleRetry = () => {
     setResult(null)
     setAttempt((previous) => previous + 1)
@@ -73,14 +79,20 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
 
   return (
     <section role="search" aria-label="Поиск по аккаунтам" className="grid min-w-0 gap-4">
-      <div className="relative flex items-center">
+      <form className="relative flex items-center" onSubmit={handleSubmit}>
         <Label htmlFor="search-users" className="sr-only">
           Поиск пользователей
         </Label>
-        <Search
-          className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-          aria-hidden="true"
-        />
+        <Button
+          type="submit"
+          variant="ghost"
+          size="icon"
+          aria-label="Найти"
+          disabled={!text || saving}
+          className="absolute left-1 size-11 text-muted-foreground"
+        >
+          <Search aria-hidden="true" />
+        </Button>
         <Input
           ref={input}
           type="search"
@@ -88,10 +100,11 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
           aria-invalid={currentResult?.users === null}
           placeholder="Имя или имя пользователя"
           autoComplete="off"
+          enterKeyHint="search"
           maxLength={100}
           value={query}
           onChange={(event) => handleChange(event.currentTarget.value)}
-          className="h-12 rounded-xl bg-muted pr-12 pl-9 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 rounded-xl bg-muted pr-12 pl-12 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <Button
@@ -105,15 +118,18 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
             <X aria-hidden="true" />
           </Button>
         )}
-      </div>
-      {!text && pendingSearches > 0 && (
+      </form>
+      {saveFailed && (
+        <p role="alert" className="text-sm text-destructive">
+          Не удалось сохранить запрос в историю.
+        </p>
+      )}
+      {!text && saving && (
         <p role="status" className="text-sm text-muted-foreground">
           Обновляем историю…
         </p>
       )}
-      {!text && pendingSearches === 0 && (
-        <SearchHistory initialItems={initialItems} onSelect={handleSelect} />
-      )}
+      {!text && !saving && <SearchHistory initialItems={initialItems} onSelect={handleSelect} />}
       {text && !currentResult && (
         <div role="status" className="flex items-center gap-3 rounded-lg border p-3">
           <span className="sr-only">Ищем пользователей…</span>
