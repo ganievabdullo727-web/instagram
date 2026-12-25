@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { randomUUID } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
-import { prisma } from '../apps/backend/src/lib/prisma.js'
-import { mediaFolder } from '../apps/backend/src/modules/media/media.service.js'
+import { readFile } from 'node:fs/promises'
 import { registerForTest } from './session.js'
 
 test('[008-AC1][008-AC3][008-AC5][008-AC6][008-AC7][008-AC8][008-AC9] Explore и личные закладки', async ({
@@ -15,7 +12,6 @@ test('[008-AC1][008-AC3][008-AC5][008-AC6][008-AC7][008-AC8][008-AC9] Explore и
     expect((await owner.get('/api/me/saved')).status()).toBe(401)
     await registerForTest(owner)
     await registerForTest(page.request)
-    const me = await (await owner.get('/api/auth/me')).json()
     await page.evaluate(() => {
       document.body.style.background = 'linear-gradient(45deg, #143852, #4fa495, #ffeac8)'
     })
@@ -34,28 +30,19 @@ test('[008-AC1][008-AC3][008-AC5][008-AC6][008-AC7][008-AC8][008-AC9] Explore и
     expect((await owner.patch(path, { data: { hideLikes: true } })).status()).toBe(204)
     expect((await page.request.put(path + '/like')).status()).toBe(204)
 
-    // До загрузки видео в 013 используем сохранённый MP4.
     const clip = await readFile(new URL('./007-video.mp4', import.meta.url))
-    const fileName = randomUUID()
-    await writeFile(mediaFolder + fileName, clip, { flag: 'wx' })
-    const video = await prisma.media.create({
-      data: {
-        ownerId: me.id,
-        fileName,
-        purpose: 'REEL',
-        kind: 'VIDEO',
-        mimeType: 'video/mp4',
-        size: clip.length,
-      },
+    const uploaded = await owner.post('/api/media?purpose=REEL', {
+      data: clip,
+      headers: { 'Content-Type': 'video/mp4' },
     })
-    const reel = await prisma.reel.create({
-      data: {
-        authorId: me.id,
-        mediaId: video.id,
-        caption: 'Ролик',
-        createdAt: new Date('2120-01-01'),
-      },
+    expect(uploaded.status()).toBe(201)
+    const video = await uploaded.json()
+    expect(video.kind).toBe('VIDEO')
+    const created = await owner.post('/api/reels', {
+      data: { mediaId: video.mediaId, caption: 'Ролик' },
     })
+    expect(created.status()).toBe(201)
+    const reel = await created.json()
     await page.goto('/explore')
     const main = page.getByRole('main')
     const photo = main
@@ -63,7 +50,7 @@ test('[008-AC1][008-AC3][008-AC5][008-AC6][008-AC7][008-AC8][008-AC9] Explore и
       .filter({ has: page.locator('img[src="/api/media/' + mediaId + '"]') })
     const movie = main
       .getByRole('link', { name: 'Reel' })
-      .filter({ has: page.locator('video[src="/api/media/' + video.id + '"]') })
+      .filter({ has: page.locator('video[src="/api/media/' + video.mediaId + '"]') })
     const save = page.getByRole('button', { name: 'Сохранить', exact: true })
     const remove = page.getByRole('button', { name: 'Убрать из сохранённого' })
     await expect(photo).toHaveAttribute('href', '/p/' + postId)
@@ -113,7 +100,7 @@ test('[008-AC1][008-AC3][008-AC5][008-AC6][008-AC7][008-AC8][008-AC9] Explore и
     await expect(photo).toHaveCount(0)
     await expect(main.getByText('Сохранить', { exact: true })).toBeVisible()
     await page.screenshot({ path: info.outputPath('empty.png') })
-    await prisma.reel.delete({ where: { id: reel.id } })
+    expect((await owner.delete('/api/reels/' + reel.id)).status()).toBe(204)
     expect((await page.request.get('/api/reels/' + reel.id)).status()).toBe(404)
   } finally {
     await owner.dispose()

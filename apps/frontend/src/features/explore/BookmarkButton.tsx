@@ -13,9 +13,15 @@ interface BookmarkButtonProps {
   id: string
   type: GridItem['type']
   initialSaved: boolean
+  onUnavailable?: () => void
 }
 
-export default function BookmarkButton({ id, type, initialSaved }: BookmarkButtonProps) {
+export default function BookmarkButton({
+  id,
+  type,
+  initialSaved,
+  onUnavailable,
+}: BookmarkButtonProps) {
   const router = useRouter()
   const [saved, setSaved] = useState(initialSaved)
   const [saving, setSaving] = useState(false)
@@ -29,7 +35,10 @@ export default function BookmarkButton({ id, type, initialSaved }: BookmarkButto
       type === 'POST' ? await toggleSavedPost(id, saved) : await toggleSavedReel(id, saved)
     setSaving(false)
     if (code) {
-      if (code === 'NOT_FOUND' || code === 'FORBIDDEN') router.refresh()
+      if (code === 'NOT_FOUND' || code === 'FORBIDDEN') {
+        if (onUnavailable) return onUnavailable()
+        router.refresh()
+      }
       return setError(errorMessages[code])
     }
     setSaved(!saved)
