@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
+import { registerForTest } from './session.js'
 import type { HealthResponse } from '@instagram/shared'
 test('Страница и сервер запускаются', async ({ page, request }, info) => {
+  await registerForTest(page.request)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Instagram' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

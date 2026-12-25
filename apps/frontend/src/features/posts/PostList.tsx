@@ -2,16 +2,22 @@ import Link from 'next/link'
 import { ChevronLeft, SquarePlus, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { Post } from '@instagram/shared'
+import type { CommentPage, Post } from '@instagram/shared'
 import PostCard from './PostCard'
 
 interface PostListProps {
   posts: Post[] | null
   single?: boolean
   userId?: string
+  initialComments?: CommentPage | null
 }
 
-export default function PostList({ posts, single = false, userId }: PostListProps) {
+export default function PostList({
+  posts,
+  single = false,
+  userId,
+  initialComments,
+}: PostListProps) {
   const archived = single && posts?.[0]?.archived
   return (
     <main
@@ -52,7 +58,14 @@ export default function PostList({ posts, single = false, userId }: PostListProp
       )}
       {/* Публикации */}
       {posts?.map((el) => (
-        <PostCard key={el.id} post={el} single={single} isOwner={el.author.id === userId} />
+        <PostCard
+          key={el.id}
+          post={el}
+          single={single}
+          isOwner={el.author.id === userId}
+          userId={userId}
+          initialComments={initialComments}
+        />
       ))}
     </main>
   )

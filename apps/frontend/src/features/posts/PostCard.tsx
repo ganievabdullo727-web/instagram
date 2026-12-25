@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Heart, MessageCircle, Send } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { Post, UpdatePostInput } from '@instagram/shared'
+import type { CommentPage, ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
+import { errorMessages } from '@/lib/error-messages'
+import { getCommentsPage, togglePostLike } from '@/features/feed/feed.api'
+import PostLikes from '@/features/feed/PostLikes'
+import CommentList from '@/features/feed/CommentList'
 import PostCarousel from './PostCarousel'
 import { getMediaUrl } from '@/features/media/media.api'
 import { cn } from '@/lib/utils'
@@ -21,14 +24,58 @@ interface PostCardProps {
   post: Post
   single: boolean
   isOwner?: boolean
+  userId?: string
+  initialComments?: CommentPage | null
 }
 
-export default function PostCard({ post, single, isOwner }: PostCardProps) {
+export default function PostCard({
+  post,
+  single,
+  isOwner,
+  userId,
+  initialComments,
+}: PostCardProps) {
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const [sharing, setSharing] = useState<{ link?: string } | null>(null)
   const [settings, setSettings] = useState<UpdatePostInput>({})
+  const [liked, setLiked] = useState(post.liked)
+  const [likeCount, setLikeCount] = useState(post.likeCount)
+  const [commentCount, setCommentCount] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
+  const [error, setError] = useState('')
   const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
+
+  const handleAccessError = (code: ErrorCode) => {
+    if (code === 'NOT_FOUND' || code === 'UNAUTHORIZED' || code === 'FORBIDDEN')
+      setUnavailable(true)
+    if (code === 'COMMENTS_DISABLED') {
+      setSettings((prev) => ({ ...prev, commentsDisabled: true }))
+      setError(errorMessages[code])
+    }
+  }
+
+  const handleCommentError = async (code: ErrorCode) => {
+    if (code !== 'NOT_FOUND') return handleAccessError(code)
+    // Исчезнуть мог только комментарий. Не теряем черновик доступной публикации.
+    const result = await getCommentsPage(post.id)
+    if (typeof result === 'string') handleAccessError(result)
+  }
+
+  const handleLike = async () => {
+    if (saving || post.archived) return
+    setSaving(true)
+    setError('')
+    const code = await togglePostLike(post.id, liked)
+    setSaving(false)
+    if (code) {
+      handleAccessError(code)
+      return setError(errorMessages[code])
+    }
+    setLiked(!liked)
+    if (likeCount !== null) setLikeCount(liked ? likeCount - 1 : likeCount + 1)
+  }
 
   const handleSave = async (input: UpdatePostInput) => {
     const code = await updatePost(post.id, input)
@@ -42,6 +89,13 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
     // Фото может загрузиться до того, как React подключит обработчик MediaView.
     if (element && !ready) setReady(true)
   }
+
+  if (unavailable)
+    return (
+      <p role="alert" className="p-4 text-destructive">
+        {errorMessages.NOT_FOUND}
+      </p>
+    )
 
   return (
     <Card
@@ -109,23 +163,38 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
           single ? 'md:col-start-2 md:row-start-3 md:border-t md:px-4 md:py-3' : 'md:px-0',
         )}
       >
-        <div className="flex items-center gap-2">
-          <Heart aria-hidden="true" className={cn('size-6', post.liked && 'fill-like text-like')} />
-          {post.likeCount !== null && (
-            <Badge variant="outline" className="border-0 px-0 text-sm font-semibold">
-              <span className="sr-only">Отметки «Нравится»</span>
-              {post.likeCount}
-            </Badge>
+        <div className="flex items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-11 md:size-9"
+            aria-label={liked ? 'Больше не нравится' : 'Нравится'}
+            aria-pressed={liked}
+            disabled={saving || post.archived}
+            onClick={handleLike}
+          >
+            <Heart className={cn('size-6', liked && 'fill-like text-like')} />
+          </Button>
+          {likeCount !== null && (
+            <PostLikes
+              postId={post.id}
+              count={likeCount}
+              onUnavailable={() => setUnavailable(true)}
+              onHidden={() => {
+                setLikeCount(null)
+                setError(errorMessages.FORBIDDEN)
+              }}
+            />
           )}
         </div>
-        {!commentsDisabled && (
-          <div className="flex items-center gap-2">
-            <MessageCircle aria-hidden="true" className="size-6" />
-            <Badge variant="outline" className="border-0 px-0 text-sm font-semibold">
-              <span className="sr-only">Комментарии</span>
-              {post.commentCount}
-            </Badge>
-          </div>
+        {!commentsDisabled && !post.archived && (
+          <Button asChild variant="ghost" className="h-11 gap-2 px-1 md:h-9">
+            <Link href={'/p/' + post.id + '#comments'} aria-label="Комментарии">
+              <MessageCircle className="size-6" />
+              {commentCount ?? post.commentCount}
+            </Link>
+          </Button>
         )}
         <Button
           type="button"
@@ -146,19 +215,39 @@ export default function PostCard({ post, single, isOwner }: PostCardProps) {
         />
       )}
 
-      {/* Описание */}
-      {post.caption && (
-        <p
-          className={cn(
-            'min-w-0 px-3 text-sm whitespace-pre-wrap break-words',
-            single
-              ? 'md:col-start-2 md:row-start-2 md:max-h-[50dvh] md:overflow-y-auto md:p-4'
-              : 'md:px-0',
-          )}
-        >
-          {post.caption}
-        </p>
-      )}
+      {/* Подпись и обсуждение */}
+      <div
+        className={cn(
+          'min-w-0 space-y-3 px-3 text-sm',
+          single
+            ? 'md:col-start-2 md:row-start-2 md:max-h-[55dvh] md:overflow-y-auto md:p-4'
+            : 'md:px-0',
+        )}
+      >
+        {post.caption && <p className="wrap-anywhere whitespace-pre-wrap">{post.caption}</p>}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+        {single && userId && !post.archived && !commentsDisabled && (
+          <section id="comments" aria-label="Комментарии" className="scroll-mt-14">
+            {initialComments === undefined ? (
+              <Skeleton className="h-12 w-full" />
+            ) : (
+              <CommentList
+                postId={post.id}
+                initialPage={initialComments}
+                userId={userId}
+                onCount={(change) =>
+                  setCommentCount((prev) => Math.max(0, (prev ?? post.commentCount) + change))
+                }
+                onAccessError={handleCommentError}
+              />
+            )}
+          </section>
+        )}
+      </div>
     </Card>
   )
 }
