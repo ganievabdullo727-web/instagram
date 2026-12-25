@@ -1,28 +1,33 @@
 'use client'
 
 import { useEffect } from 'react'
+import { getConversationsPage } from '@/features/direct/direct.api'
 import { listenEvents } from './live-events'
 import { getNotificationsPage } from './notifications.api'
 import { useCountersZustand } from './useCountersZustand'
 
-// Ставится один раз в общую оболочку: держит соединение и обновляет счётчик в меню.
+// Ставится один раз в общую оболочку: держит соединение и обновляет оба счётчика в меню.
 export default function LiveCounters() {
   const setNotifications = useCountersZustand((state) => state.setNotifications)
+  const setChats = useCountersZustand((state) => state.setChats)
 
   useEffect(() => {
     let last = 0
     const refresh = async () => {
       const current = last + 1
       last = current
-      const page = await getNotificationsPage()
-      if (page && current === last) setNotifications(page.unreadCount)
+      const notifications = await getNotificationsPage()
+      const chats = await getConversationsPage()
+      if (current !== last) return
+      if (notifications) setNotifications(notifications.unreadCount)
+      if (chats) setChats(chats.unreadCount)
     }
     const unlisten = listenEvents(() => void refresh())
     return () => {
       last = -1
       unlisten()
     }
-  }, [setNotifications])
+  }, [setNotifications, setChats])
 
   return null
 }

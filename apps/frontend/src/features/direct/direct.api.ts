@@ -31,6 +31,16 @@ export async function openConversation(input: {
   }
 }
 
+// Свежее присутствие и право писать для открытого чата.
+export async function getConversationById(conversationId: string) {
+  try {
+    const { data } = await api.get<Conversation>(`/direct/${conversationId}`)
+    return data
+  } catch {
+    return null
+  }
+}
+
 export async function getMessagesPage(conversationId: string, cursor?: string) {
   try {
     const { data } = await api.get<MessagePage>(`/direct/${conversationId}/messages`, {

@@ -1,0 +1,134 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { Conversation, Message } from '@instagram/shared'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import DirectView from './DirectView'
+import {
+  getConversationById,
+  getConversationsPage,
+  getMessagesPage,
+  readMessages,
+  sendMessage,
+} from './direct.api'
+import { listenEvents, socket } from '@/features/notifications/live-events'
+
+vi.mock('./direct.api')
+vi.mock('@/features/notifications/live-events', () => ({
+  listenEvents: vi.fn(),
+  socket: { on: vi.fn(), off: vi.fn(), volatile: { emit: vi.fn() } },
+}))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+
+const partner = { id: 'boris', username: 'boris', fullName: 'Борис', avatarId: null }
+const user = { ...partner, id: 'anna', username: 'anna', fullName: 'Анна' }
+const conversation: Conversation = {
+  id: 'chat',
+  user: partner,
+  lastMessage: null,
+  unreadCount: 0,
+  online: false,
+  canSend: true,
+}
+
+function message(id: string, senderId: string, readAt: string | null = null): Message {
+  return {
+    id,
+    conversationId: 'chat',
+    senderId,
+    text: 'Текст ' + id,
+    mediaId: null,
+    mediaKind: null,
+    postId: null,
+    createdAt: '2026-01-01T10:00:00.000Z',
+    readAt,
+    reactions: [],
+  }
+}
+
+function open(items: Message[], changes: Partial<Conversation> = {}) {
+  const chat = { ...conversation, ...changes }
+  const messages = { items, nextCursor: null }
+  const page = { items: [chat], nextCursor: null, unreadCount: 0 }
+  vi.mocked(getMessagesPage).mockResolvedValue(messages)
+  vi.mocked(getConversationsPage).mockResolvedValue(page)
+  vi.mocked(getConversationById).mockResolvedValue(chat)
+  render(
+    <DirectView
+      user={user as never}
+      initialPage={page}
+      conversation={chat}
+      initialMessages={messages}
+    />,
+  )
+}
+
+function setVisibility(state: 'visible' | 'hidden') {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+beforeEach(() => {
+  Element.prototype.scrollTo = vi.fn()
+  vi.mocked(listenEvents).mockReturnValue(() => {})
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  setVisibility('visible')
+  vi.resetAllMocks()
+})
+
+test('[011-AC13][011-AC14] скрытая вкладка не отмечает сообщение прочитанным', async () => {
+  setVisibility('hidden')
+  open([message('a', 'boris')])
+  expect(await screen.findByText('Текст a')).toBeTruthy()
+  await waitFor(() => expect(getMessagesPage).toHaveBeenCalled())
+  expect(readMessages).not.toHaveBeenCalled()
+
+  act(() => setVisibility('visible'))
+  await waitFor(() => expect(readMessages).toHaveBeenCalledWith('chat'))
+})
+
+test('[011-AC14] «Просмотрено» стоит только у прочитанного моего сообщения', async () => {
+  open([message('b', 'anna'), message('a', 'anna', '2026-01-01T10:01:00.000Z')])
+  const seen = await screen.findByText('Просмотрено')
+  expect(seen.previousElementSibling?.textContent).toContain('Текст a')
+  expect(screen.getAllByText('Просмотрено')).toHaveLength(1)
+})
+
+test('[011-AC7] запрет во время открытого чата закрывает ввод, история остаётся', async () => {
+  open([message('a', 'anna')])
+  vi.mocked(sendMessage).mockResolvedValue('CHAT_BLOCKED')
+  const input = await screen.findByRole('textbox', { name: 'Сообщение' })
+  fireEvent.change(input, { target: { value: 'Привет' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+  expect(await screen.findByText('Вы не можете отправлять сообщения в этом чате.')).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Сообщение' })).toBeNull()
+  expect(screen.getByText('Текст a')).toBeTruthy()
+})
+
+test('[011-AC10] отказ сервера сохраняет введённый текст', async () => {
+  open([])
+  vi.mocked(sendMessage).mockResolvedValue('SERVER_ERROR')
+  const input = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Сообщение' })
+  fireEvent.change(input, { target: { value: 'Важное' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect((await screen.findByRole('alert')).textContent).toContain('Что-то пошло не так')
+  expect(input.value).toBe('Важное')
+  expect(sendMessage).toHaveBeenCalledTimes(1)
+})
+
+test('[011-AC16] «печатает…» исчезает раньше 5 секунд', async () => {
+  open([])
+  await screen.findByText('Напишите первое сообщение.')
+  vi.useFakeTimers()
+  const call = vi.mocked(socket.on).mock.calls.find((el) => (el[0] as string) === 'typing')
+  const handleTyping = call?.[1] as unknown as (event: object) => void
+  act(() => handleTyping({ conversationId: 'other', userId: 'boris' }))
+  expect(screen.queryByText('boris печатает…')).toBeNull()
+  act(() => handleTyping({ conversationId: 'chat', userId: 'boris' }))
+  expect(screen.getByText('boris печатает…')).toBeTruthy()
+  act(() => vi.advanceTimersByTime(4_000))
+  expect(screen.queryByText('boris печатает…')).toBeNull()
+})
