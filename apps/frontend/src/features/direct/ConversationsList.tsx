@@ -72,7 +72,7 @@ export default function ConversationsList({
           ...page.items.filter((el) => known.find((item) => item.id === el.id) === undefined),
         ]
         next = page.nextCursor
-        unreadCount = page.unreadCount
+        unreadCount = page.unreadCount ?? 0
         if (!next) break
       }
       setItems(loaded)

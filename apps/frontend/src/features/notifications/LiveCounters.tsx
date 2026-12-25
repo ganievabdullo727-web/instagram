@@ -20,7 +20,7 @@ export default function LiveCounters() {
       const chats = await getConversationsPage()
       if (current !== last) return
       if (notifications) setNotifications(notifications.unreadCount)
-      if (chats) setChats(chats.unreadCount)
+      if (chats) setChats(chats.unreadCount ?? 0)
     }
     const unlisten = listenEvents(() => void refresh())
     return () => {
