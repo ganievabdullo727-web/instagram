@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChevronLeft, SquarePlus, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { errorMessages } from '@/lib/error-messages'
 import { cn } from '@/lib/utils'
 import type { CommentPage, Post } from '@instagram/shared'
 import PostCard from './PostCard'
@@ -47,7 +48,7 @@ export default function PostList({
       </header>
       {!posts && (
         <p role="alert" className="px-3 text-destructive">
-          Не удалось загрузить ленту.
+          {errorMessages.SERVER_ERROR}
         </p>
       )}
       {posts?.length === 0 && (

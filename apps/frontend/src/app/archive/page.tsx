@@ -14,7 +14,7 @@ export default async function PostArchivePage() {
         <h1 className="text-xl font-semibold">Архив публикаций</h1>
         <p className="text-sm text-muted-foreground">Видно только вам</p>
       </header>
-      <PostArchive initialPage={page} />
+      <PostArchive key={user.id} initialPage={page} />
     </main>
   )
 }

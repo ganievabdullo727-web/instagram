@@ -32,7 +32,8 @@ test('[006-AC1][006-AC4] после отказа 013 можно опублико
 test('[006-AC2] порядок фото из 013 после перезагрузки', async ({ page }, info) => {
   await page.goto('/create')
   const dialog = page.getByRole('dialog')
-  const title = dialog.getByRole('heading', { name: 'Создание публикации' })
+  const title = dialog.getByRole('heading', { level: 1, name: 'Создать публикацию' })
+  await expect(title).toHaveText('Создание публикации')
   await expect(title).toBeVisible()
   const first = await page.screenshot()
   const second = await title.screenshot()
@@ -123,7 +124,9 @@ test('[006-AC13] закрытие пустой формы, отмена и уд�
   await page.goto('/create')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible({ timeout: 3000 })
-  await expect(page.getByRole('heading', { name: 'Создание публикации' })).toBeVisible()
+  const title = dialog.getByRole('heading', { level: 1, name: 'Создать публикацию' })
+  await expect(title).toHaveText('Создание публикации')
+  await expect(title).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('create.png') })
 
@@ -159,14 +162,14 @@ test('[006-AC3][006-AC4] чужой файл в середине не привя
   try {
     await registerForTest(viewer)
     const photo = await page.screenshot()
-    const mediaIds: string[] = []
+    let mediaIds: string[] = []
     for (const user of [owner, viewer, owner]) {
       const upload = await user.post('/api/media?purpose=POST', {
         headers: { 'Content-Type': 'image/png' },
         data: photo,
       })
       expect(upload.status()).toBe(201)
-      mediaIds.push((await upload.json()).mediaId)
+      mediaIds = [...mediaIds, (await upload.json()).mediaId]
     }
     const publish = (ids: string[]) =>
       owner.post('/api/posts', { data: { mediaIds: ids, caption: '' } })
@@ -191,14 +194,14 @@ test('[006-AC5][006-AC7][006-AC8][006-AC9][006-AC10][006-AC11] доступ к �
     await page.goto('/create')
     const photo = await page.screenshot()
     for (const archived of [false, true]) {
-      const mediaIds: string[] = []
+      let mediaIds: string[] = []
       for (let i = 0; i < 2; i++) {
         const uploaded = await owner.post('/api/media?purpose=POST', {
           headers: { 'Content-Type': 'image/png' },
           data: photo,
         })
         expect(uploaded.status()).toBe(201)
-        mediaIds.push((await uploaded.json()).mediaId)
+        mediaIds = [...mediaIds, (await uploaded.json()).mediaId]
       }
       const created = await owner.post('/api/posts', { data: { mediaIds, caption: 'Фото' } })
       expect(created.status()).toBe(201)
@@ -385,13 +388,13 @@ for (const count of [2, 10]) {
       await dialog.locator('input[type=file]').setInputFiles(files)
       const preview = dialog.getByRole('group', { name: 'Файлы публикации' })
       await expect(preview.locator('video')).toHaveCount(1)
-      const sources = []
+      let sources: (string | null)[] = []
       for (const [index, file] of files.entries()) {
         if (index > 0) await preview.getByRole('button', { name: 'Следующий файл' }).click()
         const tag = file.mimeType === 'video/mp4' ? 'video' : 'img'
         const media = preview.locator(':scope > div').nth(index).locator(tag)
         await expect(media).toBeInViewport()
-        sources.push(await media.getAttribute('src'))
+        sources = [...sources, await media.getAttribute('src')]
       }
       await dialog.getByRole('button', { name: 'Далее' }).click()
       await dialog.getByRole('button', { name: 'Поделиться' }).click()
@@ -437,7 +440,11 @@ test('[006-AC12] поиск 004 и пересылка в Direct 011 без ра�
   playwright,
 }, info) => {
   const author = await playwright.request.newContext({ baseURL })
-  const recipient = await browser.newContext({ baseURL, viewport: page.viewportSize() })
+  const recipient = await browser.newContext({
+    baseURL,
+    viewport: page.viewportSize(),
+    locale: 'ru-RU',
+  })
   try {
     const username = await registerForTest(author)
     const name = await registerForTest(recipient.request)

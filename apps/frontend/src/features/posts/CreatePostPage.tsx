@@ -122,8 +122,8 @@ export default function CreatePostPage() {
                 <ChevronLeft className="size-6" />
               </Button>
             )}
-            <DialogTitle className="text-center text-base font-semibold">
-              Создание публикации
+            <DialogTitle asChild className="text-center text-base font-semibold">
+              <h1 aria-label="Создать публикацию">Создание публикации</h1>
             </DialogTitle>
             <DialogDescription className="sr-only">
               Выберите фото или видео и добавьте описание

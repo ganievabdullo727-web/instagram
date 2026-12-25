@@ -4,7 +4,11 @@ import { getComments } from '@/features/feed/feed.server'
 import PostList from '@/features/posts/PostList'
 import { getPost } from '@/features/posts/posts.server'
 
-export default async function PostPage({ params }: { params: Promise<{ postId: string }> }) {
+interface PostPageProps {
+  params: Promise<{ postId: string }>
+}
+
+export default async function PostPage({ params }: PostPageProps) {
   const { postId } = await params
   const user = await getCurrentUser()
   if (!user) redirect('/login')

@@ -115,7 +115,8 @@ export default function PostCarousel({ media, alt, onDoubleLike }: PostCarouselP
               }
             }}
             className={cn(
-              'relative grid aspect-square w-full shrink-0 snap-center items-center overflow-hidden',
+              // Статус загрузки MediaView не должен сдвигать файл между двумя касаниями.
+              'relative grid aspect-square w-full shrink-0 snap-center items-center overflow-hidden [&>div>p]:pointer-events-none [&>div>p]:absolute [&>div>p]:top-0',
               onDoubleLike && 'touch-manipulation',
             )}
           >

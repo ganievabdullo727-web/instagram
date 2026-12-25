@@ -29,40 +29,47 @@ export async function createPost(
   const code = await checkMedia(userId, mediaIds, 'POST')
   if (code) return code
 
-  const post = await prisma.post.create({
-    data: {
-      authorId: userId,
-      caption,
-      media: { create: mediaIds.map((el, index) => ({ mediaId: el, position: index })) },
-    },
-    select: {
-      id: true,
-      caption: true,
-      createdAt: true,
-      author: { select: { id: true, username: true, fullName: true, avatarId: true } },
-      media: {
-        orderBy: { position: 'asc' },
-        select: { mediaId: true, media: { select: { kind: true } } },
+  try {
+    const post = await prisma.post.create({
+      data: {
+        authorId: userId,
+        caption,
+        media: { create: mediaIds.map((el, index) => ({ mediaId: el, position: index })) },
       },
-    },
-  })
+      select: {
+        id: true,
+        caption: true,
+        createdAt: true,
+        author: { select: { id: true, username: true, fullName: true, avatarId: true } },
+        media: {
+          orderBy: { position: 'asc' },
+          select: { mediaId: true, media: { select: { kind: true } } },
+        },
+      },
+    })
 
-  return {
-    id: post.id,
-    author: post.author,
-    caption: post.caption,
-    createdAt: post.createdAt.toISOString(),
-    media: post.media.map((el) => ({
-      mediaId: el.mediaId,
-      kind: el.media.kind === 'VIDEO' ? 'VIDEO' : 'IMAGE',
-    })),
-    liked: false,
-    saved: false,
-    likeCount: 0,
-    commentCount: 0,
-    hideLikes: false,
-    commentsDisabled: false,
-    archived: false,
+    return {
+      id: post.id,
+      author: post.author,
+      caption: post.caption,
+      createdAt: post.createdAt.toISOString(),
+      media: post.media.map((el) => ({
+        mediaId: el.mediaId,
+        kind: el.media.kind === 'VIDEO' ? 'VIDEO' : 'IMAGE',
+      })),
+      liked: false,
+      saved: false,
+      likeCount: 0,
+      commentCount: 0,
+      hideLikes: false,
+      commentsDisabled: false,
+      archived: false,
+    }
+  } catch (error) {
+    // Другой запрос мог привязать файл после checkMedia.
+    if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002')
+      return 'NOT_FOUND'
+    throw error
   }
 }
 

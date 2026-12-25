@@ -67,7 +67,7 @@ export default function DialogSharePost({
           if (users) {
             const recipients = users.filter((el) => el.id !== userId)
             setItems(recipients.map((el) => ({ user: el, canSend: true })))
-          } else setListError('Не удалось выполнить поиск.')
+          } else setListError(errorMessages.SERVER_ERROR)
         } else {
           const page = await getConversationsPage()
           if (!active) return
@@ -79,7 +79,7 @@ export default function DialogSharePost({
                 canSend: el.canSend,
               })),
             )
-          } else setListError('Не удалось загрузить диалоги.')
+          } else setListError(errorMessages.SERVER_ERROR)
         }
         setLoading(false)
       },
@@ -174,7 +174,7 @@ export default function DialogSharePost({
         <div className="min-h-32 flex-1 overflow-y-auto px-4 py-2 sm:max-h-[48dvh] sm:flex-auto">
           {loading && <Skeleton className="h-24 w-full" />}
           {listError && (
-            <p role="status" className="text-center text-muted-foreground">
+            <p role="alert" className="text-center text-destructive">
               {listError}
             </p>
           )}
