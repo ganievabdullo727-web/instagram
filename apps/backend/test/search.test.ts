@@ -160,6 +160,24 @@ describe('004 search', () => {
       .expect(200)
     expect(body).toEqual([])
   })
+  it('[004-AC4] живая выдача не записывает промежуточный запрос в историю', async () => {
+    const { agent } = await account('preview')
+    const history = '/api/me/search-history'
+
+    const { body } = await agent
+      .get('/api/search/users')
+      .query({ q: exactUsername, preview: '1' })
+      .expect(200)
+    expect(body[0].username).toBe(exactUsername)
+    await agent.get(history).expect(200, [])
+
+    await agent.get('/api/search/users').query({ q: exactUsername }).expect(200)
+    const confirmed = await agent.get(history).expect(200)
+    expect(confirmed.body).toEqual([
+      { id: expect.any(String), query: exactUsername, createdAt: expect.any(String) },
+    ])
+  })
+
   it('[004-AC4] два запроса сохраняются, а повтор поднимает запись без дубликата', async () => {
     const { agent } = await account('history')
     const history = '/api/me/search-history'

@@ -10,7 +10,11 @@ const userCardFields = { id: true, username: true, fullName: true, avatarId: tru
 
 // GET /api/search/users · 004-AC1, 004-AC2, 004-AC4
 // Закрытый профиль находится по имени, но ответ ограничен полями карточки.
-export async function searchUsers(userId: string, text: string): Promise<UserCard[]> {
+export async function searchUsers(
+  userId: string,
+  text: string,
+  saveToHistory = true,
+): Promise<UserCard[]> {
   const exact = await prisma.user.findUnique({
     where: { username: text.toLowerCase() },
     select: userCardFields,
@@ -37,12 +41,14 @@ export async function searchUsers(userId: string, text: string): Promise<UserCar
     take: searchLimit - firstMatches.length,
     select: userCardFields,
   })
-  const createdAt = new Date()
-  await prisma.searchHistory.upsert({
-    where: { userId_query: { userId, query: text } },
-    create: { userId, query: text, createdAt },
-    update: { createdAt },
-  })
+  if (saveToHistory) {
+    const createdAt = new Date()
+    await prisma.searchHistory.upsert({
+      where: { userId_query: { userId, query: text } },
+      create: { userId, query: text, createdAt },
+      update: { createdAt },
+    })
+  }
   return [...firstMatches, ...matches]
 }
 

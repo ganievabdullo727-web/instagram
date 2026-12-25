@@ -22,18 +22,15 @@ interface SearchHistoryProps {
   onSelect: (query: string) => void
 }
 
-type DeleteTarget = { kind: 'all' } | { kind: 'entry'; item: SearchHistoryItem }
-
 export default function SearchHistory({ initialItems, onSelect }: SearchHistoryProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const [items, setItems] = useState(initialItems)
   const [attempt, setAttempt] = useState(0)
-  const [target, setTarget] = useState<DeleteTarget | null>(null)
+  const [open, setOpen] = useState(false)
+  const [pendingIds, setPendingIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const isClear = target?.kind === 'all'
-  const actionLabel = isClear ? 'Очистить' : 'Удалить'
 
   useEffect(() => {
     if (attempt === 0 && initialItems !== undefined) return
@@ -53,29 +50,38 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
     setAttempt((previous) => previous + 1)
   }
 
-  const handleOpen = (action: DeleteTarget, button: HTMLButtonElement) => {
-    trigger.current = button
+  const handleRemove = async (id: string, button: HTMLButtonElement) => {
+    if (saving || pendingIds.includes(id)) return
+    setPendingIds((previous) => [...previous, id])
     setError('')
-    setTarget(action)
+    const code = await deleteSearch(id)
+    setPendingIds((previous) => previous.filter((el) => el !== id))
+    if (code) {
+      setError(errorMessages[code])
+      return
+    }
+    if (document.activeElement === button) heading.current?.focus()
+    setItems((previous) => previous?.filter((el) => el.id !== id))
   }
 
-  const handleConfirm = async () => {
-    if (!target || saving) return
+  const handleOpenClear = (button: HTMLButtonElement) => {
+    trigger.current = button
+    setError('')
+    setOpen(true)
+  }
+
+  const handleClear = async () => {
+    if (saving || pendingIds.length > 0) return
     setSaving(true)
     setError('')
-    const code =
-      target.kind === 'all' ? await clearSearchHistory() : await deleteSearch(target.item.id)
+    const code = await clearSearchHistory()
     setSaving(false)
     if (code) {
       setError(errorMessages[code])
       return
     }
-    if (target.kind === 'all') {
-      setItems([])
-    } else {
-      setItems((previous) => previous?.filter((el) => el.id !== target.item.id))
-    }
-    setTarget(null)
+    setItems([])
+    setOpen(false)
   }
 
   return (
@@ -89,7 +95,8 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
             type="button"
             variant="ghost"
             className="min-h-11"
-            onClick={(event) => handleOpen({ kind: 'all' }, event.currentTarget)}
+            disabled={pendingIds.length > 0}
+            onClick={(event) => handleOpenClear(event.currentTarget)}
           >
             Очистить всё
           </Button>
@@ -112,6 +119,11 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
           </Button>
         </div>
       )}
+      {!open && error && (
+        <p role="alert" className="px-2 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
       {items?.length === 0 && (
         <p className="px-2 py-3 text-sm text-muted-foreground">История поиска пуста.</p>
       )}
@@ -133,8 +145,9 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
                 variant="ghost"
                 size="icon"
                 aria-label={'Удалить запрос «' + el.query + '»'}
-                className="size-11 shrink-0 text-muted-foreground"
-                onClick={(event) => handleOpen({ kind: 'entry', item: el }, event.currentTarget)}
+                aria-disabled={pendingIds.includes(el.id)}
+                className="size-11 shrink-0 text-muted-foreground aria-disabled:opacity-50"
+                onClick={(event) => handleRemove(el.id, event.currentTarget)}
               >
                 <X aria-hidden="true" />
               </Button>
@@ -143,9 +156,12 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
         </ul>
       )}
       <AlertDialog
-        open={target !== null}
-        onOpenChange={(open) => {
-          if (!open && !saving) setTarget(null)
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !saving) {
+            setError('')
+            setOpen(false)
+          }
         }}
       >
         <AlertDialogContent
@@ -157,14 +173,8 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isClear ? 'Очистить историю поиска?' : 'Удалить запрос из истории?'}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="wrap-anywhere">
-              {target?.kind === 'entry'
-                ? 'Запрос «' + target.item.query + '» исчезнет из истории.'
-                : 'Все недавние запросы будут удалены.'}
-            </AlertDialogDescription>
+            <AlertDialogTitle>Очистить историю поиска?</AlertDialogTitle>
+            <AlertDialogDescription>Все недавние запросы будут удалены.</AlertDialogDescription>
           </AlertDialogHeader>
           {error && (
             <p role="alert" className="text-sm text-destructive">
@@ -180,9 +190,9 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
               variant="destructive"
               className="min-h-11"
               disabled={saving}
-              onClick={handleConfirm}
+              onClick={handleClear}
             >
-              {saving ? 'Сохраняем…' : actionLabel}
+              {saving ? 'Сохраняем…' : 'Очистить'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

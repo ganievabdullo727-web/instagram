@@ -3,9 +3,10 @@
 import type { ErrorCode, SearchHistoryItem, UserCard } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
-export async function searchUsers(q: string) {
+export async function searchUsers(q: string, mode: 'preview' | 'submit' = 'submit') {
   try {
-    const { data } = await api.get<UserCard[]>('/search/users', { params: { q } })
+    const params = mode === 'preview' ? { q, preview: '1' } : { q }
+    const { data } = await api.get<UserCard[]>('/search/users', { params })
     return data
   } catch {
     return null

@@ -12,7 +12,10 @@ import {
 } from './search.service.js'
 
 const searchIdParams = z.object({ searchId: z.uuid() })
-const searchQuery = z.object({ q: z.string().trim().min(1).max(100) })
+const searchQuery = z.object({
+  q: z.string().trim().min(1).max(100),
+  preview: z.literal('1').optional(),
+})
 
 const emptyHistoryInput = z.strictObject({})
 
@@ -26,7 +29,8 @@ searchRouter.get('/search/users', async (request, response) => {
 
   if (request.method === 'HEAD') return response.status(200).end()
 
-  response.json(await searchUsers(getUserId(response), query.data.q))
+  const { q, preview } = query.data
+  response.json(await searchUsers(getUserId(response), q, preview === undefined))
 })
 
 searchRouter.use('/me/search-history', (request, response, next) => {
