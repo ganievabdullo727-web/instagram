@@ -2,6 +2,8 @@ import { getCurrentUser } from '@/features/account/account.server'
 import { z } from 'zod'
 import { notFound, redirect } from 'next/navigation'
 import { Lock } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import DialogFollowList from './DialogFollowList'
 import ProfileTabs from './ProfileTabs'
 import {
@@ -12,6 +14,7 @@ import {
   getFollowing,
 } from './profile.server'
 import ProfileHeader from './ProfileHeader'
+import ProfileHighlights from './ProfileHighlights'
 
 const usernameSchema = z
   .string()
@@ -59,8 +62,22 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
             <p className="text-muted-foreground">
               Подпишитесь на этого пользователя, чтобы видеть его фото и видео.
             </p>
+            {list && (
+              <Button asChild variant="outline" className="mt-3 min-h-11">
+                <Link
+                  href={
+                    '/profile/' + profile.username + (activeTab === 'reels' ? '?tab=reels' : '')
+                  }
+                >
+                  Вернуться к профилю
+                </Link>
+              </Button>
+            )}
           </div>
         </section>
+      )}
+      {process.env.TEAM_PREVIEW_DEMO === '1' && profile.canSeeContent && (
+        <ProfileHighlights key={profile.id} username={profile.username} isOwner={profile.isOwner} />
       )}
       {/* Вкладки и списки */}
       {profile.canSeeContent && (

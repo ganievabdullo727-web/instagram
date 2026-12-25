@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { registerForTest } from './session.js'
 import { getReferenceErrors } from './reference-check.js'
 
 const web =
@@ -32,4 +33,12 @@ test('[014-AC1] отсутствие состояния, версии или п�
       expect(getReferenceErrors(spec, ['Лента']), cell).not.toEqual([])
     }
   }
+})
+
+test('[014-AC8] с неизвестного адреса можно вернуться на главную', async ({ page }) => {
+  await registerForTest(page.request)
+  await page.goto('/missing-interface-page')
+  await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible()
+  await page.getByRole('link', { name: 'На главную' }).click()
+  await expect(page).toHaveURL('/')
 })

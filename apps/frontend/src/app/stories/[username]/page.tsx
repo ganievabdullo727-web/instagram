@@ -1,12 +1,23 @@
+import { notFound, redirect } from 'next/navigation'
+import { getCurrentUser } from '@/features/account/account.server'
+import { getUserStories } from '@/features/stories-reels/stories-reels.server'
+import StoryViewer from '@/features/stories-reels/StoryViewer'
+
 type StoryViewerPageProps = { params: Promise<{ username: string }> }
 
 export default async function StoryViewerPage({ params }: StoryViewerPageProps) {
   const { username } = await params
-
-  return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="text-xl font-semibold break-words">Истории {username}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">009 · Murod · features/stories-reels</p>
-    </main>
-  )
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+  const stories = await getUserStories(username)
+  if (!stories)
+    return (
+      <main className="p-4">
+        <p role="alert" className="text-destructive">
+          Не удалось загрузить истории.
+        </p>
+      </main>
+    )
+  if (!stories.length) notFound()
+  return <StoryViewer key={username} stories={stories} isOwner={user.id === stories[0].author.id} />
 }

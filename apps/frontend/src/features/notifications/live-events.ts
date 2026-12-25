@@ -19,6 +19,10 @@ export function listenEvents(onChange: (event?: LiveEvent) => void) {
   return () => {
     socket.off('event', onChange)
     socket.off('connect', handleConnect)
-    if (!socket.hasListeners('event')) socket.disconnect()
+    // При обновлении экрана React снимает подписки и сразу ставит новые. Без паузы соединение
+    // рвалось бы каждый раз, а собеседник видел бы выход и вход.
+    setTimeout(() => {
+      if (!socket.hasListeners('event')) socket.disconnect()
+    })
   }
 }

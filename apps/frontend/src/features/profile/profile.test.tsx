@@ -51,7 +51,10 @@ test('[002-AC4] [002-AC5] прямой переход к подписчикам 
   expect(screen.getByRole('heading', { name: 'demo' })).toBeTruthy()
   for (const text of ['Биография', 'Демо', '3', '5', '7', 'Это закрытый профиль'])
     expect(screen.getByText(text)).toBeTruthy()
-  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(screen.getByRole('link', { name: 'Вернуться к профилю' }).getAttribute('href')).toBe(
+    '/profile/demo',
+  )
   expect(screen.queryByRole('tab')).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(getFollowers).not.toHaveBeenCalled()

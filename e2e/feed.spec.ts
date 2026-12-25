@@ -1,12 +1,18 @@
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Route } from '@playwright/test'
 import type { Post } from '@instagram/shared'
+import { readFile } from 'node:fs/promises'
 import { registerForTest } from './session.js'
 
-async function publish(owner: APIRequestContext, photo: Buffer, caption: string): Promise<Post> {
+async function publish(
+  owner: APIRequestContext,
+  fileData: Buffer,
+  caption: string,
+  mimeType = 'image/png',
+): Promise<Post> {
   const file = await owner.post('/api/media?purpose=POST', {
-    data: photo,
-    headers: { 'Content-Type': 'image/png' },
+    data: fileData,
+    headers: { 'Content-Type': mimeType },
   })
   expect(file.status()).toBe(201)
   const result = await owner.post('/api/posts', {
@@ -79,6 +85,11 @@ test('[007-AC4][007-AC5][007-AC11][007-AC15] лайк одной карточк�
     await like.click()
     await expect(unlike).toBeVisible()
     await expect(count).toHaveText('1')
+    const likes = await owner.get('/api/notifications')
+    expect(likes.status()).toBe(200)
+    expect((await likes.json()).items).toMatchObject([
+      { kind: 'POST_LIKE', postId: post.id, actor: { username: viewer } },
+    ])
     await page.reload()
     await expect(unlike).toBeVisible()
     await count.click()
@@ -140,6 +151,17 @@ test('[007-AC6][007-AC7][007-AC8][007-AC9][007-AC10][007-AC12][006-AC6] комм
     await expect(comments.getByRole('button', { name: 'Удалить комментарий' })).toHaveCount(1)
     await comments.getByRole('button', { name: 'Нравится комментарий', exact: true }).last().click()
     await expect(comments.getByRole('button', { name: 'Снять лайк с комментария' })).toBeVisible()
+    const received = await owner.get('/api/notifications')
+    expect(received.status()).toBe(200)
+    expect((await received.json()).items).toMatchObject([
+      { kind: 'COMMENT_LIKE', postId: post.id },
+      { kind: 'COMMENT', postId: post.id },
+    ])
+    const replies = await page.request.get('/api/notifications')
+    expect(replies.status()).toBe(200)
+    expect((await replies.json()).items).toMatchObject([
+      { kind: 'REPLY', postId: post.id, actor: { username: name } },
+    ])
     await page.screenshot({ path: info.outputPath('comments.png') })
     await comments.getByRole('button', { name: 'Удалить комментарий' }).click()
     await page
@@ -219,4 +241,85 @@ test('[007-AC13] прокрутка, повтор после ошибки и д�
   await comments.getByRole('button', { name: 'Повторить' }).click()
   await expect(comments.getByRole('button', { name: 'Ответить' })).toHaveCount(21)
   await expect(comments.getByRole('button', { name: 'Показать ещё' })).toHaveCount(0)
+})
+
+for (const kind of ['IMAGE', 'VIDEO'] as const) {
+  test(
+    '[007-AC4][007-AC14] двойное нажатие на ' + kind + ' сохраняет один лайк',
+    async ({ page, isMobile }, info) => {
+      const username = await registerForTest(page.request)
+      const caption = (kind === 'IMAGE' ? 'Фото ' : 'Видео ') + username
+      if (kind === 'IMAGE') {
+        await publish(page.request, await page.screenshot(), caption)
+      } else {
+        const clip = await readFile(new URL('./007-video.mp4', import.meta.url))
+        await publish(page.request, clip, caption, 'video/mp4')
+      }
+
+      await page.goto('/')
+      const card = page.getByRole('article').filter({ hasText: caption })
+      const file =
+        kind === 'IMAGE' ? card.getByRole('img', { name: caption }) : card.getByLabel(caption)
+      const like = card.getByRole('button', { name: 'Нравится', exact: true })
+      const unlike = card.getByRole('button', { name: 'Больше не нравится' })
+      const count = card.getByRole('button', { name: 'Отметки «Нравится»' })
+      await expect(count).toHaveText('0')
+      if (kind === 'VIDEO') {
+        await expect.poll(() => file.evaluate((el: HTMLVideoElement) => el.videoWidth)).toBe(320)
+      }
+      for (const step of ['first', 'repeat', 'button']) {
+        if (step === 'button') {
+          await unlike.click()
+          await expect(count).toHaveText('0')
+          await like.click()
+          await expect(unlike).toBeVisible()
+        }
+        await card.evaluate((el) => {
+          el.addEventListener('animationstart', (event) => {
+            if (event.target instanceof SVGElement) el.setAttribute('data-heart', 'visible')
+          })
+        })
+        const area = { position: { x: 72, y: 85 } }
+        if (isMobile) {
+          await file.tap(area)
+          await file.tap(area)
+        } else {
+          await file.dblclick(area)
+        }
+        await expect(card).toHaveAttribute('data-heart', 'visible')
+        await expect(unlike).toBeVisible()
+        await expect(count).toHaveText('1')
+        if (step === 'first') await page.screenshot({ path: info.outputPath(kind + '.png') })
+        expect(await page.evaluate(() => document.fullscreenElement === null)).toBe(true)
+        await page.reload()
+        await expect(unlike).toBeVisible()
+        await expect(count).toHaveText('1')
+      }
+    },
+  )
+}
+
+test('[007-AC1] медиа в ленте помещается в компактную карточку', async ({ page }) => {
+  const username = await registerForTest(page.request)
+  const post = await publish(
+    page.request,
+    await page.screenshot(),
+    'Публикация для проверки размеров · ' + username,
+  )
+  await page.goto('/')
+  const card = page.getByRole('article').filter({ hasText: post.caption })
+  const carousel = card.getByRole('group', { name: 'Файлы публикации' })
+  await expect(carousel).toBeVisible()
+  await expect
+    .poll(() =>
+      carousel
+        .getByRole('img', { name: post.caption })
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0)
+  const area = await carousel.boundingBox()
+  if (!area) throw new Error('Медиа ленты скрыто')
+  expect(area.width / area.height).toBeCloseTo(4 / 3, 1)
+  await card.getByRole('link', { name: 'Открыть пост' }).click()
+  await expect(page).toHaveURL('/p/' + post.id)
 })

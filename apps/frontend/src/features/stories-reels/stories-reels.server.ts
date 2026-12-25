@@ -19,7 +19,8 @@ export async function getUserStories(username: string) {
   try {
     const { data } = await serverApi.get<Story[]>(`/stories/users/${username}`)
     return data
-  } catch {
+  } catch (error) {
+    if (getErrorCode(error) === 'NOT_FOUND') return []
     return null
   }
 }

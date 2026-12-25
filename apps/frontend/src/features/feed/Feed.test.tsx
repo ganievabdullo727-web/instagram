@@ -150,3 +150,54 @@ test('[007-AC1][007-AC2] повтор первой страницы отлича
   expect(screen.queryByRole('article')).toBeNull()
   expect(getFeedPage).toHaveBeenCalledTimes(2)
 })
+
+for (const kind of ['IMAGE', 'VIDEO'] as const) {
+  test('[007-AC4][007-AC14] два нажатия на ' + kind + ' только ставят лайк', async () => {
+    vi.mocked(togglePostLike).mockResolvedValue(undefined)
+    const media = [{ mediaId: 'file', kind }]
+    render(<PostCard post={{ ...post, media }} single={false} />)
+    const file =
+      kind === 'IMAGE' ? screen.getByRole('img', { name: 'Кадр' }) : screen.getByLabelText('Кадр')
+    const tap = { button: 0, pointerId: 2, isPrimary: true, pointerType: 'touch', clientX: 20 }
+    const swipe = { ...tap, pointerId: 1 }
+    fireEvent.pointerDown(file, swipe)
+    fireEvent.pointerUp(file, { ...swipe, clientX: 90 })
+    fireEvent.pointerDown(file, tap)
+    fireEvent.pointerUp(file, tap)
+    expect(togglePostLike).not.toHaveBeenCalled()
+    fireEvent.pointerDown(file, tap)
+    fireEvent.pointerCancel(file, tap)
+    fireEvent.pointerDown(file, tap)
+    fireEvent.pointerUp(file, tap)
+    expect(togglePostLike).not.toHaveBeenCalled()
+    const second = { ...tap, pointerId: 3 }
+    fireEvent.pointerDown(file, second)
+    fireEvent.pointerUp(file, second)
+    await screen.findByRole('button', { name: 'Больше не нравится' })
+    expect(togglePostLike).toHaveBeenCalledWith(post.id, false)
+    for (const el of [tap, second]) {
+      fireEvent.pointerDown(file, el)
+      fireEvent.pointerUp(file, el)
+    }
+    expect(togglePostLike).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Отметки «Нравится»' }).textContent).toBe('3')
+  })
+}
+
+test('[007-AC14] нажатия на разные фото и перелистывание не ставят лайк', () => {
+  const media = [
+    { mediaId: 'first', kind: 'IMAGE' as const },
+    { mediaId: 'second', kind: 'IMAGE' as const },
+  ]
+  render(<PostCard post={{ ...post, media }} single={false} />)
+  const files = screen.getAllByRole('img', { name: 'Кадр' })
+  const tap = { button: 0, pointerId: 1, isPrimary: true }
+  for (const el of files) {
+    fireEvent.pointerDown(el, tap)
+    fireEvent.pointerUp(el, tap)
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Следующий файл' }))
+  fireEvent.pointerDown(files[1], tap)
+  fireEvent.pointerUp(files[1], tap)
+  expect(togglePostLike).not.toHaveBeenCalled()
+})

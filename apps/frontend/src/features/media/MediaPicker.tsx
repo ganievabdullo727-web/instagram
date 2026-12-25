@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { MediaKind, MediaPurpose, UploadedMedia } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { uploadMedia } from './media.api'
 import { MediaContent } from './MediaView'
@@ -32,6 +33,7 @@ interface MediaPickerProps {
 }
 
 export default function MediaPicker({ purpose, onChange, disabled = false }: MediaPickerProps) {
+  const { t } = useText()
   const { accept, maxFiles } = settings[purpose]
   const [files, setFiles] = useState<File[]>([])
   const [previewUrl, setPreviewUrl] = useState('')
@@ -54,7 +56,7 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
     setCompleted(0)
     setError('')
     if (selection.length > maxFiles) {
-      setError(maxFiles === 1 ? 'Выберите один файл.' : 'Выберите не больше 10 файлов.')
+      setError(t(maxFiles === 1 ? 'Выберите один файл.' : 'Выберите не больше 10 файлов.'))
       return
     }
     const acceptedMimes = accept.split(',')
@@ -62,11 +64,11 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
       const kind = fileKind(file)
       const allowed = acceptedMimes.some((mime) => file.type.startsWith(mime.slice(0, -1)))
       if (!kind || !allowed || file.size === 0) {
-        setError(file.name + ' — ' + errorMessages.FILE_TYPE)
+        setError(file.name + ' — ' + t(errorMessages.FILE_TYPE))
         return
       }
       if (file.size > maxBytes[kind]) {
-        setError(file.name + ' — ' + errorMessages.FILE_TOO_LARGE)
+        setError(file.name + ' — ' + t(errorMessages.FILE_TOO_LARGE))
         return
       }
     }
@@ -80,7 +82,7 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
       for (const file of selection) {
         const result = await uploadMedia(file, purpose)
         if (typeof result === 'string') {
-          setError(file.name + ' — ' + errorMessages[result])
+          setError(file.name + ' — ' + t(errorMessages[result]))
           return
         }
         uploaded.push(result)
@@ -94,7 +96,7 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
 
   return (
     <fieldset
-      aria-label="Загрузка медиа"
+      aria-label={t('Загрузка медиа')}
       className="grid min-w-0 gap-3 rounded-xl border p-4"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
@@ -118,10 +120,12 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
               void handleFiles(selection)
             }}
           />
-          Выбрать файлы
+          {t('Выбрать файлы')}
         </label>
       </Button>
-      <p className="hidden text-sm text-muted-foreground md:block">Можно перетащить файлы сюда.</p>
+      <p className="hidden text-sm text-muted-foreground md:block">
+        {t('Можно перетащить файлы сюда.')}
+      </p>
       {preview && previewKind && previewUrl && (
         <MediaContent key={previewUrl} src={previewUrl} kind={previewKind} alt={preview.name} />
       )}
@@ -137,9 +141,9 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
       {uploading && (
         <div className="grid gap-2">
           <p role="status" className="text-sm">
-            Загружено {completed} из {files.length}
+            {t('Загружено {count} из {total}', { count: completed, total: files.length })}
           </p>
-          <Progress aria-label="Загрузка файлов" value={(completed / files.length) * 100} />
+          <Progress aria-label={t('Загрузка файлов')} value={(completed / files.length) * 100} />
         </div>
       )}
       {error && (

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { MediaKind } from '@instagram/shared'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { getMediaUrl } from './media.api'
 
 interface MediaViewProps {
@@ -17,11 +18,12 @@ interface MediaContentProps {
 }
 
 export function MediaContent({ src, kind, alt }: MediaContentProps) {
+  const { t } = useText()
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   if (status === 'error') {
     return (
       <p role="status" className="rounded-lg bg-muted p-3 text-sm">
-        Файл недоступен.
+        {t('Файл недоступен.')}
       </p>
     )
   }
@@ -31,7 +33,7 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
     <div className="grid min-w-0 gap-2">
       {status === 'loading' && (
         <p role="status" className="text-sm text-muted-foreground">
-          Загрузка файла…
+          {t('Загрузка файла…')}
         </p>
       )}
       {kind === 'VIDEO' && (

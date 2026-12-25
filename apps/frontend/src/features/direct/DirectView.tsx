@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Send } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import type { Conversation, ConversationPage, CurrentUser, MessagePage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import Chat from './Chat'
 import ConversationsList from './ConversationsList'
@@ -12,6 +13,7 @@ import DialogNewChat from './DialogNewChat'
 interface DirectViewProps {
   user: CurrentUser
   initialPage: ConversationPage | null
+  showNotes?: boolean
   conversation?: Conversation
   initialMessages?: MessagePage | null
 }
@@ -19,25 +21,27 @@ interface DirectViewProps {
 export default function DirectView({
   user,
   initialPage,
+  showNotes = false,
   conversation,
   initialMessages = null,
 }: DirectViewProps) {
+  const { t } = useText()
   // Новый номер заставляет список и чат перечитать данные после своего действия.
   const [version, setVersion] = useState(0)
 
-  // 79rem — это 1264 px. В пикселях правило проигрывает md, и меню закрывает список.
   return (
-    <div className="flex h-[calc(100dvh-94px-env(safe-area-inset-bottom))] md:fixed md:inset-y-0 md:right-0 md:left-18 md:h-auto min-[79rem]:left-61">
+    <div className="flex h-[calc(100dvh-94px-env(safe-area-inset-bottom))] md:h-dvh">
       {/* Список диалогов: на телефоне скрыт, когда чат открыт */}
       <section
-        aria-label="Диалоги"
+        aria-label={t('Диалоги')}
         className={cn(
-          'w-full min-w-0 flex-col md:flex md:w-80 md:shrink-0 md:border-r min-[79rem]:w-[397px]',
+          'w-full min-w-0 flex-col md:flex md:w-72 md:shrink-0 md:border-r md:bg-muted/20 xl:w-80',
           conversation ? 'hidden' : 'flex',
         )}
       >
         <ConversationsList
           initialPage={initialPage}
+          showNotes={showNotes}
           user={user}
           activeId={conversation?.id}
           version={version}
@@ -55,14 +59,25 @@ export default function DirectView({
         />
       )}
       {!conversation && (
-        <div className="hidden flex-1 flex-col items-center justify-center gap-2 p-6 text-center md:flex">
-          <Send className="mb-2 size-24 rounded-full border-2 border-foreground p-6" />
-          <p className="text-xl font-semibold">Ваши сообщения</p>
-          <p className="pb-2 text-muted-foreground">Отправляйте личные фото и сообщения.</p>
+        <section
+          aria-labelledby="direct-empty-title"
+          className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-8 text-center md:flex"
+        >
+          <MessageCircle
+            aria-hidden="true"
+            className="size-14 rounded-2xl bg-muted p-3.5 text-foreground"
+            strokeWidth={1.75}
+          />
+          <h2 id="direct-empty-title" className="text-xl font-semibold tracking-tight">
+            {t('Ваши сообщения')}
+          </h2>
+          <p className="max-w-56 text-sm text-muted-foreground">
+            {t('Отправляйте личные фото и сообщения.')}
+          </p>
           <DialogNewChat username={user.username}>
-            <Button className="font-semibold">Отправить сообщение</Button>
+            <Button className="mt-1 min-h-10 rounded-full px-5">{t('Отправить сообщение')}</Button>
           </DialogNewChat>
-        </div>
+        </section>
       )}
     </div>
   )

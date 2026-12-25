@@ -33,30 +33,32 @@ model User {
   avatarId     String?  @unique @db.Uuid
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
-  avatar                Media?            @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  avatar                Media?             @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
   sessions              Session[]
-  following             Follow[]          @relation("Follower")
-  followers             Follow[]          @relation("Owner")
+  following             Follow[]           @relation("Follower")
+  followers             Follow[]           @relation("Owner")
   chatRestrictions      ChatRestriction[]
   searches              SearchHistory[]
-  media                 Media[]           @relation("MediaOwner")
+  media                 Media[]            @relation("MediaOwner")
   posts                 Post[]
   comments              Comment[]
   postLikes             PostLike[]
   commentLikes          CommentLike[]
   savedPosts            SavedPost[]
   savedReels            SavedReel[]
+  previewNote           PreviewNote?
+  previewHighlights     PreviewHighlight[]
   stories               Story[]
   storyLikes            StoryLike[]
   storyViews            StoryView[]
   reels                 Reel[]
   reelLikes             ReelLike[]
-  firstConversations    Conversation[]    @relation("FirstUser")
-  secondConversations   Conversation[]    @relation("SecondUser")
+  firstConversations    Conversation[]     @relation("FirstUser")
+  secondConversations   Conversation[]     @relation("SecondUser")
   messages              Message[]
   reactions             MessageReaction[]
-  receivedNotifications Notification[]    @relation("Recipient")
-  sentNotifications     Notification[]    @relation("Actor")
+  receivedNotifications Notification[]     @relation("Recipient")
+  sentNotifications     Notification[]     @relation("Actor")
 
   @@index([fullName])
 }
@@ -248,10 +250,11 @@ model Story {
   mediaId   String   @unique @db.Uuid
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media  Media       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  likes  StoryLike[]
-  views  StoryView[]
+  author            User                    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media             Media                   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  likes             StoryLike[]
+  views             StoryView[]
+  previewHighlights PreviewHighlightStory[]
 
   notifications Notification[]
 
@@ -438,4 +441,37 @@ model Media {
   message   Message?
 
   @@index([ownerId, createdAt])
+}
+
+// Локальные функции демонстрационной сборки.
+model PreviewNote {
+  userId    String   @id @db.Uuid
+  text      String   @db.VarChar(60)
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model PreviewHighlight {
+  id        String                  @id @default(uuid()) @db.Uuid
+  ownerId   String                  @db.Uuid
+  title     String                  @db.VarChar(40)
+  createdAt DateTime                @default(now()) @db.Timestamptz(3)
+  owner     User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  stories   PreviewHighlightStory[]
+
+  @@index([ownerId, createdAt])
+}
+
+model PreviewHighlightStory {
+  highlightId String @db.Uuid
+  storyId     String @db.Uuid
+  position    Int
+
+  highlight PreviewHighlight @relation(fields: [highlightId], references: [id], onDelete: Cascade)
+  story     Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([highlightId, storyId])
+  @@index([storyId])
 }

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import type { Post } from '@instagram/shared'
+import { readFile } from 'node:fs/promises'
 import { registerForTest } from './session.js'
 
 test.beforeEach(async ({ page }) => {
@@ -99,22 +101,12 @@ test('[006-AC4] ошибка добавления файла блокирует 
   await expect(dialog).toBeVisible()
   const file = { name: 'photo.png', mimeType: 'image/png', buffer: await page.screenshot() }
   const input = dialog.locator('input[type=file]')
-  let uploads = 0
-  await page.route('**/api/media?purpose=POST', async (route) => {
-    uploads++
-    if (uploads === 3) return route.fulfill({ status: 415, json: { code: 'FILE_TYPE' } })
-    await route.fulfill({ status: 201, json: { mediaId: 'image-' + uploads, kind: 'IMAGE' } })
-  })
-  await page.route('**/api/media/image-*', (route) =>
-    route.fulfill({ contentType: file.mimeType, body: file.buffer }),
-  )
-
   await input.setInputFiles(file)
   const next = dialog.getByRole('button', { name: 'Далее' })
   await expect(next).toBeEnabled()
   await input.setInputFiles([
     { ...file, name: 'second.png' },
-    { ...file, name: 'bad.png' },
+    { ...file, name: 'bad.png', buffer: Buffer.from('bad') },
   ])
   await expect(dialog.getByRole('alert')).toContainText('bad.png')
   await expect(next).toHaveCount(0)
@@ -374,4 +366,136 @@ test('[006-AC5][006-AC6][006-AC9][006-AC10][006-AC11] автор управля�
   await confirm.getByRole('button', { name: 'Удалить' }).click()
   await expect(page).toHaveURL('/archive')
   await expect(page.getByText('В архиве пока нет публикаций.')).toBeVisible()
+})
+
+for (const count of [2, 10]) {
+  test(
+    '[006-AC1][006-AC2] карусель из 013, видео и фото по порядку, файлов ' + count,
+    async ({ page }, info) => {
+      await page.goto('/create')
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      const buffer = await readFile(new URL('./007-video.mp4', import.meta.url))
+      const image = await page.screenshot()
+      const files = Array.from({ length: count }, (_, index) =>
+        index % 2 === 0
+          ? { name: 'clip' + index + '.mp4', mimeType: 'video/mp4', buffer }
+          : { name: 'photo' + index + '.png', mimeType: 'image/png', buffer: image },
+      )
+      await dialog.locator('input[type=file]').setInputFiles(files)
+      const preview = dialog.getByRole('group', { name: 'Файлы публикации' })
+      await expect(preview.locator('video')).toHaveCount(1)
+      const sources = []
+      for (const [index, file] of files.entries()) {
+        if (index > 0) await preview.getByRole('button', { name: 'Следующий файл' }).click()
+        const tag = file.mimeType === 'video/mp4' ? 'video' : 'img'
+        const media = preview.locator(':scope > div').nth(index).locator(tag)
+        await expect(media).toBeInViewport()
+        sources.push(await media.getAttribute('src'))
+      }
+      await dialog.getByRole('button', { name: 'Далее' }).click()
+      await dialog.getByRole('button', { name: 'Поделиться' }).click()
+      await expect(page).toHaveURL(/\/p\/[^/]+$/)
+      const path = new URL(page.url()).pathname.replace('/p/', '/api/posts/')
+      const post = await page.request.get(path)
+      expect(post.status()).toBe(200)
+      const data: Post = await post.json()
+      expect(data.media).toHaveLength(count)
+      await page.reload()
+      const list = page.getByRole('group', { name: 'Файлы публикации' })
+      for (const [index, item] of data.media.entries()) {
+        const number = index + 1
+        const current = page.getByRole('button', {
+          name: 'Файл ' + number + ' из ' + count,
+          exact: true,
+        })
+        await current.click()
+        await expect(current).toHaveAttribute('aria-current', 'true')
+        const url = '/api/media/' + item.mediaId
+        expect(sources[index]).toBe(url)
+        const isVideo = index % 2 === 0
+        expect(item.kind).toBe(isVideo ? 'VIDEO' : 'IMAGE')
+        const media = list.locator('[src="' + url + '"]')
+        await expect(media).toBeInViewport()
+        if (isVideo) {
+          await expect.poll(() => media.evaluate((el: HTMLVideoElement) => el.videoWidth)).toBe(320)
+        } else {
+          await expect
+            .poll(() => media.evaluate((el: HTMLImageElement) => el.naturalWidth))
+            .toBeGreaterThan(0)
+        }
+        if (index === 0) await page.screenshot({ path: info.outputPath('mixed.png') })
+      }
+    },
+  )
+}
+
+test('[006-AC12] поиск 004 и пересылка в Direct 011 без раскрытия закрытого поста', async ({
+  page,
+  browser,
+  baseURL,
+  playwright,
+}, info) => {
+  const author = await playwright.request.newContext({ baseURL })
+  const recipient = await browser.newContext({ baseURL, viewport: page.viewportSize() })
+  try {
+    const username = await registerForTest(author)
+    const name = await registerForTest(recipient.request)
+    const file = await author.post('/api/media?purpose=POST', {
+      data: await page.screenshot(),
+      headers: { 'Content-Type': 'image/png' },
+    })
+    expect(file.status()).toBe(201)
+    const mediaId = (await file.json()).mediaId
+    const caption = 'Только для зрителей ' + username
+    const created = await author.post('/api/posts', { data: { mediaIds: [mediaId], caption } })
+    expect(created.status()).toBe(201)
+    const post: Post = await created.json()
+    await page.goto('/p/' + post.id)
+    await page.getByRole('button', { name: 'Поделиться', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const sender = await (await page.request.get('/api/auth/me')).json()
+    const search = dialog.getByRole('textbox', { name: 'Поиск' })
+    await search.fill(sender.username)
+    await expect(dialog.getByText('Никого не найдено.')).toBeVisible()
+    await search.fill(name)
+    await dialog.getByRole('button', { name, exact: true }).click()
+    const history = await page.request.get('/api/me/search-history')
+    expect(history.status()).toBe(200)
+    expect(await history.json()).toEqual([])
+    await dialog.getByRole('button', { name: 'Отправить' }).click()
+    await expect(dialog).toHaveCount(0)
+    const chats = await recipient.request.get('/api/direct')
+    expect(chats.status()).toBe(200)
+    const { items } = await chats.json()
+    expect(items).toHaveLength(1)
+    const path = '/direct/' + items[0].id
+    const messages = await recipient.request.get('/api' + path + '/messages')
+    expect(messages.status()).toBe(200)
+    expect((await messages.json()).items).toMatchObject([{ postId: post.id }])
+    const tab = await recipient.newPage()
+    await tab.goto(path)
+    const card = tab.getByRole('link', { name: 'Публикация ' + username })
+    await expect(card).toHaveAttribute('href', '/p/' + post.id)
+    await expect(card.getByText(caption)).toBeVisible()
+    await expect(card.locator('img')).toHaveAttribute('src', '/api/media/' + mediaId)
+    await tab.screenshot({ path: info.outputPath('direct-post.png') })
+    const settings = await (await author.get('/api/me/profile')).json()
+    const privacy = await author.patch('/api/me/profile', {
+      data: { ...settings, isPrivate: true },
+    })
+    expect(privacy.status()).toBe(204)
+    await tab.reload()
+    await expect(tab.getByText('Публикация недоступна.', { exact: true })).toBeVisible()
+    await expect(card).toHaveCount(0)
+    await expect(tab.getByText(username, { exact: true })).toHaveCount(0)
+    await expect(tab.getByText(caption)).toHaveCount(0)
+    await expect(tab.locator('img[src="/api/media/' + mediaId + '"]')).toHaveCount(0)
+    expect((await recipient.request.get('/api/posts/' + post.id)).status()).toBe(404)
+    expect((await recipient.request.get('/api/media/' + mediaId)).status()).toBe(404)
+    await tab.screenshot({ path: info.outputPath('direct-private.png') })
+  } finally {
+    await recipient.close()
+    await author.dispose()
+  }
 })

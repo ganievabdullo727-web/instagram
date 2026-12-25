@@ -84,7 +84,13 @@ describe('013 media', () => {
       const { body } = await upload(owner, purpose, photo(maxPhotoSize)).expect(201)
       expect(body).toEqual({ mediaId: expect.any(String), kind: 'IMAGE' })
       const saved = await prisma.media.findUniqueOrThrow({ where: { id: body.mediaId } })
-      expect(saved).toMatchObject({ ownerId: owner.id, purpose, size: maxPhotoSize })
+      expect(saved).toMatchObject({ ownerId: owner.id, purpose })
+      if (purpose === 'AVATAR') {
+        expect(saved.mimeType).toBe('image/webp')
+        expect(saved.size).toBeLessThan(maxPhotoSize)
+      } else {
+        expect(saved.size).toBe(maxPhotoSize)
+      }
 
       const before = await readdir(mediaFolder)
       const refused = await upload(owner, purpose, photo(maxPhotoSize + 1)).expect(413)

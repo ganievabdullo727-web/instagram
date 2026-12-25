@@ -2,6 +2,8 @@
 
 import { redirect, usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import LiveCounters from '@/features/notifications/LiveCounters'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import BottomNav from './BottomNav'
@@ -18,14 +20,21 @@ export default function AppShell({
   if (!username) redirect('/login')
   if (pathname.startsWith('/stories/')) return children
 
+  const isDirect = pathname === '/direct' || pathname.startsWith('/direct/')
   return (
-    <>
-      <Sidebar username={username} />
+    <div className={cn(isDirect && 'md:flex md:items-start')}>
+      <LiveCounters />
+      <Sidebar username={username} inFlow={isDirect} />
       <TopBar ownProfile={pathname.toLowerCase() === '/profile/' + username.toLowerCase()} />
-      <div className="min-h-dvh pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0 md:pl-18 min-[1264px]:pl-61">
+      <div
+        className={cn(
+          'min-h-dvh min-w-0 pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0',
+          isDirect ? 'md:flex-1' : 'md:pl-61',
+        )}
+      >
         {children}
       </div>
       <BottomNav username={username} />
-    </>
+    </div>
   )
 }

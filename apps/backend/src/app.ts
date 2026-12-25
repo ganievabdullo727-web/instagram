@@ -9,6 +9,7 @@ import { exploreRouter } from './modules/explore/explore.router.js'
 import { feedRouter } from './modules/feed/feed.router.js'
 import { mediaRouter } from './modules/media/media.router.js'
 import { notificationsRouter } from './modules/notifications/notifications.router.js'
+import { previewRouter } from './modules/preview/preview.router.js'
 import { postsRouter } from './modules/posts/posts.router.js'
 import { profileRouter } from './modules/profile/profile.router.js'
 import { searchRouter } from './modules/search/search.router.js'
@@ -39,6 +40,7 @@ app.get('/health', (_request, response) => {
 // Без входа открыты только регистрация и вход.
 app.use('/api', authRouter)
 app.use('/api', requireUser)
+if (process.env.TEAM_PREVIEW_DEMO === '1') app.use('/api/preview', previewRouter)
 
 // Dev 1 · Abdullo
 app.use('/api', accountRouter, profileRouter, accessRouter, searchRouter)
