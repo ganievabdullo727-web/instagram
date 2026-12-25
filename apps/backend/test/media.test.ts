@@ -282,6 +282,20 @@ describe('013 media', () => {
   })
 
   // Голос, 013-AC4, — отдельная поставка для Direct.
+  it('[011-AC15] отмена сообщения удаляет файл с диска', async () => {
+    const { body } = await owner.agent.post('/api/direct').send({ userId: viewer.id }).expect(201)
+    const before = await readdir(mediaFolder)
+    const mediaId = await uploadId(owner, 'MESSAGE')
+    const sent = await owner.agent
+      .post('/api/direct/' + body.id + '/messages')
+      .send({ mediaId })
+      .expect(201)
+    await viewer.agent.get('/api/media/' + mediaId).expect(200)
+    await owner.agent.delete('/api/messages/' + sent.body.id).expect(204)
+    await viewer.agent.get('/api/media/' + mediaId).expect(404)
+    expect(await readdir(mediaFolder)).toEqual(before)
+  })
+
   it('[013-AC4] голос проходит на 5 000 000 байт и 60 секундах, превышение отклоняется', async () => {
     const voice = await createVoice(60)
     const { body } = await upload(owner, 'MESSAGE', resizeVideo(voice, maxVoiceSize)).expect(201)

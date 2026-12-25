@@ -1,6 +1,6 @@
 import type { ErrorCode, MediaPurpose, UploadedMedia } from '@instagram/shared'
 import { randomUUID } from 'node:crypto'
-import { open, unlink } from 'node:fs/promises'
+import { open, rm, unlink } from 'node:fs/promises'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { FilePathSource, Input, MP4, QTFF, WEBM } from 'mediabunny'
@@ -144,6 +144,11 @@ export async function getMediaFile(
   })
   if (!media) return 'NOT_FOUND'
   return { path: mediaFolder + media.fileName, mimeType: media.mimeType }
+}
+
+// Удаляет файл с диска. Вызывает 011 после удаления записи Media, 011-AC15.
+export async function deleteMediaFile(fileName: string) {
+  await rm(mediaFolder + fileName, { force: true })
 }
 
 // Вызывают 002, 006, 009 и 011 перед привязкой · 013-AC5, 013-AC7, 013-AC10

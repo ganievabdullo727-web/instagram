@@ -37,7 +37,17 @@ export async function createNotification(tx: Prisma.TransactionClient, input: Ne
 // Сигнал в комнату user:<recipientId>. Вызывайте только после завершения транзакции.
 // Критерии: 012-AC7, 012-AC8.
 export function sendEvent(event: LiveEvent) {
-  deliver(event).catch((error) => console.error(error))
+  sendToUser(event.recipientId, 'event', event)
+}
+
+// Любой сигнал всем открытым вкладкам человека. Присутствие и «печатает…» шлёт 011.
+export function sendToUser(userId: string, name: string, data: unknown) {
+  deliver(userId, name, data).catch((error) => console.error(error))
+}
+
+// Есть ли у человека хотя бы одно активное подключение, 011-AC12.
+export function isOnline(userId: string) {
+  return !!io?.sockets.adapter.rooms.has(`user:${userId}`)
 }
 
 let io: Server | undefined
@@ -55,6 +65,7 @@ export function startEvents(httpServer: HttpServer) {
       const userId = token ? await findUserId(token) : null
       if (!userId) return next(new Error('UNAUTHORIZED'))
       socket.data.token = token
+      socket.data.userId = userId
       await socket.join(`user:${userId}`)
       next()
     } catch (error) {
@@ -66,11 +77,11 @@ export function startEvents(httpServer: HttpServer) {
 }
 
 // Сеанс проверяется перед каждым сигналом: после выхода или смены пароля соединение закрывается.
-async function deliver(event: LiveEvent) {
+async function deliver(userId: string, name: string, data: unknown) {
   if (!io) return
-  const sockets = await io.in(`user:${event.recipientId}`).fetchSockets()
+  const sockets = await io.in(`user:${userId}`).fetchSockets()
   for (const el of sockets) {
-    if (await findUserId(el.data.token)) el.emit('event', event)
+    if (await findUserId(el.data.token)) el.emit(name, data)
     else el.disconnect(true)
   }
 }

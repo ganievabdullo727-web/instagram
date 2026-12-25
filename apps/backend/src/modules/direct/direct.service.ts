@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type {
   Conversation,
   ConversationPage,
@@ -8,14 +9,13 @@ import type {
 } from '@instagram/shared'
 import type { Prisma } from '../../generated/prisma/client.js'
 import { makeCursor, olderThan, readCursor } from '../../lib/cursor.js'
-import { notReady } from '../../lib/not-ready.js'
 import { prisma } from '../../lib/prisma.js'
 import { canSendMessage, visibleAuthor } from '../access/access.service.js'
-import { checkMedia } from '../media/media.service.js'
-import { sendEvent } from '../notifications/notifications.events.js'
+import { checkMedia, deleteMediaFile } from '../media/media.service.js'
+import { isOnline, sendEvent } from '../notifications/notifications.events.js'
 
 // 011 · Direct · Dev 3 · Daler
-// Пишите тело функций вместо notReady. Имена, аргументы и ответ уже связаны с router и фронтендом.
+// Имена, аргументы и ответ связаны с router и фронтендом.
 // Порядок работы и общие функции: docs/backend.md
 
 const pageSize = 20
@@ -55,7 +55,7 @@ type ConversationRow = Prisma.ConversationGetPayload<{
 }>
 
 // Диалог виден только двум его участникам.
-function myConversations(userId: string): Prisma.ConversationWhereInput {
+export function myConversations(userId: string): Prisma.ConversationWhereInput {
   return { OR: [{ firstUserId: userId }, { secondUserId: userId }] }
 }
 
@@ -79,10 +79,37 @@ async function toConversation(userId: string, row: ConversationRow): Promise<Con
     user,
     lastMessage: row.messages.length > 0 ? toMessage(row.messages[0]) : null,
     unreadCount: row._count.messages,
-    // Присутствие появится вместе с Socket.IO, 011-AC12.
-    online: false,
+    online: isOnline(user.id),
     canSend: await canSendMessage(userId, user.id),
   }
+}
+
+// Сообщение моего диалога и его собеседник. Чужое — null.
+async function findMessage(userId: string, messageId: string) {
+  const row = await prisma.message.findFirst({
+    where: { id: messageId, conversation: myConversations(userId) },
+    select: {
+      senderId: true,
+      conversationId: true,
+      mediaId: true,
+      media: { select: { fileName: true } },
+      conversation: { select: { firstUserId: true, secondUserId: true } },
+    },
+  })
+  if (!row) return null
+  const { conversation, ...message } = row
+  const { firstUserId, secondUserId } = conversation
+  return { ...message, partnerId: firstUserId === userId ? secondUserId : firstUserId }
+}
+
+// Сигнал собеседнику: перечитать диалог targetId через API.
+function sendMessageEvent(
+  kind: 'MESSAGE' | 'MESSAGE_DELETED' | 'MESSAGE_READ' | 'REACTION',
+  actorId: string,
+  recipientId: string,
+  targetId: string,
+) {
+  sendEvent({ id: randomUUID(), kind, actorId, recipientId, targetId })
 }
 
 // GET /api/direct · 011-AC1, 011-AC3, 011-AC12, 011-AC17
@@ -100,11 +127,18 @@ export async function getConversations(userId: string, cursor?: string): Promise
   })
   const items: Conversation[] = []
   for (const el of rows.slice(0, pageSize)) items.push(await toConversation(userId, el))
+  const unreadCount = await prisma.conversation.count({
+    where: {
+      ...myConversations(userId),
+      messages: { some: { senderId: { not: userId }, readAt: null } },
+    },
+  })
   const end = rows[pageSize - 1]
   return {
     items,
     nextCursor:
       rows.length > pageSize ? makeCursor({ createdAt: end.updatedAt, id: end.id }) : null,
+    unreadCount,
   }
 }
 
@@ -215,13 +249,7 @@ export async function sendMessage(
     })
     return message
   })
-  sendEvent({
-    id: row.id,
-    kind: 'MESSAGE',
-    actorId: userId,
-    recipientId,
-    targetId: row.conversationId,
-  })
+  sendMessageEvent('MESSAGE', userId, recipientId, conversationId)
   return toMessage(row)
 }
 
@@ -231,7 +259,18 @@ export async function readMessages(
   userId: string,
   conversationId: string,
 ): Promise<ErrorCode | undefined> {
-  return notReady('011 readMessages', { userId, conversationId })
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: conversationId, ...myConversations(userId) },
+    select: { firstUserId: true, secondUserId: true },
+  })
+  if (!conversation) return 'NOT_FOUND'
+  const { firstUserId, secondUserId } = conversation
+  const senderId = firstUserId === userId ? secondUserId : firstUserId
+  const { count } = await prisma.message.updateMany({
+    where: { conversationId, senderId, readAt: null },
+    data: { readAt: new Date() },
+  })
+  if (count > 0) sendMessageEvent('MESSAGE_READ', userId, senderId, conversationId)
 }
 
 // DELETE /api/messages/:messageId · 011-AC15
@@ -240,17 +279,36 @@ export async function deleteMessage(
   userId: string,
   messageId: string,
 ): Promise<ErrorCode | undefined> {
-  return notReady('011 deleteMessage', { userId, messageId })
+  const message = await findMessage(userId, messageId)
+  if (message?.senderId !== userId) return 'NOT_FOUND'
+  const deleted = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.message.deleteMany({ where: { id: messageId } })
+    if (count > 0 && message.mediaId) await tx.media.delete({ where: { id: message.mediaId } })
+    return count > 0
+  })
+  if (!deleted) return 'NOT_FOUND'
+  if (message.media) await deleteMediaFile(message.media.fileName)
+  sendMessageEvent('MESSAGE_DELETED', userId, message.partnerId, message.conversationId)
 }
 
 // PUT /api/messages/:messageId/reaction · 011-AC11
-// Одна реакция от человека, новая заменяет старую. Потом sendEvent REACTION.
+// Одна реакция от человека, новая заменяет старую. Потом sendEvent REACTION. Когда писать нельзя,
+// реакция тоже запрещена, иначе она обходила бы запрет 011-AC7.
 export async function setReaction(
   userId: string,
   messageId: string,
   input: { emoji: string },
 ): Promise<ErrorCode | undefined> {
-  return notReady('011 setReaction', { userId, messageId, input })
+  const message = await findMessage(userId, messageId)
+  if (!message) return 'NOT_FOUND'
+  if (!(await canSendMessage(userId, message.partnerId))) return 'CHAT_BLOCKED'
+  const { emoji } = input
+  await prisma.messageReaction.upsert({
+    where: { messageId_userId: { messageId, userId } },
+    create: { messageId, userId, emoji },
+    update: { emoji },
+  })
+  sendMessageEvent('REACTION', userId, message.partnerId, message.conversationId)
 }
 
 // DELETE /api/messages/:messageId/reaction · 011-AC11
@@ -259,5 +317,8 @@ export async function removeReaction(
   userId: string,
   messageId: string,
 ): Promise<ErrorCode | undefined> {
-  return notReady('011 removeReaction', { userId, messageId })
+  const message = await findMessage(userId, messageId)
+  if (!message) return 'NOT_FOUND'
+  const { count } = await prisma.messageReaction.deleteMany({ where: { messageId, userId } })
+  if (count > 0) sendMessageEvent('REACTION', userId, message.partnerId, message.conversationId)
 }
