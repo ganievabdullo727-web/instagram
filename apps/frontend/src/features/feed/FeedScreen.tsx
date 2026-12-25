@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { getCurrentUser } from '@/features/account/account.server'
 import { getStoryAuthors } from '@/features/stories-reels/stories-reels.server'
 import StoryAvatar from '@/features/stories-reels/StoryAvatar'
+import { errorMessages } from '@/lib/error-messages'
 import { cn } from '@/lib/utils'
 import { getFeed } from './feed.server'
 import FeedList from './FeedList'
@@ -60,7 +61,7 @@ export default async function FeedScreen() {
         ))}
         {!authors && (
           <p role="alert" className="self-center text-destructive">
-            Не удалось загрузить истории.
+            {errorMessages.SERVER_ERROR}
           </p>
         )}
       </section>

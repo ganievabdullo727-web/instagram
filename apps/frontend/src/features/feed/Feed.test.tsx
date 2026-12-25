@@ -1,13 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Post } from '@instagram/shared'
+import { errorMessages } from '@/lib/error-messages'
 import PostCard from '@/features/posts/PostCard'
 import FeedList from './FeedList'
 import {
   createComment,
+  deleteComment,
   getCommentsPage,
   getFeedPage,
   getPostLikesPage,
+  getRepliesPage,
   togglePostLike,
 } from './feed.api'
 
@@ -15,7 +18,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('./feed.api', () => ({
   togglePostLike: vi.fn(),
   getPostLikesPage: vi.fn(),
+  getRepliesPage: vi.fn(),
   createComment: vi.fn(),
+  deleteComment: vi.fn(),
   getCommentsPage: vi.fn(),
   getFeedPage: vi.fn(),
 }))
@@ -132,6 +137,103 @@ test('[007-AC6][007-AC7][007-AC12] если исчез только родите
   expect(screen.getByRole('article')).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('Старый текст', { exact: false })).toBeNull())
   expect(screen.getByDisplayValue('Моя мысль')).toBeTruthy()
+})
+
+test('[007-AC7] Escape во время удаления сохраняет подтверждение и позволяет повторить', async () => {
+  vi.mocked(deleteComment).mockResolvedValueOnce('SERVER_ERROR').mockResolvedValueOnce(undefined)
+  const comment = {
+    id: 'c',
+    parentId: null,
+    author: post.author,
+    postId: post.id,
+    createdAt: post.createdAt,
+    liked: false,
+    likeCount: 0,
+    replyCount: 0,
+    text: 'Старый текст',
+  }
+  render(
+    <PostCard
+      post={{ ...post, commentCount: 1 }}
+      single
+      userId={comment.author.id}
+      initialComments={{ items: [comment], nextCursor: null }}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить комментарий' }))
+  const dialog = await screen.findByRole('alertdialog')
+  expect(deleteComment).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  expect((await screen.findByRole('alert')).textContent).toBe(errorMessages.SERVER_ERROR)
+  expect(screen.getByRole('alertdialog')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(screen.queryByText(comment.text, { exact: false })).toBeNull()
+  expect(deleteComment).toHaveBeenCalledTimes(2)
+})
+
+test('[007-AC7] обновление того же поста убирает удалённый ответ и комментарий', async () => {
+  const comment = {
+    id: 'c',
+    parentId: null,
+    author: post.author,
+    postId: post.id,
+    createdAt: post.createdAt,
+    liked: false,
+    likeCount: 0,
+    replyCount: 0,
+    text: 'Удалённый текст',
+  }
+  const reply = { ...comment, id: 'reply', parentId: comment.id, text: 'Ответ читателя' }
+  vi.mocked(getRepliesPage).mockResolvedValueOnce({ items: [reply], nextCursor: null })
+  const { rerender } = render(
+    <PostCard
+      post={{ ...post, commentCount: 2 }}
+      single
+      userId="viewer"
+      initialComments={{ items: [{ ...comment, replyCount: 1 }], nextCursor: null }}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Показать ответы' }))
+  expect(await screen.findByText(reply.text, { exact: false })).toBeTruthy()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Черновик' } })
+  rerender(
+    <PostCard
+      post={{ ...post, commentCount: 1 }}
+      single
+      userId="viewer"
+      initialComments={{ items: [comment], nextCursor: null }}
+    />,
+  )
+  expect(screen.queryByText(reply.text, { exact: false })).toBeNull()
+  expect(screen.getByText(comment.text, { exact: false })).toBeTruthy()
+  rerender(
+    <PostCard
+      post={post}
+      single
+      userId="viewer"
+      initialComments={{ items: [], nextCursor: null }}
+    />,
+  )
+  expect(screen.queryByText(comment.text, { exact: false })).toBeNull()
+  expect(screen.getByText('Пока нет комментариев.')).toBeTruthy()
+  expect(screen.getByDisplayValue('Черновик')).toBeTruthy()
+})
+
+test('[007-AC2] после обновления ленты недоступный пост исчезает без перезагрузки', async () => {
+  const page = { items: [post], nextCursor: null }
+  vi.mocked(getFeedPage).mockResolvedValueOnce(page)
+  const { rerender } = render(<FeedList userId="viewer" initialPage={null} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+  expect(await screen.findByText(post.caption)).toBeTruthy()
+  rerender(<FeedList userId="viewer" initialPage={{ items: [], nextCursor: null }} />)
+  expect(screen.queryByText(post.caption)).toBeNull()
+  expect(screen.getByText('Пока нет публикаций')).toBeTruthy()
+  rerender(<FeedList userId="viewer" initialPage={null} />)
+  expect(screen.queryByText(post.caption)).toBeNull()
+  expect(screen.getByRole('alert').textContent).toBe(errorMessages.SERVER_ERROR)
+  expect(screen.queryByText('Пока нет публикаций')).toBeNull()
 })
 
 test('[007-AC1][007-AC2] повтор первой страницы отличает ошибку от пустой ленты', async () => {

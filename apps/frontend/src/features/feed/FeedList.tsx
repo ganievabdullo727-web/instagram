@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { FeedPage } from '@instagram/shared'
 import { Image as ImageIcon } from 'lucide-react'
+import { errorMessages } from '@/lib/error-messages'
 import FeedMore from './FeedMore'
 import PostCard from '@/features/posts/PostCard'
 import { getFeedPage } from './feed.api'
@@ -13,26 +14,29 @@ interface FeedListProps {
 }
 
 export default function FeedList({ userId, initialPage }: FeedListProps) {
-  const [page, setPage] = useState(initialPage)
+  const initial = {
+    source: initialPage,
+    page: initialPage,
+    error: initialPage ? '' : errorMessages.SERVER_ERROR,
+  }
+  const [loaded, setLoaded] = useState(initial)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(initialPage ? '' : 'Не удалось загрузить ленту.')
+  // После обновления с сервера не показываем страницы прежней ленты.
+  if (loaded.source !== initialPage) setLoaded(initial)
+  const { page, error } = loaded
 
   const handleLoadMore = async () => {
     if (saving || page?.nextCursor === null) return
     setSaving(true)
     const result = await getFeedPage(page?.nextCursor ?? undefined)
     setSaving(false)
-    if (!result) return setError('Не удалось загрузить ленту.')
-    setError('')
-    setPage((prev) => {
-      if (!prev) return result
-      return {
-        items: [
-          ...prev.items,
-          ...result.items.filter((el) => !prev.items.find((item) => item.id === el.id)),
-        ],
-        nextCursor: result.nextCursor,
-      }
+    if (!result) return setLoaded({ source: initialPage, page, error: errorMessages.SERVER_ERROR })
+    const items = page?.items ?? []
+    const added = result.items.filter((el) => !items.find((item) => item.id === el.id))
+    setLoaded({
+      source: initialPage,
+      page: { items: [...items, ...added], nextCursor: result.nextCursor },
+      error: '',
     })
   }
 

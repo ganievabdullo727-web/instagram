@@ -108,7 +108,7 @@ export default function CommentRow({ comment, userId, onDelete, onAccessError }:
           {error}
         </p>
       )}
-      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+      <AlertDialog open={confirm} onOpenChange={(open) => !saving && setConfirm(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Удалить комментарий?</AlertDialogTitle>

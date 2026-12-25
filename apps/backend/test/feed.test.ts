@@ -20,6 +20,7 @@ import { archivePost, restorePost } from '../src/modules/posts/posts.service.js'
 vi.mock('../src/modules/notifications/notifications.events.js')
 
 // Только свои тестовые пользователи. Дата отделяет набор от обычных постов в базе.
+let userIds: string[] = []
 const prefix = randomUUID().slice(0, 12)
 const date = new Date('2110-01-01T00:00:00Z')
 async function person(name: string, isPrivate = false) {
@@ -34,6 +35,7 @@ async function person(name: string, isPrivate = false) {
     },
     select: { id: true },
   })
+  userIds = [...userIds, user.id]
   return user.id
 }
 
@@ -44,7 +46,8 @@ async function post(authorId: string, createdAt = date) {
 
 afterEach(async () => {
   vi.clearAllMocks()
-  await prisma.user.deleteMany({ where: { username: { startsWith: prefix } } })
+  await prisma.user.deleteMany({ where: { id: { in: userIds } } })
+  userIds = []
 })
 
 afterAll(async () => {
@@ -197,10 +200,10 @@ it('[007-AC15] приватность и счётчик проверяются �
   const owner = await person('owner')
   const viewer = await person('viewer')
   const postId = await post(owner)
-  const likes = []
+  let likes: { userId: string; postId: string; createdAt: Date }[] = []
   for (const index of Array.from({ length: 21 }, (_, index) => index)) {
     const userId = await person('like' + index)
-    likes.push({ userId, postId, createdAt: date })
+    likes = [...likes, { userId, postId, createdAt: date }]
   }
   await prisma.postLike.createMany({ data: likes })
   const first = await getPostLikes(viewer, postId)
