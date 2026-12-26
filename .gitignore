@@ -15,3 +15,6 @@ apps/backend/src/generated/
 *.key
 .claude/settings.local.json
 apps/backend/.media/
+
+.vercel
+.env*

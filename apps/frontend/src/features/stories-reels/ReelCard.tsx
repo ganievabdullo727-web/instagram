@@ -41,6 +41,14 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
     return () => observer.disconnect()
   }, [reel.mediaId])
 
+  // Видео вне экрана грузит только метаданные, иногда ещё до того, как React начнёт слушать события.
+  const checkVideo = (el: HTMLVideoElement | null) => {
+    video.current = el
+    if (!el) return
+    if (el.error) setError(true)
+    else if (el.readyState >= 1) setReady(true)
+  }
+
   const handleRemove = () => {
     if (onDelete) onDelete(reel.id)
     else router.replace('/reels')
@@ -52,7 +60,7 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
       <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-1 md:gap-2">
         <div className="relative flex min-h-0 min-w-0 justify-center overflow-hidden rounded-xl bg-black">
           <video
-            ref={video}
+            ref={checkVideo}
             src={getMediaUrl(reel.mediaId)}
             aria-label={reel.caption || 'Reel'}
             className="h-full min-w-0 max-w-full object-contain"
@@ -61,7 +69,7 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
             muted
             playsInline
             preload="metadata"
-            onLoadedData={() => setReady(true)}
+            onLoadedMetadata={() => setReady(true)}
             onError={() => setError(true)}
           />
           {error && (

@@ -210,7 +210,7 @@ export default function MessageForm({
             maxLength={5000}
             aria-label={t('Сообщение')}
             placeholder={t('Напишите сообщение…')}
-            className="max-h-30 min-h-0 flex-1 resize-none border-0 px-1.5 text-base placeholder:truncate focus-visible:ring-0 md:text-sm dark:bg-transparent"
+            className="max-h-30 min-h-0 flex-1 resize-none border-0 px-1 text-base placeholder:truncate focus-visible:ring-0 md:text-sm dark:bg-transparent"
             onChange={(event) => handleText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return

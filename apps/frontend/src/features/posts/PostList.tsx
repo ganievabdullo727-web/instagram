@@ -27,6 +27,7 @@ export default function PostList({
         single ? 'max-w-[1000px] md:px-6' : 'max-w-[470px]',
       )}
     >
+      {single && <h1 className="sr-only">Публикация</h1>}
       {/* Навигация */}
       <header className="flex items-center justify-between gap-2 border-b px-3 py-4 sm:px-0">
         {single ? (
