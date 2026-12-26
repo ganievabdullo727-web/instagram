@@ -5,47 +5,28 @@ import type {
   PasswordInput,
   RegisterInput,
 } from '@instagram/shared'
-
-import { randomBytes, createHash } from 'node:crypto'
 import * as argon2 from 'argon2'
 import { prisma } from '../../lib/prisma.js'
+import {
+  createSession,
+  hashToken,
+  newToken,
+  tooManyAttempts,
+  userFields,
+  type NewSession,
+} from './sessions.js'
 
-const userFields = {
-  id: true,
-  email: true,
-  username: true,
-  fullName: true,
-  avatarId: true,
-} as const
-function hashToken(token: string) {
-  return createHash('sha256').update(token).digest('hex')
-}
-function newSession() {
-  const token = randomBytes(32).toString('hex')
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-  return { token, expiresAt, tokenHash: hashToken(token) }
+export { findUserId } from './sessions.js'
+
+function hashPassword(password: string) {
+  return argon2.hash(password, { type: argon2.argon2id })
 }
 
-export type NewSession = { token: string; expiresAt: Date; user: CurrentUser }
-
-// Вызывают requireUser и Socket.IO · 001-AC7, 001-AC10
-// Найти сеанс по хешу токена. Нет сеанса или истёк срок — null.
-export async function findUserId(token: string): Promise<string | null> {
-  if (!/^[a-f0-9]{64}$/.test(token)) return null
-  const session = await prisma.session.findUnique({
-    where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
-    select: { userId: true },
-  })
-  return session?.userId ?? null
-}
-
-// POST /api/auth/register · 001-AC1, 001-AC2, 001-AC3, 001-AC11, 001-AC12
-// Занято — EMAIL_TAKEN или USERNAME_TAKEN, в том числе при двух одновременных запросах.
-// Пароль хешировать готовой библиотекой. Токен — 32 случайных байта, в базу писать его хеш.
+// Аккаунти нав. Email ё ном банд бошад, кодашро мегӯем.
 export async function register(input: RegisterInput): Promise<NewSession | ErrorCode> {
   const { email, username, fullName, password } = input
-  const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
-  const { token, expiresAt, tokenHash } = newSession()
+  const passwordHash = await hashPassword(password)
+  const { token, expiresAt, tokenHash } = newToken()
   try {
     const user = await prisma.user.create({
       data: {
@@ -66,43 +47,33 @@ export async function register(input: RegisterInput): Promise<NewSession | Error
   }
 }
 
-// POST /api/auth/login · 001-AC4, 001-AC5, 001-AC12, 001-AC13
-// login — email или username. Любая ошибка — WRONG_LOGIN без уточнения.
-// После 10 ошибок за 15 минут для пары логин и адрес — TOO_MANY_ATTEMPTS.
+// login — email ё username. Чӣ нодуруст буд, намегӯем: ҳамеша WRONG_LOGIN.
 export async function login(input: LoginInput, address: string): Promise<NewSession | ErrorCode> {
   const found = await prisma.user.findFirst({
     where: { OR: [{ email: input.login }, { username: input.login }] },
-    select: { ...userFields, passwordHash: true },
+    select: { ...userFields, passwordHash: true, bannedAt: true },
   })
-  if (!found) return 'WRONG_LOGIN'
-  const { passwordHash, ...user } = found
-  const since = new Date(Date.now() - 15 * 60 * 1000)
-  const pair = { login: user.id, address }
-  const attempts = await prisma.loginAttempt.count({ where: { ...pair, createdAt: { gt: since } } })
-  if (attempts >= 10) return 'TOO_MANY_ATTEMPTS'
+  if (!found?.passwordHash) return 'WRONG_LOGIN'
+  const { passwordHash, bannedAt, ...user } = found
+  if (await tooManyAttempts(user.id, address)) return 'TOO_MANY_ATTEMPTS'
   if (!(await argon2.verify(passwordHash, input.password))) {
-    await prisma.loginAttempt.create({ data: pair })
+    await prisma.loginAttempt.create({ data: { login: user.id, address } })
     return 'WRONG_LOGIN'
   }
-  const { token, tokenHash, expiresAt } = newSession()
-  await prisma.session.create({ data: { userId: user.id, tokenHash, expiresAt } })
-  return { user, token, expiresAt }
+  if (bannedAt) return 'BANNED'
+  return createSession(user)
 }
 
-// GET /api/auth/me · 001-AC4
 export async function getCurrentUser(userId: string): Promise<CurrentUser | ErrorCode> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: userFields })
   return user ?? 'UNAUTHORIZED'
 }
 
-// POST /api/auth/logout · 001-AC10
-// Удалить только этот сеанс. Вместе с 012 отключить его события.
+// Танҳо аз ҳамин браузер мебароем.
 export async function logout(token: string): Promise<void> {
   await prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } })
 }
 
-// PATCH /api/auth/password · 001-AC8, 001-AC9
-// Текущий пароль не подошёл — WRONG_PASSWORD, старый пароль остаётся.
 export async function changePassword(
   userId: string,
   input: PasswordInput,
@@ -111,14 +82,35 @@ export async function changePassword(
     where: { id: userId },
     select: { passwordHash: true },
   })
-  if (!user || !(await argon2.verify(user.passwordHash, input.currentPassword)))
-    return 'WRONG_PASSWORD'
+  if (!user?.passwordHash) return 'WRONG_PASSWORD'
+  if (!(await argon2.verify(user.passwordHash, input.currentPassword))) return 'WRONG_PASSWORD'
   if (input.currentPassword === input.newPassword) return 'VALIDATION'
-  const passwordHash = await argon2.hash(input.newPassword, { type: argon2.argon2id })
+  const passwordHash = await hashPassword(input.newPassword)
+  // Ду дархости якбора: танҳо якумаш мегузарад.
   const changed = await prisma.user.updateMany({
     where: { id: userId, passwordHash: user.passwordHash },
     data: { passwordHash },
   })
   if (!changed.count) return 'WRONG_PASSWORD'
-  return undefined
+}
+
+// Одам линки email-ро кушод: 15 дақиқа пароли навро бе пароли кӯҳна гузошта метавонад.
+// Баъд ҳамаи браузерҳои дигар аз аккаунт мебароянд.
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<ErrorCode | undefined> {
+  const tokenHash = hashToken(token)
+  const session = await prisma.session.findFirst({
+    where: { tokenHash, resetUntil: { gt: new Date() } },
+    select: { userId: true },
+  })
+  if (!session) return 'FORBIDDEN'
+  const { userId } = session
+  const passwordHash = await hashPassword(newPassword)
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+    prisma.session.deleteMany({ where: { userId, tokenHash: { not: tokenHash } } }),
+    prisma.session.update({ where: { tokenHash }, data: { resetUntil: null } }),
+  ])
 }

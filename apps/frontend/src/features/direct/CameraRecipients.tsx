@@ -2,9 +2,8 @@
 
 import { Check } from 'lucide-react'
 import type { Conversation } from '@instagram/shared'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { getMediaUrl } from '@/features/media/media.api'
+import UserAvatar from '@/features/interface/UserAvatar'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 
@@ -44,10 +43,10 @@ export default function CameraRecipients({
             onClick={() => handleSelect(el.id)}
           >
             <span className="relative">
-              <Avatar className={cn('size-13', isSelected(el.id) && 'ring-2 ring-primary')}>
-                {el.user.avatarId && <AvatarImage src={getMediaUrl(el.user.avatarId)} alt="" />}
-                <AvatarFallback>{el.user.username.slice(0, 1).toUpperCase()}</AvatarFallback>
-              </Avatar>
+              <UserAvatar
+                user={el.user}
+                className={cn('size-13', isSelected(el.id) && 'ring-2 ring-primary')}
+              />
               {isSelected(el.id) && (
                 <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary">
                   <Check className="size-3" />

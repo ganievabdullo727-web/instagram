@@ -1,83 +1,14 @@
 // 011 · Direct · Dev 3 · Daler
 // Звонок один на всю вкладку, поэтому он хранится в Zustand: начать его можно из чата, а окно видно
 // на любой странице. Голос и видео идут напрямую между браузерами через WebRTC.
-import type { CallEvent, CallSignal, UserCard } from '@instagram/shared'
 import { create } from 'zustand'
-import { socket } from '@/features/notifications/live-events'
-
-export interface Call {
-  id: string
-  conversationId: string
-  user: UserCard
-  video: boolean
-  // Звоним мы, звонят нам, соединяемся, разговор.
-  status: 'CALLING' | 'RINGING' | 'CONNECTING' | 'ACTIVE'
-}
-
-interface CallZustand {
-  call: Call | null
-  localStream: MediaStream | null
-  remoteStream: MediaStream | null
-  micOn: boolean
-  cameraOn: boolean
-  // Почему звонок закончился. Окно показывает и убирает это сообщение.
-  notice: string
-  startCall: (conversationId: string, user: UserCard, video: boolean) => Promise<void>
-  acceptCall: () => Promise<void>
-  endCall: () => void
-  handleEvent: (event: CallEvent) => Promise<void>
-  toggleMic: () => void
-  toggleCamera: () => void
-  clearNotice: () => void
-}
+import { createPeer, getDescription, stopStream } from '@/lib/webrtc'
+import { getMedia, lost, noMedia, sendCall, type Call, type CallZustand } from './call'
 
 const ringTime = 35_000
 const connectTime = 20_000
-const gatherTime = 2_000
-const noMedia = 'Нет доступа к микрофону. На телефоне сайт нужно открыть по HTTPS.'
-const lost = 'Не удалось соединиться.'
-
 let connection: RTCPeerConnection | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
-
-// Нет камеры или она занята — говорим голосом. Нет и микрофона — звонить нельзя.
-async function getMedia(video: boolean) {
-  try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true, video })
-  } catch {
-    if (!video) return null
-  }
-  try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true })
-  } catch {
-    return null
-  }
-}
-
-function stopStream(stream: MediaStream | null) {
-  for (const el of stream?.getTracks() ?? []) el.stop()
-}
-
-function send(call: Call, kind: CallSignal['kind'], data?: string) {
-  const { id, conversationId, video } = call
-  const signal: CallSignal = { callId: id, conversationId, kind, video, data }
-  socket.emit('call', signal)
-}
-
-// Описание отправляем вместе с адресами, поэтому сначала ждём, пока браузер их соберёт.
-async function getDescription(peer: RTCPeerConnection) {
-  if (peer.iceGatheringState !== 'complete') {
-    await new Promise<void>((resolve) => {
-      const wait = setTimeout(resolve, gatherTime)
-      peer.onicegatheringstatechange = () => {
-        if (peer.iceGatheringState !== 'complete') return
-        clearTimeout(wait)
-        resolve()
-      }
-    })
-  }
-  return JSON.stringify(peer.localDescription)
-}
 
 const empty = { call: null, localStream: null, remoteStream: null, micOn: true, cameraOn: true }
 
@@ -94,9 +25,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
   const isCurrent = (call: Call) => get().call?.id === call.id
 
   const connect = (call: Call) => {
-    // STUN сообщает браузеру его внешний адрес, иначе звонок соединяется только внутри одной сети.
-    // shortcut: без TURN, добавить, если сети обоих запрещают прямое соединение.
-    const peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
+    const peer = createPeer()
     connection = peer
     peer.ontrack = ({ streams }) => set({ remoteStream: streams[0] })
     peer.onconnectionstatechange = () => {
@@ -106,7 +35,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
         set({ call: { ...call, status: 'ACTIVE' } })
       }
       if (peer.connectionState === 'failed') {
-        send(call, 'END')
+        sendCall(call, 'END')
         finish('Связь прервалась.')
       }
     }
@@ -127,7 +56,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
     if (call.video && !hasCamera) peer.addTransceiver('video', { direction: 'recvonly' })
     await peer.setLocalDescription(await peer.createOffer())
     const data = await getDescription(peer)
-    if (connection === peer) send(call, 'OFFER', data)
+    if (connection === peer) sendCall(call, 'OFFER', data)
   }
 
   const sendAnswer = async (call: Call, data: string) => {
@@ -136,13 +65,13 @@ export const useCallZustand = create<CallZustand>((set, get) => {
     addTracks(peer)
     await peer.setLocalDescription(await peer.createAnswer())
     const answer = await getDescription(peer)
-    if (connection === peer) send(call, 'ANSWER', answer)
+    if (connection === peer) sendCall(call, 'ANSWER', answer)
   }
 
   const waitConnection = (call: Call) => {
     clearTimeout(timer)
     timer = setTimeout(() => {
-      send(call, 'END')
+      sendCall(call, 'END')
       finish(lost)
     }, connectTime)
   }
@@ -163,9 +92,9 @@ export const useCallZustand = create<CallZustand>((set, get) => {
       if (!isCurrent(call)) return stopStream(localStream)
       if (!localStream) return finish(noMedia)
       set({ localStream })
-      send(call, 'RING')
+      sendCall(call, 'RING')
       timer = setTimeout(() => {
-        send(call, 'END')
+        sendCall(call, 'END')
         finish('Собеседник не отвечает.')
       }, ringTime)
     },
@@ -179,18 +108,18 @@ export const useCallZustand = create<CallZustand>((set, get) => {
       const localStream = navigator.mediaDevices ? await getMedia(call.video) : null
       if (!isCurrent(call)) return stopStream(localStream)
       if (!localStream) {
-        send(call, 'DECLINE')
+        sendCall(call, 'DECLINE')
         return finish(noMedia)
       }
       set({ localStream })
-      send(call, 'ACCEPT')
+      sendCall(call, 'ACCEPT')
       waitConnection(call)
     },
 
     endCall: () => {
       const { call } = get()
       if (!call) return
-      send(call, call.status === 'RINGING' ? 'DECLINE' : 'END')
+      sendCall(call, call.status === 'RINGING' ? 'DECLINE' : 'END')
       finish()
     },
 
@@ -199,7 +128,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
       const { callId: id, conversationId, user, video, kind, data } = event
       if (kind === 'RING') {
         const next: Call = { id, conversationId, user, video, status: 'RINGING' }
-        if (call) return send(next, 'BUSY')
+        if (call) return sendCall(next, 'BUSY')
         set({ call: next, notice: '' })
         timer = setTimeout(() => finish('Пропущенный звонок.'), ringTime)
         return
@@ -214,7 +143,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
       if (kind === 'UNAVAILABLE') return finish('Собеседник сейчас не в сети.')
       if (kind === 'BUSY') {
         // У собеседника могла звонить ещё одна вкладка.
-        send(call, 'END')
+        sendCall(call, 'END')
         return finish('Собеседник уже разговаривает.')
       }
       try {
@@ -228,7 +157,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
         if (kind === 'ANSWER' && data) await connection?.setRemoteDescription(JSON.parse(data))
       } catch {
         if (!isCurrent(call)) return
-        send(call, 'END')
+        sendCall(call, 'END')
         finish(lost)
       }
     },

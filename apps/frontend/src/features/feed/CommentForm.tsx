@@ -8,8 +8,9 @@ import type { Comment, ErrorCode } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
-import { createComment } from './feed.api'
+import { createComment, type CommentType } from './comments.api'
 
 const schema = z.object({
   text: z.string().trim().min(1, 'Введите текст').max(2200, 'Не больше 2200 символов'),
@@ -17,7 +18,8 @@ const schema = z.object({
 type CommentInput = z.infer<typeof schema>
 
 interface CommentFormProps {
-  postId: string
+  type: CommentType
+  id: string
   parentId?: string
   missing?: boolean
   onCreated: (comment: Comment) => void
@@ -25,12 +27,14 @@ interface CommentFormProps {
 }
 
 export default function CommentForm({
-  postId,
+  type,
+  id,
   parentId,
   missing,
   onCreated,
   onAccessError,
 }: CommentFormProps) {
+  const { t } = useText()
   const [error, setError] = useState('')
   const {
     register,
@@ -41,13 +45,13 @@ export default function CommentForm({
     resolver: zodResolver(schema),
     defaultValues: { text: '' },
   })
-  const fieldId = 'comment-' + (parentId ?? postId)
-  const label = parentId ? 'Ваш ответ' : 'Добавьте комментарий'
+  const fieldId = 'comment-' + (parentId ?? id)
+  const label = t(parentId ? 'Ваш ответ' : 'Добавьте комментарий')
 
   const onSubmit = async (data: CommentInput) => {
     if (isSubmitting || missing) return
     setError('')
-    const result = await createComment(postId, { text: data.text, parentId })
+    const result = await createComment(type, id, { text: data.text, parentId })
     if (typeof result === 'string') {
       onAccessError(result)
       return setError(errorMessages[result])
@@ -57,36 +61,35 @@ export default function CommentForm({
   }
 
   return (
-    <form className="grid min-w-0 gap-1 border-t py-2" onSubmit={handleSubmit(onSubmit)}>
+    <form
+      className="flex min-w-0 flex-wrap items-end gap-x-1 border-t py-1"
+      onSubmit={handleSubmit(onSubmit)}
+    >
       <Label htmlFor={fieldId} className="sr-only">
         {label}
       </Label>
       <Textarea
         id={fieldId}
+        rows={1}
         placeholder={label + '…'}
         readOnly={isSubmitting}
         aria-invalid={!!errors.text}
-        className="min-h-11 resize-none border-0 p-2 text-base shadow-none md:text-sm"
+        className="max-h-32 min-h-11 flex-1 resize-none border-0 px-1 py-3 text-base shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
         {...register('text')}
       />
-      {errors.text && (
-        <p role="alert" className="text-destructive">
-          {errors.text.message}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
       <Button
         type="submit"
         variant="ghost"
         disabled={isSubmitting || missing}
-        className="h-11 justify-self-end text-primary md:h-9"
+        className="h-11 font-semibold text-link"
       >
-        {isSubmitting ? 'Отправка…' : 'Опубликовать'}
+        {t(isSubmitting ? 'Отправка…' : 'Опубликовать')}
       </Button>
+      {(errors.text || error) && (
+        <p role="alert" className="w-full text-destructive">
+          {t(errors.text?.message ?? error)}
+        </p>
+      )}
     </form>
   )
 }

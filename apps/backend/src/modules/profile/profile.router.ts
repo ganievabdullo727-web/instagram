@@ -8,12 +8,10 @@ import { cursorQuery, getField, username } from '../../lib/validation.js'
 import {
   getFollowers,
   getFollowing,
-  getProfile,
   getProfilePosts,
   getProfileReels,
-  getProfileSettings,
-  updateProfile,
-} from './profile.service.js'
+} from './profile-lists.service.js'
+import { getProfile, getProfileSettings, updateProfile } from './profile.service.js'
 
 const usernameParams = z.object({ username })
 const settingsBody = z.strictObject({

@@ -11,6 +11,8 @@ export type NotificationKind =
   | 'FOLLOW'
   | 'FOLLOW_REQUEST'
   | 'REQUEST_ACCEPTED'
+  | 'MENTION'
+  | 'LIVE'
 
 export type Notification = {
   id: string
@@ -35,7 +37,14 @@ export type NotificationPage = {
 // Сигнал Socket.IO из ADR 001. Содержимое клиент запрашивает через API.
 export type LiveEvent = {
   id: string
-  kind: NotificationKind | 'MESSAGE' | 'MESSAGE_DELETED' | 'MESSAGE_READ' | 'REACTION'
+  kind:
+    | NotificationKind
+    | 'MESSAGE'
+    | 'MESSAGE_DELETED'
+    | 'MESSAGE_READ'
+    | 'REACTION'
+    | 'CHAT_CHANGED'
+    | 'CHAT_DELETED'
   actorId: string
   recipientId: string
   targetId: string

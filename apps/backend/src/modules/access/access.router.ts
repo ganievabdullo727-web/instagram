@@ -12,7 +12,7 @@ import {
   rejectFollowRequest,
   removeFollower,
   unfollowUser,
-} from './access.service.js'
+} from './follows.service.js'
 
 const userIdParams = z.object({ userId: z.uuid() })
 const requestIdParams = z.object({ requestId: z.uuid() })

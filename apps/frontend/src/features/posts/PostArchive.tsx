@@ -3,12 +3,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Archive, Copy, Play } from 'lucide-react'
+import { Archive } from 'lucide-react'
 import type { GridPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import GridThumb from '@/features/interface/GridThumb'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
-import { getMediaUrl } from '@/features/media/media.api'
 import { getPostArchivePage } from './posts.api'
 
 interface PostArchiveProps {
@@ -16,6 +17,7 @@ interface PostArchiveProps {
 }
 
 export default function PostArchive({ initialPage }: PostArchiveProps) {
+  const { t } = useText()
   const router = useRouter()
   const initial = {
     source: initialPage,
@@ -53,10 +55,10 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
       {/* Разделы архива */}
       <TabsList variant="line" className="h-11 w-full border-b">
         <TabsTrigger value="posts" className="md:max-w-40">
-          Публикации
+          {t('Публикации')}
         </TabsTrigger>
         <TabsTrigger value="stories" className="md:max-w-40">
-          Истории
+          {t('Истории')}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="posts" className="flex flex-col gap-3">
@@ -66,39 +68,10 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
             <Link
               key={el.id}
               href={'/p/' + el.id}
-              aria-label="Публикация"
+              aria-label={t('Публикация')}
               className="relative aspect-square overflow-hidden bg-muted hover:opacity-80 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {el.mediaKind === 'VIDEO' ? (
-                <video
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="size-full object-cover"
-                  src={getMediaUrl(el.mediaId)}
-                />
-              ) : (
-                <picture className="block size-full">
-                  <img
-                    className="size-full object-cover"
-                    src={getMediaUrl(el.mediaId)}
-                    alt=""
-                    loading="lazy"
-                  />
-                </picture>
-              )}
-              {el.mediaCount > 1 && (
-                <Copy
-                  className="absolute top-2 right-2 size-5 text-primary-foreground"
-                  aria-hidden
-                />
-              )}
-              {el.mediaCount === 1 && el.mediaKind === 'VIDEO' && (
-                <Play
-                  className="absolute top-2 right-2 size-5 fill-current text-primary-foreground"
-                  aria-hidden
-                />
-              )}
+              <GridThumb item={el} />
             </Link>
           ))}
         </div>
@@ -106,12 +79,12 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
         {items.length === 0 && !error && !saving && (
           <div className="flex flex-col items-center gap-4 py-12">
             <Archive className="size-12" aria-hidden />
-            <p>В архиве пока нет публикаций.</p>
+            <p>{t('В архиве пока нет публикаций.')}</p>
           </div>
         )}
         {error && (
           <p role="alert" className="text-center text-destructive">
-            {errorMessages.SERVER_ERROR}
+            {t(errorMessages.SERVER_ERROR)}
           </p>
         )}
         {(cursor || error) && (
@@ -122,8 +95,8 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
             disabled={saving}
             onClick={handleLoadMore}
           >
-            {saving && 'Загрузка…'}
-            {!saving && (error ? 'Повторить' : 'Показать ещё')}
+            {saving && t('Загрузка…')}
+            {!saving && t(error ? 'Повторить' : 'Показать ещё')}
           </Button>
         )}
       </TabsContent>

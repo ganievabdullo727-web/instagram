@@ -1,16 +1,15 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { SearchHistoryItem, UserCard } from '@instagram/shared'
 import { Search, X } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { getMediaUrl } from '@/features/media/media.api'
+import { useText } from '@/features/preferences/PreferencesProvider'
+import SearchTags from '@/features/tags/SearchTags'
 import SearchHistory from './SearchHistory'
+import SearchResults from './SearchResults'
 import { searchUsers } from './search.api'
 
 interface SearchResult {
@@ -23,6 +22,7 @@ interface SearchBoxProps {
 }
 
 export default function SearchBox({ initialHistory }: SearchBoxProps) {
+  const { t } = useText()
   const input = useRef<HTMLInputElement>(null)
   const [initialItems, setInitialItems] = useState(initialHistory)
   const [query, setQuery] = useState('')
@@ -31,10 +31,12 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const text = query.trim()
+  // «#...» — ҷустуҷӯи хештег, на одам.
+  const isTag = text.startsWith('#')
   const currentResult = result?.query === text ? result : null
 
   useEffect(() => {
-    if (!text) return
+    if (!text || isTag) return
 
     let active = true
     const timer = setTimeout(async () => {
@@ -46,7 +48,7 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
       active = false
       clearTimeout(timer)
     }
-  }, [text, attempt])
+  }, [text, isTag, attempt])
 
   const handleChange = (value: string) => {
     if (value.trim() !== text) {
@@ -63,7 +65,7 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!text || saving) return
+    if (!text || isTag || saving) return
     setSaving(true)
     setSaveFailed(false)
     const users = await searchUsers(text, 'submit')
@@ -78,16 +80,16 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
   }
 
   return (
-    <section role="search" aria-label="Поиск по аккаунтам" className="grid min-w-0 gap-4">
+    <section role="search" aria-label={t('Поиск по аккаунтам')} className="grid min-w-0 gap-4">
       <form className="relative flex items-center" onSubmit={handleSubmit}>
         <Label htmlFor="search-users" className="sr-only">
-          Поиск пользователей
+          {t('Поиск пользователей')}
         </Label>
         <Button
           type="submit"
           variant="ghost"
           size="icon"
-          aria-label="Найти"
+          aria-label={t('Найти')}
           disabled={!text || saving}
           className="absolute left-1 size-11 text-muted-foreground"
         >
@@ -98,7 +100,7 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
           type="search"
           id="search-users"
           aria-invalid={currentResult?.users === null}
-          placeholder="Имя или имя пользователя"
+          placeholder={t('Имя или #хештег')}
           autoComplete="off"
           enterKeyHint="search"
           maxLength={100}
@@ -111,7 +113,7 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Очистить запрос"
+            aria-label={t('Очистить запрос')}
             className="absolute right-1 size-11 text-muted-foreground"
             onClick={() => handleSelect('')}
           >
@@ -121,68 +123,23 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
       </form>
       {saveFailed && (
         <p role="alert" className="text-sm text-destructive">
-          Не удалось сохранить запрос в историю.
+          {t('Не удалось сохранить запрос в историю.')}
         </p>
       )}
       {!text && saving && (
         <p role="status" className="text-sm text-muted-foreground">
-          Обновляем историю…
+          {t('Обновляем историю…')}
         </p>
       )}
       {!text && !saving && <SearchHistory initialItems={initialItems} onSelect={handleSelect} />}
-      {text && !currentResult && (
-        <div role="status" className="flex items-center gap-3 rounded-lg border p-3">
-          <span className="sr-only">Ищем пользователей…</span>
-          <Skeleton
-            aria-hidden="true"
-            className="size-10 rounded-full motion-reduce:animate-none"
-          />
-          <Skeleton aria-hidden="true" className="h-4 w-32 motion-reduce:animate-none" />
-        </div>
+      {text && !isTag && (
+        <SearchResults
+          users={currentResult?.users}
+          loading={!currentResult}
+          onRetry={handleRetry}
+        />
       )}
-      {currentResult?.users === null && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-          <p role="alert" className="flex-1 text-sm text-destructive">
-            Не удалось выполнить поиск.
-          </p>
-          <Button type="button" variant="outline" className="min-h-11" onClick={handleRetry}>
-            Повторить поиск
-          </Button>
-        </div>
-      )}
-      {currentResult?.users?.length === 0 && (
-        <p
-          role="status"
-          className="rounded-lg border border-dashed px-3 py-5 text-center text-sm text-muted-foreground"
-        >
-          Ничего не найдено.
-        </p>
-      )}
-      {currentResult?.users && currentResult.users.length > 0 && (
-        <ul aria-label="Результаты поиска" className="divide-y rounded-xl border px-3">
-          {currentResult.users.map((el) => (
-            <li key={el.id}>
-              <Link
-                href={'/profile/' + el.username}
-                className="flex min-w-0 items-center gap-3 rounded-md py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-              >
-                <Avatar className="size-10">
-                  {el.avatarId && (
-                    <AvatarImage src={getMediaUrl(el.avatarId)} alt="" className="object-cover" />
-                  )}
-                  <AvatarFallback aria-hidden="true">
-                    {el.username.slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 wrap-anywhere">
-                  <p className="font-semibold">{el.username}</p>
-                  <p className="text-sm text-muted-foreground">{el.fullName}</p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {isTag && <SearchTags key={text} query={text.slice(1)} />}
     </section>
   )
 }

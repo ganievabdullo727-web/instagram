@@ -124,8 +124,8 @@ test('[011-AC1] [011-AC10] [011-AC11] [011-AC14] [011-AC15] переписка �
     // Отмена видна обоим и сохраняется после перезагрузки.
     await mine.hover()
     await mine.getByRole('button', { name: 'Действия с сообщением' }).click()
-    await page.getByRole('menuitem', { name: 'Отменить отправку' }).click()
-    await page.getByRole('button', { name: 'Отменить отправку' }).click()
+    await page.getByRole('menuitem', { name: 'Удалить' }).click()
+    await page.getByRole('button', { name: 'Удалить у всех' }).click()
     await expect(friend.getByRole('article')).toHaveCount(3, { timeout: 5000 })
     await expect(page.getByRole('article')).toHaveCount(3)
     await friend.reload()

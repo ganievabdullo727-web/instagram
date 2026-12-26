@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { FollowState } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import DialogEndFollow from './DialogEndFollow'
 import { toggleFollow } from './access.api'
@@ -21,6 +22,7 @@ export default function FollowButton({
   followState,
   followsMe,
 }: FollowButtonProps) {
+  const { t } = useText()
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -48,11 +50,11 @@ export default function FollowButton({
         onClick={handleFollow}
         className="min-h-11 w-full text-sm font-semibold md:min-h-9"
       >
-        {followsMe ? 'Подписаться в ответ' : 'Подписаться'}
+        {t(followsMe ? 'Подписаться в ответ' : 'Подписаться')}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </>

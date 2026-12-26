@@ -5,15 +5,8 @@ import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'
 import { sendError } from '../../lib/send-error.js'
 import { cursorQuery, getField } from '../../lib/validation.js'
-import {
-  archivePost,
-  createPost,
-  deletePost,
-  getPost,
-  getPostArchive,
-  restorePost,
-  updatePost,
-} from './posts.service.js'
+import { archivePost, getPostArchive, restorePost } from './archive.service.js'
+import { createPost, deletePost, getPost, updatePost } from './posts.service.js'
 
 const postIdParams = z.object({ postId: z.uuid() })
 const createBody = z.object({

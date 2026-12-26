@@ -15,6 +15,7 @@ import {
 } from './profile.server'
 import ProfileHeader from './ProfileHeader'
 import ProfileHighlights from './ProfileHighlights'
+import T from '@/features/preferences/T'
 
 const usernameSchema = z
   .string()
@@ -58,9 +59,19 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
             aria-hidden
           />
           <div>
-            <h2 className="font-semibold">Это закрытый профиль</h2>
+            <h2 className="font-semibold">
+              <T
+                text={profile.blocked ? 'Вы заблокировали этот аккаунт' : 'Это закрытый профиль'}
+              />
+            </h2>
             <p className="text-muted-foreground">
-              Подпишитесь на этого пользователя, чтобы видеть его фото и видео.
+              <T
+                text={
+                  profile.blocked
+                    ? 'Разблокировать его можно в меню профиля.'
+                    : 'Подпишитесь на этого пользователя, чтобы видеть его фото и видео.'
+                }
+              />
             </p>
             {list && (
               <Button asChild variant="outline" className="mt-3 min-h-11">
@@ -69,14 +80,14 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
                     '/profile/' + profile.username + (activeTab === 'reels' ? '?tab=reels' : '')
                   }
                 >
-                  Вернуться к профилю
+                  <T text="Вернуться к профилю" />
                 </Link>
               </Button>
             )}
           </div>
         </section>
       )}
-      {process.env.TEAM_PREVIEW_DEMO === '1' && profile.canSeeContent && (
+      {profile.canSeeContent && (
         <ProfileHighlights key={profile.id} username={profile.username} isOwner={profile.isOwner} />
       )}
       {/* Вкладки и списки */}

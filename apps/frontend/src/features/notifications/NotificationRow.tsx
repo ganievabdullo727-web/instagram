@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import type { Notification } from '@instagram/shared'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { getMediaUrl } from '@/features/media/media.api'
+import UserAvatar from '@/features/interface/UserAvatar'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import { getTimeAgo } from './time'
@@ -17,14 +17,17 @@ const texts = {
   FOLLOW: 'подписался(-ась) на ваши обновления.',
   FOLLOW_REQUEST: 'хочет подписаться на вас.',
   REQUEST_ACCEPTED: 'принял(-а) ваш запрос на подписку.',
+  MENTION: 'упомянул(-а) вас.',
+  LIVE: 'сейчас в прямом эфире.',
 }
 
 // Куда ведёт запись. Недоступный объект открывает профиль того, кто совершил действие.
 function getHref(item: Notification, username: string) {
   if (item.kind === 'FOLLOW_REQUEST') return '/follow-requests'
+  if (item.kind === 'LIVE') return '/live/' + item.actor.username
   if (item.postId) return '/p/' + item.postId
   if (item.reelId) return '/reels/' + item.reelId
-  if (item.storyId) return '/stories/' + username
+  if (item.storyId) return '/stories/' + (item.kind === 'MENTION' ? item.actor.username : username)
   return '/profile/' + item.actor.username
 }
 
@@ -55,10 +58,7 @@ export default function NotificationRow({
         }}
       >
         {/* Кто */}
-        <Avatar className="size-11">
-          {actor.avatarId && <AvatarImage src={getMediaUrl(actor.avatarId)} alt="" />}
-          <AvatarFallback>{actor.username.slice(0, 1).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <UserAvatar user={actor} className="size-11" />
         {/* Что сделал */}
         <p className={cn('min-w-0 flex-1 wrap-anywhere', !item.read && 'font-medium')}>
           <span className="font-semibold">{actor.username}</span> {t(texts[item.kind])}{' '}

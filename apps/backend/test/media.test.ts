@@ -4,13 +4,8 @@ import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { app } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
-import {
-  checkMedia,
-  deleteMediaFile,
-  maxPhotoSize,
-  maxVideoSize,
-  maxVoiceSize,
-} from '../src/modules/media/media.service.js'
+import { maxPhotoSize, maxVideoSize, maxVoiceSize } from '../src/modules/media/media.files.js'
+import { checkMedia, deleteMediaFile } from '../src/modules/media/media.service.js'
 import { createVideo, createVoice, hideDuration, resizeVideo } from './sample-video.js'
 
 // Своя папка на диске, до загрузки сервера. Файлы других тестов, например 010, в неё не попадают,

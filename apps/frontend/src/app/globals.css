@@ -7,6 +7,8 @@
 
 @theme inline {
   --color-like: var(--like);
+  --color-link: var(--link);
+  --color-close-friend: var(--close-friend);
   --font-heading: var(--font-sans);
   --font-sans: -apple-system, 'Segoe UI', Roboto, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);

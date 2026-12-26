@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { deleteReel, deleteStory } from './stories-reels.api'
 
@@ -24,6 +25,7 @@ interface DeleteDialogProps {
 }
 
 export default function DeleteDialog({ id, type, onDeleted, onPause }: DeleteDialogProps) {
+  const { t } = useText()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -48,25 +50,27 @@ export default function DeleteDialog({ id, type, onDeleted, onPause }: DeleteDia
   return (
     <AlertDialog open={open} onOpenChange={handleOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Ещё" className="size-11">
+        <Button variant="ghost" size="icon" aria-label={t('Ещё')} className="size-11">
           <Ellipsis className="size-6" />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {type === 'STORY' ? 'Удалить историю?' : 'Удалить Reel?'}
+            {t(type === 'STORY' ? 'Удалить историю?' : 'Удалить Reel?')}
           </AlertDialogTitle>
-          <AlertDialogDescription>Восстановить публикацию будет нельзя.</AlertDialogDescription>
+          <AlertDialogDescription>
+            {t('Восстановить публикацию будет нельзя.')}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
           <p role="alert" className="text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={saving} className="h-11 md:h-9">
-            Отмена
+            {t('Отмена')}
           </AlertDialogCancel>
           <Button
             variant="destructive"
@@ -74,7 +78,7 @@ export default function DeleteDialog({ id, type, onDeleted, onPause }: DeleteDia
             disabled={saving}
             onClick={handleDelete}
           >
-            {saving ? 'Удаление…' : 'Удалить'}
+            {t(saving ? 'Удаление…' : 'Удалить')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

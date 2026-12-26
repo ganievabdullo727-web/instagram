@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { app } from './app.js'
 import { startDirectEvents } from './modules/direct/direct.events.js'
+import { startLiveEvents } from './modules/live/live.events.js'
 import { startEvents } from './modules/notifications/notifications.events.js'
 
 const port = Number(process.env.PORT ?? '4000')
@@ -8,7 +9,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT должен быть целым числом от 1 до 65535.')
 }
 const server = createServer(app)
-startDirectEvents(startEvents(server))
+const io = startEvents(server)
+startDirectEvents(io)
+startLiveEvents(io)
 
 // На Vercel сервер запускает платформа: ей нужен только экспорт.
 if (!process.env.VERCEL) {

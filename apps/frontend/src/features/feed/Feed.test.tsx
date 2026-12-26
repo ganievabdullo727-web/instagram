@@ -4,24 +4,14 @@ import type { Post } from '@instagram/shared'
 import { errorMessages } from '@/lib/error-messages'
 import PostCard from '@/features/posts/PostCard'
 import FeedList from './FeedList'
-import {
-  createComment,
-  deleteComment,
-  getCommentsPage,
-  getFeedPage,
-  getPostLikesPage,
-  getRepliesPage,
-  togglePostLike,
-} from './feed.api'
+import { createComment, deleteComment, getCommentsPage, getRepliesPage } from './comments.api'
+import { getFeedPage, getPostLikesPage, togglePostLike } from './feed.api'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('./comments.api')
 vi.mock('./feed.api', () => ({
   togglePostLike: vi.fn(),
   getPostLikesPage: vi.fn(),
-  getRepliesPage: vi.fn(),
-  createComment: vi.fn(),
-  deleteComment: vi.fn(),
-  getCommentsPage: vi.fn(),
   getFeedPage: vi.fn(),
 }))
 
@@ -114,6 +104,7 @@ test('[007-AC6][007-AC7][007-AC12] если исчез только родите
     parentId: null,
     author: post.author,
     postId: post.id,
+    reelId: null,
     createdAt: post.createdAt,
     liked: false,
     likeCount: 0,
@@ -146,6 +137,7 @@ test('[007-AC7] Escape во время удаления сохраняет по�
     parentId: null,
     author: post.author,
     postId: post.id,
+    reelId: null,
     createdAt: post.createdAt,
     liked: false,
     likeCount: 0,
@@ -179,6 +171,7 @@ test('[007-AC7] обновление того же поста убирает у�
     parentId: null,
     author: post.author,
     postId: post.id,
+    reelId: null,
     createdAt: post.createdAt,
     liked: false,
     likeCount: 0,

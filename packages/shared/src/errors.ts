@@ -16,6 +16,10 @@ export type ErrorCode =
   | 'FILE_TYPE'
   | 'FILE_TOO_LARGE'
   | 'FILE_TOO_LONG'
+  | 'BANNED'
+  | 'WRONG_CODE'
+  | 'SMS_FAILED'
+  | 'SOCIAL_FAILED'
   | 'NOT_READY'
   | 'SERVER_ERROR'
 

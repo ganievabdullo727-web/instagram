@@ -3,38 +3,18 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Camera, SquarePen } from 'lucide-react'
-import type {
-  Conversation,
-  ConversationPage,
-  CurrentUser,
-  Message,
-  PresenceEvent,
-} from '@instagram/shared'
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import type { Conversation, ConversationPage, CurrentUser, PresenceEvent } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
-import { getMediaUrl } from '@/features/media/media.api'
 import { listenEvents, socket } from '@/features/notifications/live-events'
-import { getTimeAgo } from '@/features/notifications/time'
 import { useCountersZustand } from '@/features/notifications/useCountersZustand'
-import type { TranslateText } from '@/features/preferences/language'
 import { useText } from '@/features/preferences/PreferencesProvider'
-import { cn } from '@/lib/utils'
+import ConversationRow from './ConversationRow'
 import DialogNewChat from './DialogNewChat'
 import DialogCamera from './DialogCamera'
 import DirectNotes from './DirectNotes'
 import { getConversationsPage } from './direct.api'
 
 const loadError = 'Не удалось загрузить диалоги.'
-
-// Короткая строка о последнем сообщении.
-function getPreview(message: Message, userId: string, t: TranslateText) {
-  let text = message.text
-  if (message.mediaKind === 'IMAGE') text = t('Фото')
-  if (message.mediaKind === 'AUDIO') text = t('Голосовое сообщение')
-  if (message.snapshot) text = t('Моментальный снимок')
-  if (!text) text = t('Публикация')
-  return message.senderId === userId ? t('Вы: {text}', { text }) : text
-}
 
 interface ConversationsListProps {
   initialPage: ConversationPage | null
@@ -143,50 +123,13 @@ export default function ConversationsList({
       {/* Диалоги */}
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {items.map((el) => (
-          <Link
+          <ConversationRow
             key={el.id}
-            href={'/direct/' + el.id}
-            aria-current={el.id === activeId ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-              el.id === activeId && 'bg-accent',
-            )}
-          >
-            <Avatar className="size-14">
-              {el.user.avatarId && <AvatarImage src={getMediaUrl(el.user.avatarId)} alt="" />}
-              <AvatarFallback>{el.user.username.slice(0, 1).toUpperCase()}</AvatarFallback>
-              {el.online && (
-                <AvatarBadge role="img" aria-label={t('В сети')} className="size-3.5" />
-              )}
-            </Avatar>
-            <span
-              className={cn('min-w-0 flex-1 text-[15px]', el.unreadCount > 0 && 'font-semibold')}
-            >
-              <span className="block truncate">{el.user.fullName || el.user.username}</span>
-              {el.lastMessage && (
-                <span
-                  className={cn(
-                    'flex gap-1 text-sm',
-                    el.unreadCount === 0 && 'text-muted-foreground',
-                  )}
-                >
-                  <span className="truncate">{getPreview(el.lastMessage, user.id, t)}</span>
-                  {now !== null && (
-                    <span className="shrink-0 font-normal text-muted-foreground">
-                      · {getTimeAgo(el.lastMessage.createdAt, now, t)}
-                    </span>
-                  )}
-                </span>
-              )}
-            </span>
-            {el.unreadCount > 0 && (
-              <span
-                role="img"
-                aria-label={t('Непрочитанных сообщений: {count}', { count: el.unreadCount })}
-                className="mr-1 size-2 shrink-0 rounded-full bg-primary"
-              />
-            )}
-          </Link>
+            chat={el}
+            userId={user.id}
+            active={el.id === activeId}
+            now={now}
+          />
         ))}
         {/* Пусто, ошибка, догрузка */}
         {items.length === 0 && !error && (

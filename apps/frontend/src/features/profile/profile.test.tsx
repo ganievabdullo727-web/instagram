@@ -40,6 +40,8 @@ const profile: Profile = {
   canSeeContent: false,
   followState: 'PENDING',
   followsMe: false,
+  blocked: false,
+  closeFriend: false,
   postCount: 3,
   followerCount: 5,
   followingCount: 7,

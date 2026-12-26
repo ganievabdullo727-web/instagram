@@ -5,25 +5,31 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { Reel } from '@instagram/shared'
 import BookmarkButton from '@/features/explore/BookmarkButton'
+import RichText from '@/features/interface/RichText'
 import { getMediaUrl } from '@/features/media/media.api'
 import { useText } from '@/features/preferences/PreferencesProvider'
+import ReportMenu from '@/features/safety/ReportMenu'
+import ShareButton from '@/features/share/ShareButton'
 import DeleteDialog from './DeleteDialog'
 import LikeButton from './LikeButton'
+import ReelComments from './ReelComments'
 import StoryAvatar from './StoryAvatar'
 
 interface ReelCardProps {
   reel: Reel
   isOwner: boolean
+  userId?: string
   onDelete?: (id: string) => void
 }
 
-export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
+export default function ReelCard({ reel, isOwner, userId, onDelete }: ReelCardProps) {
   const router = useRouter()
   const { t } = useText()
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
 
+  // Видео танҳо вақте мехонад, ки дар экран намоён аст.
   useEffect(() => {
     const player = video.current
     if (!player) return
@@ -41,7 +47,7 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
     return () => observer.disconnect()
   }, [reel.mediaId])
 
-  // Видео вне экрана грузит только метаданные, иногда ещё до того, как React начнёт слушать события.
+  // Видео метавонад пеш аз тайёр шудани React бор шавад, барои ҳамин ҳолаташро худамон мебинем.
   const checkVideo = (el: HTMLVideoElement | null) => {
     video.current = el
     if (!el) return
@@ -63,7 +69,7 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
             ref={checkVideo}
             src={getMediaUrl(reel.mediaId)}
             aria-label={reel.caption || 'Reel'}
-            className="h-full min-w-0 max-w-full object-contain"
+            className="h-full max-w-full min-w-0 object-contain"
             controls
             loop
             muted
@@ -86,6 +92,7 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
             </p>
           )}
         </div>
+        {/* Тугмаҳои тарафи рост */}
         <div className="flex flex-col items-center justify-end gap-1">
           <LikeButton
             id={reel.id}
@@ -94,6 +101,8 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
             likeCount={reel.likeCount}
             onUnavailable={handleRemove}
           />
+          {userId && <ReelComments reel={reel} userId={userId} onUnavailable={handleRemove} />}
+          <ShareButton content={{ reelId: reel.id }} path={'/reels/' + reel.id} userId={userId} />
           <BookmarkButton
             id={reel.id}
             type="REEL"
@@ -101,6 +110,7 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
             onUnavailable={handleRemove}
           />
           {isOwner && <DeleteDialog id={reel.id} type="REEL" onDeleted={handleRemove} />}
+          {!isOwner && <ReportMenu type="REEL" id={reel.id} />}
         </div>
       </div>
       <div className="grid min-w-0 gap-1 px-2 wrap-anywhere md:px-0">
@@ -112,7 +122,9 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
           {reel.author.username}
         </Link>
         {reel.caption && (
-          <p className="max-h-20 overflow-y-auto whitespace-pre-wrap">{reel.caption}</p>
+          <p className="max-h-20 overflow-y-auto whitespace-pre-wrap">
+            <RichText text={reel.caption} />
+          </p>
         )}
       </div>
     </article>

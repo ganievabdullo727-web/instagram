@@ -1,18 +1,10 @@
-import { X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from '@/components/ui/dialog'
-import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet'
 import UnreadBadge from '@/features/notifications/UnreadBadge'
 import { cn } from '@/lib/utils'
 import { useText } from '@/features/preferences/PreferencesProvider'
+import CreateMenu from './CreateMenu'
 import type { accountItems } from './nav-items'
 
 interface NavItemProps {
@@ -20,12 +12,6 @@ interface NavItemProps {
   mobile?: boolean
   username?: string
 }
-
-const choices = [
-  { id: 'post', href: '/create', label: 'Публикация' },
-  { id: 'story', href: '/create/story', label: 'История' },
-  { id: 'reel', href: '/create/reel', label: 'Reel' },
-]
 
 export default function NavItem({ item, username, mobile = false }: NavItemProps) {
   const { t } = useText()
@@ -48,73 +34,14 @@ export default function NavItem({ item, username, mobile = false }: NavItemProps
     active ? 'bg-accent font-semibold' : 'font-normal',
   )
 
-  if (item.id === 'create') {
-    const trigger = (
-      <Button variant="ghost" aria-label={t(item.label)} className={style}>
-        {content}
-      </Button>
-    )
-    if (mobile)
-      return (
-        <Sheet>
-          <SheetTrigger asChild>{trigger}</SheetTrigger>
-          <SheetContent
-            showCloseButton={false}
-            aria-describedby={undefined}
-            side="bottom"
-            className="gap-1 p-5 pb-[calc(20px+env(safe-area-inset-bottom))]"
-          >
-            <SheetTitle className="pb-3">{t('Создать')}</SheetTitle>
-            {choices.map((el) => (
-              <SheetClose key={el.id} asChild>
-                <Button asChild variant="ghost" className="h-11 justify-start">
-                  <Link href={el.href}>{t(el.label)}</Link>
-                </Button>
-              </SheetClose>
-            ))}
-            <SheetClose asChild>
-              <Button
-                aria-label={t('Закрыть')}
-                size="icon"
-                variant="ghost"
-                className="absolute top-2 right-2 size-11 md:size-9"
-              >
-                <X />
-              </Button>
-            </SheetClose>
-          </SheetContent>
-        </Sheet>
-      )
+  if (item.id === 'create')
     return (
-      <Dialog>
-        <DialogTrigger asChild>{trigger}</DialogTrigger>
-        <DialogContent
-          showCloseButton={false}
-          aria-describedby={undefined}
-          className="max-w-sm gap-1 rounded-xl"
-        >
-          <DialogTitle className="pb-3">{t('Создать')}</DialogTitle>
-          {choices.map((el) => (
-            <DialogClose key={el.id} asChild>
-              <Button asChild variant="ghost" className="h-11 justify-start">
-                <Link href={el.href}>{t(el.label)}</Link>
-              </Button>
-            </DialogClose>
-          ))}
-          <DialogClose asChild>
-            <Button
-              aria-label={t('Закрыть')}
-              size="icon"
-              variant="ghost"
-              className="absolute top-2 right-2 size-11 md:size-9"
-            >
-              <X />
-            </Button>
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
+      <CreateMenu mobile={mobile}>
+        <Button variant="ghost" aria-label={t(item.label)} className={style}>
+          {content}
+        </Button>
+      </CreateMenu>
     )
-  }
   return (
     <Button asChild variant="ghost" className={style}>
       <Link href={href} aria-label={t(item.label)} aria-current={active ? 'page' : undefined}>

@@ -4,9 +4,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prisma } from '../src/lib/prisma.js'
 import { canSeeContent } from '../src/modules/access/access.service.js'
 import { login } from '../src/modules/account/account.service.js'
-import { getMessages } from '../src/modules/direct/direct.service.js'
-import { getComments } from '../src/modules/feed/feed.service.js'
-import { deleteMediaFile, getMediaFile, mediaFolder } from '../src/modules/media/media.service.js'
+import { getMessages } from '../src/modules/direct/messages.service.js'
+import { getComments } from '../src/modules/comments/comments.service.js'
+import { mediaFolder } from '../src/modules/media/media.files.js'
+import { deleteMediaFile, getMediaFile } from '../src/modules/media/media.service.js'
 import { fillDatabase } from '../src/modules/seed/seed.service.js'
 
 const group = 'a' + randomUUID().slice(0, 7)
@@ -154,7 +155,7 @@ describe('010 seed', () => {
     expect(post.authorId).toBe(owner.id)
     expect(files.find((el) => el.purpose === 'STORY')?.story?.authorId).toBe(owner.id)
     expect(files.find((el) => el.kind === 'VIDEO')?.reel?.authorId).toBe(owner.id)
-    expect(await getComments(follower.id, post.id)).toMatchObject({
+    expect(await getComments(follower.id, { postId: post.id })).toMatchObject({
       items: [{ author: { id: follower.id }, text: 'Красивый кадр!' }],
     })
   })
@@ -164,6 +165,7 @@ describe('010 seed', () => {
     const chats = await prisma.conversation.findMany({ where: { firstUser: users } })
     expect(chats).toHaveLength(2)
     for (const el of chats) {
+      if (!el.firstUserId || !el.secondUserId) throw new Error('Чат без участников')
       const first = await getMessages(el.firstUserId, el.id)
       if (typeof first === 'string') throw new Error(first)
       expect(first.items).toMatchObject([

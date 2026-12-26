@@ -1,12 +1,14 @@
 'use client'
 
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { UploadedMedia } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import MediaView from '@/features/media/MediaView'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
+import { useDoubleTap } from './useDoubleTap'
 
 interface PostCarouselProps {
   media: UploadedMedia[]
@@ -15,71 +17,16 @@ interface PostCarouselProps {
   onDoubleLike?: () => void
 }
 
-interface Tap {
-  mediaId: string
-  pointerId: number
-  pointerType: string
-  time: number
-  x: number
-  y: number
-}
-
-const tapDelay = 350
-const maxMovement = 12
-const maxDistance = 24
-
 export default function PostCarousel({
   media,
   alt,
   inFeed = false,
   onDoubleLike,
 }: PostCarouselProps) {
+  const { t } = useText()
   const carousel = useRef<HTMLDivElement>(null)
   const [activeId, setActiveId] = useState(media[0]?.mediaId)
-  const [press, setPress] = useState<Tap | null>(null)
-  const [firstTap, setFirstTap] = useState<Tap | null>(null)
-
-  const handleCancel = () => {
-    setPress(null)
-    setFirstTap(null)
-  }
-
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>, mediaId: string) => {
-    if (!onDoubleLike) return
-    const isMedia =
-      event.target instanceof HTMLImageElement || event.target instanceof HTMLVideoElement
-    if (!isMedia || !event.isPrimary || event.button !== 0) return handleCancel()
-    setPress({
-      mediaId,
-      pointerId: event.pointerId,
-      pointerType: event.pointerType,
-      time: event.timeStamp,
-      x: event.clientX,
-      y: event.clientY,
-    })
-  }
-
-  const handlePointerUp = (event: PointerEvent<HTMLDivElement>, mediaId: string) => {
-    if (!press || !onDoubleLike) return
-    const dx = event.clientX - press.x
-    const dy = event.clientY - press.y
-    const moved = dx * dx + dy * dy > maxMovement * maxMovement
-    const held = event.timeStamp - press.time > tapDelay
-    const samePress = press.pointerId === event.pointerId && press.mediaId === mediaId
-    if (!samePress || moved || held) return handleCancel()
-
-    setPress(null)
-    // У двух касаний одного файла могут быть разные pointerId.
-    const sameFile = firstTap?.mediaId === mediaId && firstTap.pointerType === press.pointerType
-    if (!sameFile || press.time - firstTap.time > tapDelay) return setFirstTap(press)
-
-    const x = press.x - firstTap.x
-    const y = press.y - firstTap.y
-    if (x * x + y * y > maxDistance * maxDistance) return setFirstTap(press)
-
-    setFirstTap(null)
-    onDoubleLike()
-  }
+  const { handleCancel, handlePointerDown, handlePointerUp } = useDoubleTap(onDoubleLike)
 
   const handleMove = (index: number) => {
     const list = carousel.current
@@ -105,7 +52,7 @@ export default function PostCarousel({
         ref={carousel}
         onScroll={handleScroll}
         role="group"
-        aria-label="Файлы публикации"
+        aria-label={t('Файлы публикации')}
         className={cn(
           'flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]',
           inFeed
@@ -145,7 +92,7 @@ export default function PostCarousel({
                 variant="outline"
                 size="icon"
                 className="absolute left-2 size-11 rounded-full bg-background/90 md:size-9"
-                aria-label="Предыдущий файл"
+                aria-label={t('Предыдущий файл')}
                 onClick={() => handleMove(index - 1)}
               >
                 <ChevronLeft className="size-6" />
@@ -157,7 +104,7 @@ export default function PostCarousel({
                 variant="outline"
                 size="icon"
                 className="absolute right-2 size-11 rounded-full bg-background/90 md:size-9"
-                aria-label="Следующий файл"
+                aria-label={t('Следующий файл')}
                 onClick={() => handleMove(index + 1)}
               >
                 <ChevronRight className="size-6" />
@@ -168,14 +115,14 @@ export default function PostCarousel({
       </div>
       {/* Выбор файла в карусели */}
       {media.length > 1 && (
-        <div role="group" aria-label="Выбор файла" className="flex justify-center">
+        <div role="group" aria-label={t('Выбор файла')} className="flex justify-center">
           {media.map((el, index) => (
             <Button
               key={el.mediaId}
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={'Файл ' + (index + 1) + ' из ' + media.length}
+              aria-label={t('Файл {number} из {total}', { number: index + 1, total: media.length })}
               aria-current={activeId === el.mediaId}
               className="size-11 shrink focus-visible:ring-inset md:size-9"
               onClick={() => handleMove(index)}

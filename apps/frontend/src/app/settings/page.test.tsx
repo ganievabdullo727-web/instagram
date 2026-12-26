@@ -6,6 +6,8 @@ vi.mock('@/features/preferences/preferences.server', () => ({
   getText: async () => (value: string) => value,
 }))
 
+vi.mock('@/features/account/account.server', () => ({ getCurrentUser: async () => null }))
+
 test('[014-AC6] из настроек доступны профиль, пароль, язык, тема и выход', async () => {
   render(await SettingsPage())
   expect(screen.getByRole('link', { name: 'Редактировать профиль' }).getAttribute('href')).toBe(

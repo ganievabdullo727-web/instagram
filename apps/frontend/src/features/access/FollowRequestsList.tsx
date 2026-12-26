@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { FollowRequestPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { getFollowRequestsPage } from './access.api'
 import FollowRequestRow from './FollowRequestRow'
 
@@ -10,6 +11,7 @@ interface FollowRequestsListProps {
   initialPage: FollowRequestPage | null
 }
 export default function FollowRequestsList({ initialPage }: FollowRequestsListProps) {
+  const { t } = useText()
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor)
   const [saving, setSaving] = useState(false)
@@ -37,12 +39,12 @@ export default function FollowRequestsList({ initialPage }: FollowRequestsListPr
       ))}
       {items.length === 0 && !cursor && !error && (
         <p role="status" className="p-5 text-center">
-          Нет запросов на подписку.
+          {t('Нет запросов на подписку.')}
         </p>
       )}
       {error && (
         <p role="alert" className="p-3 text-center text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       {(cursor || error) && (
@@ -53,7 +55,7 @@ export default function FollowRequestsList({ initialPage }: FollowRequestsListPr
           className="min-h-11"
           onClick={handleLoadMore}
         >
-          {error ? 'Повторить' : 'Показать ещё'}
+          {t(error ? 'Повторить' : 'Показать ещё')}
         </Button>
       )}
     </section>

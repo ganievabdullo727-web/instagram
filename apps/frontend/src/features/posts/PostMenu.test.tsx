@@ -40,6 +40,16 @@ const post: Post = {
   archived: false,
 }
 
+const chat = {
+  title: null,
+  members: [],
+  isAdmin: false,
+  lastMessage: null,
+  canSend: true,
+  unreadCount: 0,
+  online: false,
+}
+
 test('[006-AC10] дата поста следует языку страницы и часовому поясу устройства', () => {
   const lang = document.documentElement.lang
   document.documentElement.lang = 'en'
@@ -156,7 +166,7 @@ test('[006-AC11] удаление требует подтверждения и �
 test('[006-AC12] передаёт в Direct только ID поста и сообщает об отказе', async () => {
   const user = { id: 'reader', username: 'reader', fullName: 'Читатель', avatarId: null }
   vi.mocked(getConversationsPage).mockResolvedValueOnce({
-    items: [{ id: 'chat', user, lastMessage: null, canSend: true, unreadCount: 0, online: false }],
+    items: [{ ...chat, id: 'chat', user }],
     nextCursor: null,
   })
   vi.mocked(sendMessage).mockResolvedValueOnce('CHAT_BLOCKED')
@@ -193,12 +203,9 @@ test('[006-AC12] повтор после отказа отправляет по�
   vi.mocked(getConversationsPage).mockResolvedValueOnce({ items: [], nextCursor: null })
   vi.mocked(searchUsers).mockResolvedValueOnce([user])
   vi.mocked(openConversation).mockResolvedValueOnce({
+    ...chat,
     id: 'opened',
     user,
-    lastMessage: null,
-    canSend: true,
-    unreadCount: 0,
-    online: false,
   })
   vi.mocked(sendMessage).mockResolvedValueOnce('SERVER_ERROR').mockResolvedValueOnce({
     id: 'message',
@@ -208,6 +215,13 @@ test('[006-AC12] повтор после отказа отправляет по�
     mediaId: null,
     mediaKind: null,
     postId: post.id,
+    reelId: null,
+    storyId: null,
+    replyTo: null,
+    forwarded: false,
+    openAt: null,
+    locked: false,
+    snapshot: null,
     createdAt: post.createdAt,
     readAt: null,
     reactions: [],

@@ -115,6 +115,8 @@ it('[002-AC4][002-AC5] закрытая карточка до и после за
       followerCount: 0,
       followingCount: 0,
       isOwner: false,
+      blocked: false,
+      closeFriend: false,
       isPrivate: true,
       followState,
       followsMe: false,

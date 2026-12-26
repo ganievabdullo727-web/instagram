@@ -8,10 +8,14 @@ datasource db {
   provider = "postgresql"
 }
 
-// Файл меняет только Dev 1 · Abdullo. Нужно новое поле — опишите его Abdullo.
 // После правки: npm run db:migrate, затем npm run db:generate.
 
 // ---------- Dev 1 · Abdullo · 001 Аккаунт, 002 Профиль ----------
+
+enum Role {
+  USER
+  ADMIN
+}
 
 enum Gender {
   MALE
@@ -20,18 +24,26 @@ enum Gender {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   // email и username храните в нижнем регистре: так работает 001-AC12.
-  email        String   @unique
-  username     String   @unique
+  // Бо телефон даромад — email надорад.
+  email        String?   @unique
+  username     String    @unique
   fullName     String
-  passwordHash String
-  bio          String   @default("")
-  website      String   @default("")
+  // Холӣ — одам бо Google ё СМС даромадааст, парол надорад.
+  passwordHash String?
+  // ID-и одам дар Supabase ва рақами телефонаш.
+  authId       String?   @unique
+  phone        String?   @unique
+  role         Role      @default(USER)
+  // Сана ҳаст — админ аккаунтро бастааст.
+  bannedAt     DateTime? @db.Timestamptz(3)
+  bio          String    @default("")
+  website      String    @default("")
   gender       Gender?
-  isPrivate    Boolean  @default(false)
-  avatarId     String?  @unique @db.Uuid
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  isPrivate    Boolean   @default(false)
+  avatarId     String?   @unique @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
 
   avatar                Media?             @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
   sessions              Session[]
@@ -59,16 +71,29 @@ model User {
   reactions             MessageReaction[]
   receivedNotifications Notification[]     @relation("Recipient")
   sentNotifications     Notification[]     @relation("Actor")
+  blocks                Block[]            @relation("Blocker")
+  blockedBy             Block[]            @relation("Blocked")
+  closeFriends          CloseFriend[]      @relation("CloseOwner")
+  closeFriendOf         CloseFriend[]      @relation("CloseFriend")
+  reports               Report[]           @relation("Reporter")
+  reportsAboutMe        Report[]           @relation("ReportedUser")
+  groupMembers          GroupMember[]
+  clearedChats          ClearedChat[]
+  hiddenMessages        HiddenMessage[]
+  pushDevices           PushDevice[]
+  lives                 Live[]
 
   @@index([fullName])
 }
 
 model Session {
   // Хеш токена из cookie. Сам токен в базу не пишите.
-  tokenHash String   @id
-  userId    String   @db.Uuid
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  expiresAt DateTime @db.Timestamptz(3)
+  tokenHash  String    @id
+  userId     String    @db.Uuid
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime  @db.Timestamptz(3)
+  // Баъди линки почта: то ин вақт пароли навро бе пароли кӯҳна гузоштан мумкин.
+  resetUntil DateTime? @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -150,6 +175,8 @@ model Post {
   comments Comment[]
   saved    SavedPost[]
   messages Message[]
+  tags     PostTag[]
+  reports  Report[]
 
   notifications Notification[]
 
@@ -184,22 +211,27 @@ model PostLike {
 
 model Comment {
   id        String   @id @default(uuid()) @db.Uuid
-  postId    String   @db.Uuid
+  // Яктояш пур аст: комментарий ё ба пост, ё ба Reel.
+  postId    String?  @db.Uuid
+  reelId    String?  @db.Uuid
   authorId  String   @db.Uuid
   // Пусто — обычный комментарий. Заполнено — ответ на комментарий того же поста.
   parentId  String?  @db.Uuid
   text      String
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post    Post?         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reel    Reel?         @relation(fields: [reelId], references: [id], onDelete: Cascade)
   author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   parent  Comment?      @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies Comment[]     @relation("Replies")
   likes   CommentLike[]
+  reports Report[]
 
   notifications Notification[]
 
   @@index([postId, createdAt, id])
+  @@index([reelId, createdAt, id])
   @@index([parentId, createdAt, id])
 }
 
@@ -248,6 +280,8 @@ model Story {
   id        String   @id @default(uuid()) @db.Uuid
   authorId  String   @db.Uuid
   mediaId   String   @unique @db.Uuid
+  // true — танҳо дӯстони наздик мебинанд.
+  closeOnly Boolean  @default(false)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   author            User                    @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -255,6 +289,8 @@ model Story {
   likes             StoryLike[]
   views             StoryView[]
   previewHighlights PreviewHighlightStory[]
+  messages          Message[]
+  reports           Report[]
 
   notifications Notification[]
 
@@ -292,10 +328,14 @@ model Reel {
   caption   String   @default("")
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media  Media       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  likes  ReelLike[]
-  saved  SavedReel[]
+  author   User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media    Media       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  likes    ReelLike[]
+  saved    SavedReel[]
+  comments Comment[]
+  messages Message[]
+  tags     ReelTag[]
+  reports  Report[]
 
   notifications Notification[]
 
@@ -319,15 +359,19 @@ model ReelLike {
 
 model Conversation {
   id           String   @id @default(uuid()) @db.Uuid
-  // Меньший ID всегда первый, иначе у пары появятся два диалога.
-  firstUserId  String   @db.Uuid
-  secondUserId String   @db.Uuid
+  // Чати дукаса: ID-и хурд аввал меистад, то барои ду кас ду чат нашавад. Дар гурӯҳ ҳарду холӣ.
+  firstUserId  String?  @db.Uuid
+  secondUserId String?  @db.Uuid
+  // Номи гурӯҳ. Холӣ — чати дукаса.
+  title        String?
   updatedAt    DateTime @default(now()) @db.Timestamptz(3)
 
-  firstUser    User              @relation("FirstUser", fields: [firstUserId], references: [id], onDelete: Cascade)
-  secondUser   User              @relation("SecondUser", fields: [secondUserId], references: [id], onDelete: Cascade)
+  firstUser    User?             @relation("FirstUser", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser   User?             @relation("SecondUser", fields: [secondUserId], references: [id], onDelete: Cascade)
   messages     Message[]
   restrictions ChatRestriction[]
+  members      GroupMember[]
+  cleared      ClearedChat[]
 
   @@unique([firstUserId, secondUserId])
   @@index([secondUserId])
@@ -338,10 +382,17 @@ model Message {
   conversationId String    @db.Uuid
   senderId       String    @db.Uuid
   text           String    @default("")
-  // Фото или голос. Вид файла записан в Media.kind.
-  mediaId        String?   @unique @db.Uuid
+  // Фото или голос. Вид файла записан в Media.kind. Дар forward якчанд паём як файл дорад.
+  mediaId        String?   @db.Uuid
   // Пост, которым поделились, 006-AC12.
   postId         String?   @db.Uuid
+  reelId         String?   @db.Uuid
+  storyId        String?   @db.Uuid
+  // Ба кадом паём ҷавоб аст.
+  replyToId      String?   @db.Uuid
+  forwarded      Boolean   @default(false)
+  // Капсулаи вақт: то ин сана қабулкунанда матнро намебинад.
+  openAt         DateTime? @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @db.Timestamptz(3)
   readAt         DateTime? @db.Timestamptz(3)
 
@@ -349,15 +400,61 @@ model Message {
   sender       User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
   media        Media?            @relation(fields: [mediaId], references: [id], onDelete: Restrict)
   post         Post?             @relation(fields: [postId], references: [id], onDelete: SetNull)
+  reel         Reel?             @relation(fields: [reelId], references: [id], onDelete: SetNull)
+  story        Story?            @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  replyTo      Message?          @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]         @relation("MessageReplies")
   reactions    MessageReaction[]
+  hidden       HiddenMessage[]
 
   @@index([conversationId, createdAt, id])
+  @@index([mediaId])
 }
 
 model MessageReaction {
   messageId String @db.Uuid
   userId    String @db.Uuid
   emoji     String
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+// Кӣ дар гурӯҳ ҳаст ва то кадом вақт хондааст.
+model GroupMember {
+  conversationId String   @db.Uuid
+  userId         String   @db.Uuid
+  isAdmin        Boolean  @default(false)
+  readAt         DateTime @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+// Одам чатро аз худаш нест кард: паёмҳои то ин сана ба ӯ дигар намоён нестанд.
+model ClearedChat {
+  conversationId String   @db.Uuid
+  userId         String   @db.Uuid
+  clearedAt      DateTime @default(now()) @db.Timestamptz(3)
+  // true — чат дар рӯйхат нест. Паёми нав ояд, false мешавад.
+  hidden         Boolean  @default(true)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+}
+
+// Одам як паёмро танҳо аз худаш нест кард.
+model HiddenMessage {
+  messageId String @db.Uuid
+  userId    String @db.Uuid
 
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -377,6 +474,8 @@ enum NotificationKind {
   FOLLOW
   FOLLOW_REQUEST
   REQUEST_ACCEPTED
+  MENTION
+  LIVE
 }
 
 model Notification {
@@ -438,7 +537,7 @@ model Media {
   postMedia PostMedia?
   story     Story?
   reel      Reel?
-  message   Message?
+  messages  Message[]
 
   @@index([ownerId, createdAt])
 }
@@ -474,4 +573,122 @@ model PreviewHighlightStory {
 
   @@id([highlightId, storyId])
   @@index([storyId])
+}
+
+// ---------- Хештегҳо ----------
+
+model PostTag {
+  postId String @db.Uuid
+  tag    String
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tag])
+  @@index([tag])
+}
+
+model ReelTag {
+  reelId String @db.Uuid
+  tag    String
+
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@id([reelId, tag])
+  @@index([tag])
+}
+
+// ---------- Бехатарӣ: блок, дӯстони наздик, жалоба ----------
+
+model Block {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model CloseFriend {
+  ownerId  String @db.Uuid
+  friendId String @db.Uuid
+
+  owner  User @relation("CloseOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  friend User @relation("CloseFriend", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, friendId])
+  @@index([friendId])
+}
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  NUDITY
+  VIOLENCE
+  FAKE
+  OTHER
+}
+
+// Жалоба ба админ меравад. userId — соҳиби чизе, ки аз он шикоят карданд.
+model Report {
+  id         String       @id @default(uuid()) @db.Uuid
+  reporterId String       @db.Uuid
+  userId     String       @db.Uuid
+  postId     String?      @db.Uuid
+  reelId     String?      @db.Uuid
+  storyId    String?      @db.Uuid
+  commentId  String?      @db.Uuid
+  reason     ReportReason
+  text       String       @default("")
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+  // Холӣ — админ ҳоло надидааст.
+  closedAt   DateTime?    @db.Timestamptz(3)
+
+  reporter User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  user     User     @relation("ReportedUser", fields: [userId], references: [id], onDelete: Cascade)
+  post     Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
+  reel     Reel?    @relation(fields: [reelId], references: [id], onDelete: SetNull)
+  story    Story?   @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  comment  Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
+
+  @@index([closedAt, createdAt, id])
+}
+
+// ---------- Push ва эфир ----------
+
+// Браузере, ки барои push иҷозат додааст.
+model PushDevice {
+  endpoint  String   @id
+  userId    String   @db.Uuid
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Live {
+  id        String    @id @default(uuid()) @db.Uuid
+  hostId    String    @db.Uuid
+  title     String    @default("")
+  startedAt DateTime  @default(now()) @db.Timestamptz(3)
+  // Холӣ — эфир ҳоло меравад.
+  endedAt   DateTime? @db.Timestamptz(3)
+
+  host User @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId, endedAt])
+}
+
+// Ҷадвали адаптери Socket.IO. Мо худамон онро истифода намебарем.
+model SocketAttachment {
+  id        BigInt    @unique @default(autoincrement())
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+  payload   Bytes?
+
+  @@map("socket_io_attachments")
 }

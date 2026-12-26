@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Grid3x3, Clapperboard, Copy, Play, Image as ImageIcon } from 'lucide-react'
+import { Grid3x3, Clapperboard, Image as ImageIcon } from 'lucide-react'
 import type { GridPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import GridThumb from '@/features/interface/GridThumb'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { getProfilePostsPage, getProfileReelsPage } from './profile.api'
 
 interface ProfileTabsProps {
@@ -16,6 +18,7 @@ interface ProfileTabsProps {
 }
 
 export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsProps) {
+  const { t } = useText()
   const router = useRouter()
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor)
@@ -48,10 +51,10 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
       {/* Вкладки */}
       <TabsList
         variant="line"
-        aria-label="Материалы профиля"
+        aria-label={t('Материалы профиля')}
         className="w-full border-b group-data-horizontal/tabs:h-13"
       >
-        <TabsTrigger value="posts" aria-label="Публикации" className="md:max-w-40">
+        <TabsTrigger value="posts" aria-label={t('Публикации')} className="md:max-w-40">
           <Grid3x3 className="size-6" />
         </TabsTrigger>
         <TabsTrigger value="reels" aria-label="Reels" className="md:max-w-40">
@@ -66,39 +69,10 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
               <Link
                 key={el.id}
                 href={(reels ? '/reels/' : '/p/') + el.id}
-                aria-label={reels ? 'Reel' : 'Публикация'}
+                aria-label={t(reels ? 'Reel' : 'Публикация')}
                 className="relative aspect-square overflow-hidden bg-muted hover:opacity-80 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {el.mediaKind === 'VIDEO' ? (
-                  <video
-                    muted
-                    playsInline
-                    preload="metadata"
-                    className="size-full object-cover"
-                    src={'/api/media/' + el.mediaId}
-                  />
-                ) : (
-                  <picture className="block size-full">
-                    <img
-                      className="size-full object-cover"
-                      src={'/api/media/' + el.mediaId}
-                      alt=""
-                      loading="lazy"
-                    />
-                  </picture>
-                )}
-                {el.mediaCount > 1 && (
-                  <Copy
-                    className="absolute top-2 right-2 size-5 text-primary-foreground"
-                    aria-hidden
-                  />
-                )}
-                {el.mediaCount === 1 && el.mediaKind === 'VIDEO' && (
-                  <Play
-                    className="absolute top-2 right-2 size-5 fill-current text-primary-foreground"
-                    aria-hidden
-                  />
-                )}
+                <GridThumb item={el} />
               </Link>
             ))}
           </div>
@@ -111,13 +85,13 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
               <ImageIcon className="size-16 rounded-full border p-4" />
             )}
             <p className="text-xl font-bold">
-              {reels ? 'Пока нет Reels.' : 'Пока нет публикаций.'}
+              {t(reels ? 'Пока нет Reels.' : 'Пока нет публикаций.')}
             </p>
           </div>
         )}
         {error && (
           <p role="alert" className="pt-5 text-center text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         {(cursor || error) && (
@@ -128,7 +102,7 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
             disabled={saving}
             onClick={handleLoadMore}
           >
-            {error ? 'Повторить' : 'Показать ещё'}
+            {t(error ? 'Повторить' : 'Показать ещё')}
           </Button>
         )}
       </TabsContent>

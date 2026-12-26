@@ -5,21 +5,25 @@ import { getMediaFile } from '../src/modules/media/media.service.js'
 import * as events from '../src/modules/notifications/notifications.events.js'
 import {
   createReel,
-  createStory,
   deleteReel,
-  deleteStory,
   getReel,
   getReels,
-  getStoryArchive,
-  getStoryAuthors,
-  getStoryViewers,
-  getUserStories,
   removeReelLike,
-  removeStoryLike,
   setReelLike,
+} from '../src/modules/stories-reels/reels.service.js'
+import {
+  createStory,
+  deleteStory,
+  getStoryAuthors,
+  getUserStories,
+  removeStoryLike,
   setStoryLike,
+} from '../src/modules/stories-reels/stories.service.js'
+import {
+  getStoryArchive,
+  getStoryViewers,
   viewStory,
-} from '../src/modules/stories-reels/stories-reels.service.js'
+} from '../src/modules/stories-reels/story-views.service.js'
 
 const owner = randomUUID()
 const viewer = randomUUID()

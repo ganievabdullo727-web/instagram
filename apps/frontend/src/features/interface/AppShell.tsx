@@ -8,6 +8,9 @@ import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import BottomNav from './BottomNav'
 
+// Ин саҳифаҳо бе меню ва бе вход кушодаанд.
+const guestPages = ['/login', '/login/phone', '/register', '/forgot-password', '/reset-password']
+
 export default function AppShell({
   children,
   username,
@@ -16,7 +19,7 @@ export default function AppShell({
   username?: string
 }) {
   const pathname = usePathname()
-  if (pathname === '/login' || pathname === '/register') return children
+  if (guestPages.includes(pathname)) return children
   if (!username) redirect('/login')
   if (pathname.startsWith('/stories/')) return children
 

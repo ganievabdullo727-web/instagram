@@ -1,6 +1,9 @@
+'use client'
+
 import Link from 'next/link'
 import { ChevronLeft, SquarePlus, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { cn } from '@/lib/utils'
 import type { CommentPage, Post } from '@instagram/shared'
@@ -19,6 +22,7 @@ export default function PostList({
   userId,
   initialComments,
 }: PostListProps) {
+  const { t } = useText()
   const archived = single && posts?.[0]?.archived
   return (
     <main
@@ -27,35 +31,35 @@ export default function PostList({
         single ? 'max-w-[1000px] md:px-6' : 'max-w-[470px]',
       )}
     >
-      {single && <h1 className="sr-only">Публикация</h1>}
+      {single && <h1 className="sr-only">{t('Публикация')}</h1>}
       {/* Навигация */}
       <header className="flex items-center justify-between gap-2 border-b px-3 py-4 sm:px-0">
         {single ? (
           <Button asChild variant="ghost" className="h-11 md:h-9">
             <Link href={archived ? '/archive' : '/'}>
               <ChevronLeft />
-              {archived ? 'Архив публикаций' : 'Лента'}
+              {t(archived ? 'Архив публикаций' : 'Лента')}
             </Link>
           </Button>
         ) : (
-          <h1 className="text-xl font-semibold">Лента</h1>
+          <h1 className="text-xl font-semibold">{t('Лента')}</h1>
         )}
         <Button asChild className="h-11 md:h-9">
           <Link href="/create">
             <SquarePlus />
-            Создать
+            {t('Создать')}
           </Link>
         </Button>
       </header>
       {!posts && (
         <p role="alert" className="px-3 text-destructive">
-          {errorMessages.SERVER_ERROR}
+          {t(errorMessages.SERVER_ERROR)}
         </p>
       )}
       {posts?.length === 0 && (
         <section className="flex flex-col items-center gap-4 py-16">
           <ImageIcon aria-hidden="true" className="size-12" strokeWidth={1.2} />
-          <h2>Пока нет публикаций</h2>
+          <h2>{t('Пока нет публикаций')}</h2>
         </section>
       )}
       {/* Публикации */}

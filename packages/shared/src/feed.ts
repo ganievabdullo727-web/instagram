@@ -6,7 +6,9 @@ export type FeedPage = { items: Post[]; nextCursor: string | null }
 
 export type Comment = {
   id: string
-  postId: string
+  // Яктояш null: комментарий ё ба пост аст, ё ба Reel.
+  postId: string | null
+  reelId: string | null
   parentId: string | null
   author: UserCard
   text: string

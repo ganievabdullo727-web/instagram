@@ -2,31 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Ellipsis } from 'lucide-react'
 import type { ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
+import { copyLink } from '@/features/share/share'
 import { errorMessages } from '@/lib/error-messages'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import DialogEditCaption from './DialogEditCaption'
 import DialogDeletePost from './DialogDeletePost'
-import { copyPostLink } from './DialogSharePost'
+import DialogEditCaption from './DialogEditCaption'
+import PostMenuDesktop from './PostMenuDesktop'
+import PostMenuMobile from './PostMenuMobile'
 import { togglePostArchive } from './posts.api'
-
-type Menu = 'mobile' | 'desktop' | 'edit' | 'delete' | 'savingMobile' | 'savingDesktop' | null
 
 interface PostMenuProps {
   post: Post
@@ -34,78 +17,62 @@ interface PostMenuProps {
   onShare: (link?: string) => void
 }
 
+// Менюи соҳиби пост. Дар телефон рӯйхат, дар компютер равзана.
 export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
   const router = useRouter()
-  const [menu, setMenu] = useState<Menu>(null)
+  const [open, setOpen] = useState<'mobile' | 'desktop' | null>(null)
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const saving = menu === 'savingMobile' || menu === 'savingDesktop'
 
-  const handleOpen = (target: 'mobile' | 'desktop', open: boolean) => {
+  const handleOpen = (target: 'mobile' | 'desktop', value: boolean) => {
+    // Ҳангоми сабт меню кушода мемонад, то хато намоён бошад.
     if (saving) return
-    if (open) {
-      setError('')
-      setMenu(target)
-      return
-    }
-    // Radix запрашивает закрытие сразу после выбора команды.
-    setMenu((current) => (current === target ? null : current))
-  }
-
-  const handleSave = async (input: UpdatePostInput | 'archive' | 'copy') => {
-    if (menu !== 'mobile' && menu !== 'desktop') return
     setError('')
-    setMenu(menu === 'mobile' ? 'savingMobile' : 'savingDesktop')
-    if (input === 'copy') {
-      const link = await copyPostLink(post.id)
-      setMenu(null)
-      if (link) onShare(link)
-      return
-    }
-    const code =
-      input === 'archive' ? await togglePostArchive(post.id, post.archived) : await onSave(input)
-    if (code) {
-      setError(errorMessages[code])
-      setMenu(menu)
-      return
-    }
-    setMenu(null)
-    if (input === 'archive') {
-      if (post.archived) router.refresh()
-      else router.replace('/archive')
-    }
+    setOpen(value ? target : null)
   }
 
-  const feedback = (
-    <>
-      {saving && (
-        <p role="status" className="p-3 text-sm">
-          Сохранение…
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="p-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </>
-  )
+  const handleDialog = (value: 'edit' | 'delete') => {
+    setOpen(null)
+    setDialog(value)
+  }
+
+  const handleSave = async (input: UpdatePostInput) => {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    const code = await onSave(input)
+    setSaving(false)
+    if (code) return setError(errorMessages[code])
+    setOpen(null)
+  }
+
+  const handleArchive = async () => {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    const code = await togglePostArchive(post.id, post.archived)
+    setSaving(false)
+    if (code) return setError(errorMessages[code])
+    setOpen(null)
+    if (post.archived) router.refresh()
+    else router.replace('/archive')
+  }
+
+  const handleCopy = async () => {
+    const link = await copyLink('/p/' + post.id)
+    setOpen(null)
+    if (link) onShare(link)
+  }
 
   const actions = [
-    {
-      id: 'delete',
-      label: 'Удалить',
-      onSelect: () => setMenu('delete'),
-    },
+    { id: 'delete', label: 'Удалить', onSelect: () => handleDialog('delete') },
     {
       id: 'archive',
       label: post.archived ? 'Восстановить' : 'Архивировать',
-      onSelect: () => handleSave('archive'),
+      onSelect: handleArchive,
     },
-    {
-      id: 'edit',
-      label: 'Редактировать',
-      onSelect: () => setMenu('edit'),
-    },
+    { id: 'edit', label: 'Редактировать', onSelect: () => handleDialog('edit') },
     {
       id: 'likes',
       label: post.hideLikes
@@ -122,111 +89,33 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
       id: 'share',
       label: 'Поделиться…',
       onSelect: () => {
-        setMenu(null)
+        setOpen(null)
         onShare()
       },
     },
-    {
-      id: 'copy',
-      label: 'Копировать ссылку',
-      onSelect: () => handleSave('copy'),
-    },
+    { id: 'copy', label: 'Копировать ссылку', onSelect: handleCopy },
   ]
 
   return (
     <>
-      {/* Меню на телефоне */}
-      <DropdownMenu
-        open={menu === 'mobile' || menu === 'savingMobile'}
-        onOpenChange={(open) => handleOpen('mobile', open)}
-      >
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11 md:hidden"
-            aria-label="Меню публикации"
-            disabled={saving}
-          >
-            <Ellipsis className="size-6" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-24px)] rounded-2xl p-1">
-          {actions.map((el) => (
-            <DropdownMenuItem
-              key={el.id}
-              variant={el.id === 'delete' ? 'destructive' : 'default'}
-              className="min-h-12 cursor-pointer px-3 text-sm"
-              disabled={saving}
-              onSelect={el.onSelect}
-            >
-              {el.label}
-            </DropdownMenuItem>
-          ))}
-          {feedback}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Меню на компьютере */}
-      <Dialog
-        open={menu === 'desktop' || menu === 'savingDesktop'}
-        onOpenChange={(open) => handleOpen('desktop', open)}
-      >
-        <DialogTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="hidden md:inline-flex md:size-9"
-            aria-label="Меню публикации"
-            disabled={saving}
-          >
-            <Ellipsis className="size-6" />
-          </Button>
-        </DialogTrigger>
-        <DialogContent
-          showCloseButton={false}
-          className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[420px]"
-        >
-          <DialogTitle className="sr-only">Меню публикации</DialogTitle>
-          <DialogDescription className="sr-only">Действия автора</DialogDescription>
-          <div className="flex flex-col">
-            {actions.map((el) => (
-              <Button
-                key={el.id}
-                type="button"
-                variant="ghost"
-                className={cn(
-                  'h-12 rounded-none border-0 border-b border-border text-sm font-normal focus-visible:ring-inset',
-                  el.id === 'delete' && 'font-semibold text-destructive',
-                )}
-                disabled={saving}
-                onClick={el.onSelect}
-              >
-                {el.label}
-              </Button>
-            ))}
-            {feedback}
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={saving}
-                className="h-12 rounded-none border-0 text-sm font-normal focus-visible:ring-inset"
-              >
-                Отмена
-              </Button>
-            </DialogClose>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Редактирование описания */}
-      {menu === 'edit' && (
-        <DialogEditCaption post={post} onSave={onSave} onClose={() => setMenu(null)} />
+      <PostMenuMobile
+        actions={actions}
+        open={open === 'mobile'}
+        saving={saving}
+        error={error}
+        onOpenChange={(value) => handleOpen('mobile', value)}
+      />
+      <PostMenuDesktop
+        actions={actions}
+        open={open === 'desktop'}
+        saving={saving}
+        error={error}
+        onOpenChange={(value) => handleOpen('desktop', value)}
+      />
+      {dialog === 'edit' && (
+        <DialogEditCaption post={post} onSave={onSave} onClose={() => setDialog(null)} />
       )}
-      {menu === 'delete' && <DialogDeletePost post={post} onClose={() => setMenu(null)} />}
+      {dialog === 'delete' && <DialogDeletePost post={post} onClose={() => setDialog(null)} />}
     </>
   )
 }

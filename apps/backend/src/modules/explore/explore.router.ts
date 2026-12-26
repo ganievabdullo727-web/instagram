@@ -5,14 +5,8 @@ import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'
 import { sendError } from '../../lib/send-error.js'
 import { cursorQuery } from '../../lib/validation.js'
-import {
-  getExplore,
-  getSaved,
-  savePost,
-  saveReel,
-  unsavePost,
-  unsaveReel,
-} from './explore.service.js'
+import { getExplore } from './explore.service.js'
+import { getSaved, savePost, saveReel, unsavePost, unsaveReel } from './saved.service.js'
 
 const postIdParams = z.object({ postId: z.uuid() })
 const reelIdParams = z.object({ reelId: z.uuid() })

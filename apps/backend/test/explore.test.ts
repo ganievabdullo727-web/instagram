@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeEach, expect, it } from 'vitest'
-import { getReel } from '../src/modules/stories-reels/stories-reels.service.js'
+import { getReel } from '../src/modules/stories-reels/reels.service.js'
 import { prisma } from '../src/lib/prisma.js'
+import { getExplore } from '../src/modules/explore/explore.service.js'
 import {
-  getExplore,
   getSaved,
   savePost,
   saveReel,
   unsavePost,
   unsaveReel,
-} from '../src/modules/explore/explore.service.js'
+} from '../src/modules/explore/saved.service.js'
 
 const owner = randomUUID()
 const viewer = randomUUID()

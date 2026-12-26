@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { FollowRequest } from '@instagram/shared'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import UserAvatar from '@/features/interface/UserAvatar'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { answerFollowRequest } from './access.api'
 
@@ -13,6 +14,7 @@ interface FollowRequestRowProps {
   onAnswer: () => void
 }
 export default function FollowRequestRow({ request, onAnswer }: FollowRequestRowProps) {
+  const { t } = useText()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const user = request.user
@@ -30,10 +32,7 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
         href={'/profile/' + user.username}
         className="flex min-h-11 min-w-28 flex-1 items-center gap-2"
       >
-        <Avatar className="size-9">
-          {user.avatarId && <AvatarImage src={'/api/media/' + user.avatarId} alt="" />}
-          <AvatarFallback>{user.username.slice(0, 1).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <UserAvatar user={user} className="size-9" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{user.username}</p>
           <p className="truncate text-muted-foreground">{user.fullName}</p>
@@ -47,7 +46,7 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
           disabled={saving}
           onClick={() => handleAnswer(false)}
         >
-          Подтвердить
+          {t('Подтвердить')}
         </Button>
         <Button
           type="button"
@@ -56,12 +55,12 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
           disabled={saving}
           onClick={() => handleAnswer(true)}
         >
-          Удалить
+          {t('Удалить')}
         </Button>
       </div>
       {error && (
         <p className="w-full text-destructive" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
     </article>

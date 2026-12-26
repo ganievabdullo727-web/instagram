@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: '/:path((?!api(?:/|$)|_next(?:/|$)|login/?$|register/?$|favicon\\.ico$).*)',
+        source:
+          '/:path((?!api(?:/|$)|_next(?:/|$)|login(?:/phone)?/?$|register/?$|forgot-password/?$|sw\\.js$|manifest\\.webmanifest$|icon-\\d+\\.png$|favicon\\.ico$).*)',
         missing: [{ type: 'cookie' as const, key: 'session' }],
         destination: '/login',
         permanent: false,

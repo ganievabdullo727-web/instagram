@@ -2,18 +2,20 @@
 
 import { useState } from 'react'
 import type { Comment, CommentPage, ErrorCode } from '@instagram/shared'
-import { Button } from '@/components/ui/button'
 import { errorMessages } from '@/lib/error-messages'
-import { cn } from '@/lib/utils'
-import { getCommentsPage, getRepliesPage } from './feed.api'
 import CommentForm from './CommentForm'
+import CommentMore from './CommentMore'
 import CommentRow from './CommentRow'
+import ReplyButtons from './ReplyButtons'
+import { getCommentsPage, getRepliesPage, type CommentType } from './comments.api'
 
 interface CommentListProps {
-  postId: string
+  type: CommentType
+  id: string
   userId: string
   initialPage?: CommentPage | null
   sourcePage?: CommentPage | null
+  // parent ҳаст — ин рӯйхати ҷавобҳо ба ҳамон комментарий аст.
   parent?: Comment
   missing?: boolean
   onMissing?: () => void
@@ -23,7 +25,8 @@ interface CommentListProps {
 }
 
 export default function CommentList({
-  postId,
+  type,
+  id,
   userId,
   initialPage,
   sourcePage = initialPage,
@@ -34,47 +37,57 @@ export default function CommentList({
   onAccessError,
   onRepliesChanged,
 }: CommentListProps) {
+  const firstError = !parent && !initialPage ? errorMessages.SERVER_ERROR : ''
   const [source, setSource] = useState(sourcePage)
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor)
   const [open, setOpen] = useState(!parent)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(!parent && !initialPage ? errorMessages.SERVER_ERROR : '')
+  const [error, setError] = useState(firstError)
   const [missingIds, setMissingIds] = useState<string[]>([])
+  // Аз сервер саҳифаи нав омад — рӯйхати кӯҳнаро намемонем.
   if (source !== sourcePage) {
     setSource(sourcePage)
     setItems(initialPage?.items ?? [])
     setCursor(initialPage?.nextCursor)
-    setError(!parent && !initialPage ? errorMessages.SERVER_ERROR : '')
+    setError(firstError)
     setMissingIds([])
   }
-  const hasReplies = parent && parent.replyCount > items.length && cursor === undefined
+  const hasReplies = !!parent && parent.replyCount > items.length && cursor === undefined
 
-  const handleMissing = (id: string) => {
-    if (missingIds.find((el) => el === id) !== undefined) return
-    setMissingIds((prev) => [...prev, id])
+  const handleMissing = (commentId: string) => {
+    if (missingIds.includes(commentId)) return
+    setMissingIds((prev) => [...prev, commentId])
     onRepliesChanged?.(-1)
     onCount(-1)
   }
 
-  const handleLoadMore = async () => {
-    if (loading) return
+  // Саҳифаи дигарро мегирем. Хато шуд — null.
+  const loadPage = async (next?: string) => {
     setLoading(true)
     const result = parent
-      ? await getRepliesPage(parent.id, cursor ?? undefined)
-      : await getCommentsPage(postId, cursor ?? undefined)
+      ? await getRepliesPage(parent.id, next)
+      : await getCommentsPage(type, id, next)
     setLoading(false)
-    if (typeof result === 'string') {
-      if (result === 'NOT_FOUND' && parent) onMissing?.()
-      onAccessError(result)
-      return setError(errorMessages[result])
+    if (typeof result !== 'string') {
+      setError('')
+      setCursor(result.nextCursor)
+      return result
     }
-    setError('')
+    if (result === 'NOT_FOUND' && parent) onMissing?.()
+    onAccessError(result)
+    setError(errorMessages[result])
+    return null
+  }
+
+  const handleLoadMore = async () => {
+    if (loading) return
+    const page = await loadPage(cursor ?? undefined)
+    if (!page) return
     setItems((prev) => [
       ...prev,
-      ...result.items.filter((el) => !prev.find((item) => item.id === el.id)),
+      ...page.items.filter((el) => !prev.find((item) => item.id === el.id)),
     ])
-    setCursor(result.nextCursor)
   }
 
   const handleCreated = (comment: Comment) => {
@@ -84,105 +97,75 @@ export default function CommentList({
     onCount(1)
   }
 
-  const handleDelete = async (id: string) => {
-    const deleted = items.find((el) => el.id === id)
-    setItems((prev) => prev.filter((el) => el.id !== id))
+  const handleDelete = async (commentId: string) => {
+    const deleted = items.find((el) => el.id === commentId)
+    setItems((prev) => prev.filter((el) => el.id !== commentId))
     onRepliesChanged?.((deleted?.replyCount ?? 0) - 1)
     onCount(-1)
     if (!deleted?.replyCount) return
-    // Ответы теперь находятся на этом уровне. Повторно читаем их в порядке сервера.
+    // Ҷавобҳо акнун ба ҳамин сатҳ баромаданд. Тартибашонро аз сервер мепурсем.
     setCursor(undefined)
-    setLoading(true)
-    const result = parent ? await getRepliesPage(parent.id) : await getCommentsPage(postId)
-    setLoading(false)
-    if (typeof result === 'string') {
-      onAccessError(result)
-      return setError(errorMessages[result])
-    }
-    setError('')
-    setItems(result.items)
-    setCursor(result.nextCursor)
+    const page = await loadPage()
+    if (page) setItems(page.items)
   }
 
   return (
     <div className="grid min-w-0 gap-2">
       {parent && (!missing || open) && (
-        <div className="flex flex-wrap gap-x-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-11 px-1 text-xs text-muted-foreground md:h-8"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? 'Отмена' : 'Ответить'}
-          </Button>
-          {!missing && hasReplies && !error && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-11 px-1 text-xs text-muted-foreground md:h-8"
-              disabled={loading}
-              onClick={handleLoadMore}
-            >
-              {loading ? 'Загрузка…' : 'Показать ответы'}
-            </Button>
+        <ReplyButtons
+          open={open}
+          loading={loading}
+          hasMore={!missing && hasReplies && !error}
+          onToggle={() => setOpen(!open)}
+          onLoad={handleLoadMore}
+        />
+      )}
+      {items.map((el) => (
+        <div key={el.id} className="min-w-0">
+          {!missingIds.includes(el.id) && (
+            <CommentRow
+              comment={el}
+              userId={userId}
+              onAccessError={(code) => {
+                if (code === 'NOT_FOUND') handleMissing(el.id)
+                onAccessError(code)
+              }}
+              onDelete={handleDelete}
+            />
           )}
-        </div>
-      )}
-      {items.map((el) => {
-        const isMissing = missingIds.find((item) => item === el.id) !== undefined
-        return (
-          <div key={el.id} className="min-w-0">
-            {!isMissing && (
-              <CommentRow
-                comment={el}
-                userId={userId}
-                onAccessError={(code) => {
-                  if (code === 'NOT_FOUND') handleMissing(el.id)
-                  onAccessError(code)
-                }}
-                onDelete={handleDelete}
-              />
-            )}
-            <div className={cn(!parent && 'pl-10')}>
-              <CommentList
-                postId={postId}
-                userId={userId}
-                sourcePage={sourcePage}
-                parent={el}
-                missing={isMissing}
-                onMissing={() => handleMissing(el.id)}
-                onAccessError={onAccessError}
-                onCount={onCount}
-                onRepliesChanged={(change) => {
-                  setItems((prev) =>
-                    prev.map((item) =>
-                      item.id === el.id ? { ...item, replyCount: item.replyCount + change } : item,
-                    ),
-                  )
-                }}
-              />
-            </div>
+          <div className={parent ? '' : 'pl-10'}>
+            <CommentList
+              type={type}
+              id={id}
+              userId={userId}
+              sourcePage={sourcePage}
+              parent={el}
+              missing={missingIds.includes(el.id)}
+              onMissing={() => handleMissing(el.id)}
+              onAccessError={onAccessError}
+              onCount={onCount}
+              onRepliesChanged={(change) =>
+                setItems((prev) =>
+                  prev.map((item) =>
+                    item.id === el.id ? { ...item, replyCount: item.replyCount + change } : item,
+                  ),
+                )
+              }
+            />
           </div>
-        )
-      })}
-      {!parent && !error && items.length === 0 && (
-        <p className="text-sm text-muted-foreground">Пока нет комментариев.</p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {(cursor || error) && (
-        <Button variant="ghost" disabled={loading} onClick={handleLoadMore}>
-          {loading && 'Загрузка…'}
-          {!loading && (error ? 'Повторить' : 'Показать ещё')}
-        </Button>
-      )}
+        </div>
+      ))}
+      <CommentMore
+        empty={!parent && items.length === 0}
+        error={error}
+        hasMore={!!cursor}
+        loading={loading}
+        onLoad={handleLoadMore}
+      />
       {open && (
         <CommentForm
-          postId={postId}
+          type={type}
+          id={id}
           parentId={parent?.id}
           missing={missing}
           onCreated={handleCreated}

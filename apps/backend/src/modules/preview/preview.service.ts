@@ -1,6 +1,6 @@
 import { Prisma } from '../../generated/prisma/client.js'
 import { prisma } from '../../lib/prisma.js'
-import { visibleAuthor } from '../access/access.service.js'
+import { notBlocked, visibleAuthor, visibleStory } from '../access/access.service.js'
 import { getMediaFile } from '../media/media.service.js'
 
 const userFields = { id: true, username: true, fullName: true, avatarId: true } as const
@@ -78,11 +78,14 @@ export async function getHighlights(userId: string, username: string) {
       owner: { username, ...visibleAuthor(userId) },
       stories: { some: {} },
     },
-    select: highlightFields,
+    select: {
+      ...highlightFields,
+      stories: { ...highlightFields.stories, where: { story: visibleStory(userId) } },
+    },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 20,
   })
-  return { items: items.map(highlightCard) }
+  return { items: items.map(highlightCard).filter((el) => el.stories.length > 0) }
 }
 
 export async function getHighlightStories(userId: string) {
@@ -128,7 +131,7 @@ export async function getHighlightMedia(userId: string, mediaId: string) {
   const story = await prisma.story.findFirst({
     where: {
       mediaId,
-      author: visibleAuthor(userId),
+      ...visibleStory(userId),
       previewHighlights: { some: {} },
     },
     select: { authorId: true },
@@ -141,6 +144,7 @@ export async function getRecommendations(userId: string) {
   const items = await prisma.user.findMany({
     where: {
       id: { not: userId },
+      ...notBlocked(userId),
       isPrivate: false,
       NOT: {
         username: { startsWith: 'qa' },

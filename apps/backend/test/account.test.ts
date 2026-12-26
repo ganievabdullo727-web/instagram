@@ -31,6 +31,7 @@ it('[001-AC1][001-AC2] регистрация требует четыре пол
   expect(await prisma.user.count({ where: { email: input.email } })).toBe(0)
   const res = await register(input).expect(201)
   expect(res.body).toEqual({
+    role: 'USER',
     id: expect.any(String),
     username: input.username,
     email: input.email,

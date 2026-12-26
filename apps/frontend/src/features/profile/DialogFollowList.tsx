@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft, X } from 'lucide-react'
 import type { UserCardPage } from '@instagram/shared'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogClose } from '@/components/ui/dialog'
+import UserAvatar from '@/features/interface/UserAvatar'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { getFollowersPage, getFollowingPage } from './profile.api'
 
 interface DialogFollowListProps {
@@ -25,6 +26,7 @@ export default function DialogFollowList({
   initialPage,
   tab,
 }: DialogFollowListProps) {
+  const { t } = useText()
   const router = useRouter()
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor)
@@ -62,17 +64,17 @@ export default function DialogFollowList({
         {/* Заголовок */}
         <DialogTitle asChild>
           <h1
-            aria-label={(followers ? 'Подписчики ' : 'Подписки ') + username}
+            aria-label={t(followers ? 'Подписчики' : 'Подписки') + ' ' + username}
             className="flex h-12 shrink-0 items-center justify-center border-b font-semibold"
           >
-            {followers ? 'Подписчики' : 'Подписки'}
+            {t(followers ? 'Подписчики' : 'Подписки')}
           </h1>
         </DialogTitle>
         <DialogClose asChild>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Закрыть"
+            aria-label={t('Закрыть')}
             className="absolute top-0.5 left-2 size-11"
           >
             <ChevronLeft className="size-6 md:hidden" />
@@ -87,10 +89,7 @@ export default function DialogFollowList({
                 href={'/profile/' + el.username}
                 className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
-                <Avatar className="size-11">
-                  {el.avatarId && <AvatarImage src={'/api/media/' + el.avatarId} alt="" />}
-                  <AvatarFallback>{el.username.slice(0, 1).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                <UserAvatar user={el} className="size-11" />
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{el.username}</p>
                   <p className="truncate text-muted-foreground">{el.fullName}</p>
@@ -108,12 +107,12 @@ export default function DialogFollowList({
           ))}
           {items.length === 0 && !cursor && !error && (
             <p className="p-5 text-center">
-              {followers ? 'Пока нет подписчиков.' : 'Пока нет подписок.'}
+              {t(followers ? 'Пока нет подписчиков.' : 'Пока нет подписок.')}
             </p>
           )}
           {error && (
             <p role="alert" className="p-3 text-center text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           {(cursor || error) && (
@@ -124,7 +123,7 @@ export default function DialogFollowList({
               onClick={handleLoadMore}
               disabled={saving}
             >
-              {error ? 'Повторить' : 'Показать ещё'}
+              {t(error ? 'Повторить' : 'Показать ещё')}
             </Button>
           )}
         </div>

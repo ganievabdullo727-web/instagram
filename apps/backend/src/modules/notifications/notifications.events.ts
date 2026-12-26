@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import type { Server as HttpServer } from 'node:http'
 import type { LiveEvent, NotificationKind } from '@instagram/shared'
+import { createAdapter } from '@socket.io/postgres-adapter'
+import { waitUntil } from '@vercel/functions'
+import pg from 'pg'
 import { Server } from 'socket.io'
 import type { Prisma } from '../../generated/prisma/client.js'
 import { getSessionToken } from '../../lib/require-user.js'
 import { findUserId } from '../account/account.service.js'
-
-// 012 · Dev 3 · Daler. Общий вход для событий. Его вызывают 003, 007, 009 и 011.
-// Имена и поля согласованы: меняйте тело функций, а не их вид.
+import { pushEvent } from '../push/push.service.js'
 
 export type NewNotification = {
   recipientId: string
@@ -19,9 +20,8 @@ export type NewNotification = {
   reelId?: string
 }
 
-// Запись в базу. Вызывайте внутри той же транзакции, что и лайк, комментарий или подписка.
-// Себе самому уведомление не создаётся. Повтор об одном объекте не создаёт вторую запись, даже если
-// лайк сняли и поставили снова. Критерии: 012-AC1 — 012-AC4.
+// Хабарро ба база менависем, дар ҳамон транзаксияи лайк ё комментарий.
+// Ба худам хабар намеравад, такрори ҳамон лайк хабари дуюм намесозад.
 export async function createNotification(tx: Prisma.TransactionClient, input: NewNotification) {
   if (input.recipientId === input.actorId) return
   if (input.postId || input.storyId || input.reelId) {
@@ -33,7 +33,7 @@ export async function createNotification(tx: Prisma.TransactionClient, input: Ne
     if (same) return
   }
   await tx.notification.create({ data: input })
-  // Одобрение заявки: заявитель узнаёт об одобрении, владелец — о новом подписчике, 012-AC4.
+  // Заявка қабул шуд: ба ӯ «қабул шуд», ба ман «обуначии нав».
   if (input.kind === 'REQUEST_ACCEPTED') {
     const { recipientId, actorId } = input
     await tx.notification.create({
@@ -42,10 +42,11 @@ export async function createNotification(tx: Prisma.TransactionClient, input: Ne
   }
 }
 
-// Сигнал в комнату user:<recipientId>. Вызывайте только после завершения транзакции.
-// Критерии: 012-AC7, 012-AC8.
+// Сигнал ба ҳамаи вкладкаҳои одам. Баъди тамом шудани транзаксия даъват кунед.
+// Одам онлайн набошад, ба телефонаш push меравад.
 export function sendEvent(event: LiveEvent) {
   sendToUser(event.recipientId, 'event', event)
+  waitUntil(sendPushIfAway(event).catch((error) => console.error(error)))
   if (event.kind === 'REQUEST_ACCEPTED') {
     const { recipientId, actorId } = event
     const follow: LiveEvent = {
@@ -59,25 +60,44 @@ export function sendEvent(event: LiveEvent) {
   }
 }
 
-// Любой сигнал всем открытым вкладкам человека. Присутствие и «печатает…» шлёт 011.
-export function sendToUser(userId: string, name: string, data: unknown) {
-  deliver(userId, name, data).catch((error) => console.error(error))
+async function sendPushIfAway(event: LiveEvent) {
+  if (await isOnline(event.recipientId)) return
+  await pushEvent(event)
 }
 
-// Есть ли у человека хотя бы одно активное подключение, 011-AC12.
-export function isOnline(userId: string) {
-  return !!io?.sockets.adapter.rooms.has(`user:${userId}`)
+// waitUntil: Vercel серверро то рафтани сигнал хомӯш намекунад.
+export function sendToUser(userId: string, name: string, data: unknown) {
+  waitUntil(deliver(userId, name, data).catch((error) => console.error(error)))
 }
 
 let io: Server | undefined
 
-// Подключение браузера по cookie сеанса. Комнату выбирает сервер. Вызывает server.ts.
+// Одам ақаллан як вкладкаи кушода дорад? Серверҳои дигарро ҳам мепурсем.
+export async function isOnline(userId: string) {
+  if (!io) return false
+  if (io.sockets.adapter.rooms.has(`user:${userId}`)) return true
+  const sockets = await io.in(`user:${userId}`).fetchSockets()
+  return sockets.length > 0
+}
+
+// Дар Vercel якчанд сервер ҳаст. Онҳо сигналро ба ҳамдигар тавассути Postgres медиҳанд.
+// Дар компютер як сервер аст, адаптер лозим нест.
+function connectServers(server: Server) {
+  const connectionString = process.env.DATABASE_URL_UNPOOLED
+  if (!connectionString) return
+  const pool = new pg.Pool({ connectionString, max: 2 })
+  pool.on('error', (error) => console.error(error))
+  server.adapter(createAdapter(pool, { errorHandler: (error) => console.error(error) }))
+}
+
+// Браузер бо cookie-и сеанс пайваст мешавад. Хонаро (room) сервер интихоб мекунад.
 export function startEvents(httpServer: HttpServer) {
   io = new Server(httpServer, {
     path: '/api/socket.io',
     addTrailingSlash: false,
     serveClient: false,
   })
+  connectServers(io)
   io.use(async (socket, next) => {
     try {
       const token = getSessionToken(socket.request.headers.cookie)
@@ -95,7 +115,7 @@ export function startEvents(httpServer: HttpServer) {
   return io
 }
 
-// Сеанс проверяется перед каждым сигналом: после выхода или смены пароля соединение закрывается.
+// Пеш аз ҳар сигнал сеансро месанҷем: баромада бошад, пайвастро мебандем.
 async function deliver(userId: string, name: string, data: unknown) {
   if (!io) return
   const sockets = await io.in(`user:${userId}`).fetchSockets()

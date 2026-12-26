@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { FeedPage } from '@instagram/shared'
 import { Image as ImageIcon } from 'lucide-react'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import FeedMore from './FeedMore'
 import PostCard from '@/features/posts/PostCard'
@@ -14,6 +15,7 @@ interface FeedListProps {
 }
 
 export default function FeedList({ userId, initialPage }: FeedListProps) {
+  const { t } = useText()
   const initial = {
     source: initialPage,
     page: initialPage,
@@ -41,11 +43,11 @@ export default function FeedList({ userId, initialPage }: FeedListProps) {
   }
 
   return (
-    <section aria-label="Лента" className="flex min-w-0 flex-col gap-5">
+    <section aria-label={t('Лента')} className="flex min-w-0 flex-col gap-5">
       {page?.items.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border px-4 py-14 text-center">
           <ImageIcon aria-hidden="true" className="size-12 rounded-xl bg-muted p-3" />
-          <h2 className="font-semibold">Пока нет публикаций</h2>
+          <h2 className="font-semibold">{t('Пока нет публикаций')}</h2>
         </div>
       )}
       {page?.items.map((el) => (
@@ -59,7 +61,7 @@ export default function FeedList({ userId, initialPage }: FeedListProps) {
       ))}
       {error && (
         <p role="alert" className="px-3 text-center text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       {(page?.nextCursor || !page) && (

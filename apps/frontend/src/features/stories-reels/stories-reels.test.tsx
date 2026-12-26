@@ -51,6 +51,7 @@ test('[009-AC2][009-AC5] обновление списка убирает нед
     liked: false,
     saved: false,
     likeCount: 0,
+    commentCount: 0,
   }
   const page = { items: [reel], nextCursor: null }
   vi.mocked(getReelsPage).mockResolvedValueOnce(page)
@@ -72,7 +73,15 @@ test('[009-AC8] Reel с готовыми метаданными не остаё�
       return { observe: vi.fn(), disconnect: vi.fn() }
     }),
   )
-  const reel = { id: 'r', author, createdAt, mediaId: 'video', caption: '', likeCount: 0 }
+  const reel = {
+    id: 'r',
+    author,
+    createdAt,
+    mediaId: 'video',
+    caption: '',
+    likeCount: 0,
+    commentCount: 0,
+  }
   const state = vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1)
   render(<ReelCard reel={{ ...reel, liked: false, saved: false }} isOwner={false} />)
   expect(screen.queryByText('Загрузка файла…')).toBeNull()
@@ -88,6 +97,7 @@ test('[009-AC5][009-AC7] удалённая история исчезает из
     mediaKind: 'IMAGE',
     liked: false,
     seen: false,
+    closeOnly: false,
   }
   const page = { items: [story], nextCursor: null }
   vi.mocked(getStoryArchivePage).mockResolvedValueOnce(page)

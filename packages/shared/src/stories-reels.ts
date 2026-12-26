@@ -9,6 +9,8 @@ export type Story = {
   createdAt: string
   liked: boolean
   seen: boolean
+  // Танҳо дӯстони наздик мебинанд.
+  closeOnly: boolean
 }
 
 // Один кружок в полосе историй. hasUnseen — цветное кольцо.
@@ -16,7 +18,7 @@ export type StoryAuthor = { user: UserCard; hasUnseen: boolean }
 
 export type StoryPage = { items: Story[]; nextCursor: string | null }
 
-export type CreateStoryInput = { mediaId: string }
+export type CreateStoryInput = { mediaId: string; closeOnly?: boolean }
 
 export type Reel = {
   id: string
@@ -26,6 +28,7 @@ export type Reel = {
   createdAt: string
   liked: boolean
   likeCount: number
+  commentCount: number
   saved: boolean
 }
 

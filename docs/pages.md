@@ -67,4 +67,20 @@
 - У 013 страниц нет. Её результат — общие компоненты `MediaPicker` и `MediaView`. Их используют аватар, посты, Stories, Reels и чат.
 - Цвета тем: `features/preferences/theme.css`. Abdullo подключает этот файл в `globals.css` одной строкой.
 
-**Всего 26 страниц: 10 + 12 + 4.** Тесты и типы лежат там, где указано в `plan.md` функции: `apps/backend/test/`, `e2e/`, `packages/shared/src/`.
+## Новые страницы
+
+| Адрес                                    | Папка экрана       | Что делает                                   |
+| ---------------------------------------- | ------------------ | -------------------------------------------- |
+| `/login/phone`                           | `features/account` | Вход по коду из СМС                          |
+| `/forgot-password`, `/reset-password`    | `features/account` | Восстановление пароля через письмо           |
+| `/settings/delete`                       | `features/account` | Удаление аккаунта                            |
+| `/settings/blocked`                      | `features/safety`  | Кого вы заблокировали                        |
+| `/settings/close-friends`                | `features/safety`  | Близкие друзья для историй                   |
+| `/settings/notifications`                | `features/push`    | Уведомления на устройство                    |
+| `/tags/[tag]`                            | `features/tags`    | Публикации и Reels по хештегу                |
+| `/live`, `/live/[username]`              | `features/live`    | Начать эфир и смотреть эфир                  |
+| `/admin`, `/admin/users`, `/admin/stats` | `features/admin`   | Жалобы, люди, статистика. Только для `ADMIN` |
+
+Комментарии (`features/feed`), отправка в чат (`features/share`) и группы (`features/direct`) отдельных страниц не имеют.
+
+**В первой версии было 26 страниц: 10 + 12 + 4.** Тесты и типы лежат там, где указано в `plan.md` функции: `apps/backend/test/`, `e2e/`, `packages/shared/src/`.

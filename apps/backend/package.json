@@ -8,18 +8,21 @@
     "build": "tsc --project tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "make-admin": "tsx src/make-admin.ts",
     "db:check": "prisma validate && tsx src/check-db.ts"
   },
   "dependencies": {
     "@instagram/shared": "^0.0.0",
     "@prisma/adapter-pg": "^7.0.0",
     "@prisma/client": "^7.0.0",
+    "@socket.io/postgres-adapter": "^0.5.0",
     "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.8",
     "argon2": "^0.45.3",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
@@ -27,6 +30,7 @@
     "pg": "^8.16.3",
     "sharp": "^0.35.6",
     "socket.io": "4.8.4",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

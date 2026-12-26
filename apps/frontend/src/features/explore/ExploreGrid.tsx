@@ -5,17 +5,22 @@ import Link from 'next/link'
 import { Bookmark, Copy, Play } from 'lucide-react'
 import type { GridPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import MediaView from '@/features/media/MediaView'
 import { cn } from '@/lib/utils'
+import { getTagPage } from '@/features/tags/tags.api'
 import { getExplorePage, getSavedPage } from './explore.api'
 
 interface ExploreGridProps {
   initialPage: GridPage | null
   saved: boolean
+  // Саҳифаи хештег.
+  tag?: string
 }
 
-export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
+export default function ExploreGrid({ initialPage, saved, tag }: ExploreGridProps) {
+  const { t } = useText()
   const [ready, setReady] = useState(false)
   const initial = { source: initialPage, page: initialPage, error: !initialPage }
   const [loaded, setLoaded] = useState(initial)
@@ -31,7 +36,9 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
     if (saving || page?.nextCursor === null) return
     setSaving(true)
     const cursor = page?.nextCursor ?? undefined
-    const result = saved ? await getSavedPage(cursor) : await getExplorePage(cursor)
+    let result: GridPage | null
+    if (tag) result = await getTagPage(tag, cursor)
+    else result = saved ? await getSavedPage(cursor) : await getExplorePage(cursor)
     setSaving(false)
     if (!result) return setLoaded({ source: initialPage, page, error: true })
     const items = page?.items ?? []
@@ -48,7 +55,7 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
   return (
     <section
       ref={handleReady}
-      aria-label={saved ? 'Все публикации' : 'Интересное'}
+      aria-label={t(saved ? 'Все публикации' : 'Интересное')}
       className="flex flex-col gap-3"
     >
       {page?.items.length === 0 && (
@@ -59,9 +66,13 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
               strokeWidth={1.25}
             />
           )}
-          <h2 className="text-xl font-semibold">{saved ? 'Сохранить' : 'Пока нет публикаций'}</h2>
+          <h2 className="text-xl font-semibold">
+            {t(saved ? 'Сохранить' : 'Пока нет публикаций')}
+          </h2>
           {saved && (
-            <p className="text-sm">Сохраняйте фото и видео, которые хотите посмотреть снова.</p>
+            <p className="text-sm">
+              {t('Сохраняйте фото и видео, которые хотите посмотреть снова.')}
+            </p>
           )}
         </div>
       )}
@@ -70,7 +81,7 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
           <Link
             key={el.type + el.id}
             href={el.type === 'POST' ? '/p/' + el.id : '/reels/' + el.id}
-            aria-label={(el.type === 'POST' ? 'Публикация ' : 'Reel ') + (index + 1)}
+            aria-label={t(el.type === 'POST' ? 'Публикация' : 'Reel') + ' ' + (index + 1)}
             className={cn(
               'relative overflow-hidden bg-muted hover:opacity-90 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
               saved ? 'aspect-[3/4]' : 'aspect-square md:aspect-[3/4]',
@@ -101,7 +112,7 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
       </div>
       {error && (
         <p role="alert" className="text-center text-destructive">
-          {errorMessages.SERVER_ERROR}
+          {t(errorMessages.SERVER_ERROR)}
         </p>
       )}
       {(page?.nextCursor || error) && (
@@ -112,8 +123,8 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
           disabled={saving}
           onClick={handleLoadMore}
         >
-          {saving && 'Загрузка…'}
-          {!saving && (error ? 'Повторить' : 'Показать ещё')}
+          {saving && t('Загрузка…')}
+          {!saving && t(error ? 'Повторить' : 'Показать ещё')}
         </Button>
       )}
     </section>

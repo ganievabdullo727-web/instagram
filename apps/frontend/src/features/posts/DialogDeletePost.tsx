@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { deletePost } from './posts.api'
 
@@ -22,6 +23,7 @@ interface DialogDeletePostProps {
 }
 
 export default function DialogDeletePost({ post, onClose }: DialogDeletePostProps) {
+  const { t } = useText()
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -44,20 +46,21 @@ export default function DialogDeletePost({ post, onClose }: DialogDeletePostProp
     <AlertDialog open onOpenChange={(open) => !open && !saving && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить публикацию?</AlertDialogTitle>
+          <AlertDialogTitle>{t('Удалить публикацию?')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Публикация исчезнет вместе с отметками «Нравится» и комментариями. Восстановить её будет
-            нельзя.
+            {t(
+              'Публикация исчезнет вместе с отметками «Нравится» и комментариями. Восстановить её будет нельзя.',
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={saving} className="h-11 md:h-9">
-            Отмена
+            {t('Отмена')}
           </AlertDialogCancel>
           <Button
             type="button"
@@ -66,7 +69,7 @@ export default function DialogDeletePost({ post, onClose }: DialogDeletePostProp
             className="h-11 md:h-9"
             onClick={handleDelete}
           >
-            {saving ? 'Удаление…' : 'Удалить'}
+            {t(saving ? 'Удаление…' : 'Удалить')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

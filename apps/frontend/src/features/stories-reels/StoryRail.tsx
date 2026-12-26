@@ -3,7 +3,7 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
-import type { StoryAuthor, UserCard } from '@instagram/shared'
+import type { Live, StoryAuthor, UserCard } from '@instagram/shared'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import StoryAvatar from './StoryAvatar'
@@ -11,9 +11,10 @@ import StoryAvatar from './StoryAvatar'
 interface StoryRailProps {
   user: UserCard
   authors: StoryAuthor[] | null
+  lives?: Live[]
 }
 
-export default function StoryRail({ user, authors }: StoryRailProps) {
+export default function StoryRail({ user, authors, lives }: StoryRailProps) {
   const { t } = useText()
   const [pendingId, setPendingId] = useState<string | null>(null)
   const own = authors?.find((el) => el.user.id === user.id)
@@ -54,6 +55,23 @@ export default function StoryRail({ user, authors }: StoryRailProps) {
         )}
         {t('Добавить')}
       </Link>
+      {lives?.map((el) => (
+        <Link
+          key={el.id}
+          href={'/live/' + el.host.username}
+          prefetch={false}
+          aria-label={t('Эфир {name}', { name: el.host.username })}
+          className="grid w-18 shrink-0 grid-cols-1 justify-items-center gap-1 rounded-lg focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="relative grid size-17 place-items-center rounded-full border-2 border-like">
+            <StoryAvatar user={el.host} large />
+            <span className="absolute -bottom-1 rounded-md border-2 border-background bg-like px-1 font-semibold text-white">
+              {t('Эфир')}
+            </span>
+          </span>
+          <span className="w-full truncate">{el.host.username}</span>
+        </Link>
+      ))}
       {authors?.map((el) => {
         const pending = pendingId === el.user.id
         const label = el.hasUnseen ? 'Новая история {name}' : 'Просмотрено {name}'

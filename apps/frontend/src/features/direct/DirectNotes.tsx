@@ -9,7 +9,7 @@ import { socket } from '@/features/notifications/live-events'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import DialogMyNote from './DialogMyNote'
 import DialogNote from './DialogNote'
-import { getNotes } from './direct.api'
+import { getNotes } from './notes.api'
 
 interface DirectNotesProps {
   user: CurrentUser

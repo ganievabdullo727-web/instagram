@@ -5,35 +5,30 @@ import { prisma } from '../../lib/prisma.js'
 import { canSendMessage } from '../access/access.service.js'
 import { findUserId } from '../account/account.service.js'
 import { isOnline, sendToUser } from '../notifications/notifications.events.js'
-import { myConversations } from './direct.service.js'
+import { canWrite, findChat, myConversations } from './direct.data.js'
 
 // 011 · Direct · Dev 3 · Daler
 // Присутствие и «печатает…» живут только в Socket.IO, в базу не пишутся.
 
 // Получают только те, с кем у человека есть диалог, 011-AC12.
 async function sendPresence(userId: string) {
-  const event: PresenceEvent = { userId, online: isOnline(userId) }
+  const event: PresenceEvent = { userId, online: await isOnline(userId) }
   const conversations = await prisma.conversation.findMany({
-    where: myConversations(userId),
+    where: { title: null, ...myConversations(userId) },
     select: { firstUserId: true, secondUserId: true },
   })
   for (const el of conversations) {
-    sendToUser(el.firstUserId === userId ? el.secondUserId : el.firstUserId, 'presence', event)
+    const partnerId = el.firstUserId === userId ? el.secondUserId : el.firstUserId
+    if (partnerId) sendToUser(partnerId, 'presence', event)
   }
 }
 
 // Диалог и право писать проверяются при каждом сигнале, 011-AC16.
 async function sendTyping(userId: string, conversationId: string) {
-  const conversation = await prisma.conversation.findFirst({
-    where: { id: conversationId, ...myConversations(userId) },
-    select: { firstUserId: true, secondUserId: true },
-  })
-  if (!conversation) return
-  const { firstUserId, secondUserId } = conversation
-  const partnerId = firstUserId === userId ? secondUserId : firstUserId
-  if (!(await canSendMessage(userId, partnerId))) return
+  const chat = await findChat(userId, conversationId)
+  if (!chat || !(await canWrite(userId, chat))) return
   const event: TypingEvent = { conversationId, userId }
-  sendToUser(partnerId, 'typing', event)
+  for (const el of chat.recipientIds) sendToUser(el, 'typing', event)
 }
 
 const callSignal = z.object({
@@ -54,6 +49,8 @@ async function sendCall(socket: Socket, signal: z.infer<typeof callSignal>) {
   })
   if (!conversation) return
   const { firstUser, secondUser } = conversation
+  // Дар гурӯҳ занг нест.
+  if (!firstUser || !secondUser) return
   const isFirst = firstUser.id === userId
   const user = isFirst ? firstUser : secondUser
   const partner = isFirst ? secondUser : firstUser
@@ -61,7 +58,7 @@ async function sendCall(socket: Socket, signal: z.infer<typeof callSignal>) {
 
   // Завершить звонок можно всегда, даже если право писать пропало во время разговора.
   const allowed = signal.kind === 'END' || (await canSendMessage(userId, partner.id))
-  if (!allowed || (signal.kind === 'RING' && !isOnline(partner.id))) {
+  if (!allowed || (signal.kind === 'RING' && !(await isOnline(partner.id)))) {
     socket.emit('call', { ...event, kind: 'UNAVAILABLE', user: partner })
     return
   }
@@ -79,7 +76,7 @@ export function startDirectEvents(io: Server) {
 
     socket.on('disconnect', async () => {
       try {
-        if (!isOnline(userId)) await sendPresence(userId)
+        if (!(await isOnline(userId))) await sendPresence(userId)
       } catch (error) {
         console.error(error)
       }

@@ -67,6 +67,7 @@ export default function ReelList({ userId, initialPage }: ReelListProps) {
           <ReelCard
             key={el.id}
             reel={el}
+            userId={userId}
             isOwner={el.author.id === userId}
             onDelete={handleDelete}
           />

@@ -29,7 +29,7 @@ export default async function ReelPage({ params }: ReelPageProps) {
         </Link>
       </Button>
       <div className="h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] px-2 md:h-[calc(100dvh-4.75rem)] md:px-0">
-        <ReelCard key={reel.id} reel={reel} isOwner={reel.author.id === user.id} />
+        <ReelCard key={reel.id} reel={reel} userId={user.id} isOwner={reel.author.id === user.id} />
       </div>
     </DiscoveryLayout>
   )

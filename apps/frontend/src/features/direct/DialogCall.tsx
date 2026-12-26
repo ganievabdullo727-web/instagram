@@ -3,24 +3,19 @@
 import { useEffect, useState } from 'react'
 import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { getMediaUrl } from '@/features/media/media.api'
+import UserAvatar from '@/features/interface/UserAvatar'
 import { socket } from '@/features/notifications/live-events'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
+import { attachStream } from '@/lib/webrtc'
 import './direct.css'
 import { startRingtone } from './ringtone'
 import { useCallZustand } from './useCallZustand'
 
 const roundStyle =
   'size-14 rounded-full bg-white/15 text-primary-foreground hover:bg-white/25 hover:text-primary-foreground'
-
-// Подключает поток к видео. Повторное присваивание того же потока прервало бы звук.
-function attach(video: HTMLVideoElement | null, stream: MediaStream | null) {
-  if (video && video.srcObject !== stream) video.srcObject = stream
-}
 
 function getDuration(seconds: number) {
   const rest = String(seconds % 60).padStart(2, '0')
@@ -89,7 +84,7 @@ export default function DialogCall() {
       >
         {/* Собеседник: видео и звук */}
         <video
-          ref={(el) => attach(el, remoteStream)}
+          ref={(el) => attachStream(el, remoteStream)}
           autoPlay
           playsInline
           aria-label={t('Видео собеседника')}
@@ -98,7 +93,7 @@ export default function DialogCall() {
         {/* Моя камера */}
         {hasCamera && (
           <video
-            ref={(el) => attach(el, localStream)}
+            ref={(el) => attachStream(el, localStream)}
             autoPlay
             muted
             playsInline
@@ -117,12 +112,10 @@ export default function DialogCall() {
           )}
         >
           {!hasRemoteVideo && (
-            <Avatar className={cn('size-32', isWaiting && 'animate-pulse')}>
-              {user.avatarId && <AvatarImage src={getMediaUrl(user.avatarId)} alt="" />}
-              <AvatarFallback className="bg-white/15 text-5xl text-primary-foreground">
-                {user.username.slice(0, 1).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar
+              user={user}
+              className={cn('size-32 text-5xl', isWaiting && 'animate-pulse')}
+            />
           )}
           <div className={cn('max-w-full', hasRemoteVideo && 'rounded-2xl bg-black/50 px-3 py-2')}>
             <DialogTitle className="truncate text-xl font-semibold">{name}</DialogTitle>

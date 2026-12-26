@@ -114,6 +114,9 @@ describe('011 direct', () => {
     const [mine, theirs] = [await first.expect(201), await second.expect(201)]
     expect(theirs.body.id).toBe(mine.body.id)
     expect(mine.body).toEqual({
+      title: null,
+      members: [],
+      isAdmin: false,
       id: expect.any(String),
       user: { id: boris.id, username: boris.username, fullName: 'Demo', avatarId: null },
       lastMessage: null,

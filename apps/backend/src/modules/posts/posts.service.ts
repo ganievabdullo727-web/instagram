@@ -1,15 +1,12 @@
-import type {
-  CreatePostInput,
-  ErrorCode,
-  GridItem,
-  GridPage,
-  Post,
-  UpdatePostInput,
-} from '@instagram/shared'
-import { makeCursor, olderThan } from '../../lib/cursor.js'
+import type { CreatePostInput, ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
+import { randomUUID } from 'node:crypto'
 import { prisma } from '../../lib/prisma.js'
+import { getTags } from '../../lib/text.js'
+import { userCard } from '../../lib/user-card.js'
 import { checkMedia } from '../media/media.service.js'
 import { visibleAuthor } from '../access/access.service.js'
+import { notifyMentions } from '../notifications/mentions.js'
+import { sendEvent } from '../notifications/notifications.events.js'
 
 // 006 · Публикации и архив · Dev 2 · Murod
 // Порядок работы и общие функции: docs/backend.md
@@ -35,18 +32,24 @@ export async function createPost(
         authorId: userId,
         caption,
         media: { create: mediaIds.map((el, index) => ({ mediaId: el, position: index })) },
+        tags: { create: getTags(caption).map((tag) => ({ tag })) },
       },
       select: {
         id: true,
         caption: true,
         createdAt: true,
-        author: { select: { id: true, username: true, fullName: true, avatarId: true } },
+        author: { select: userCard },
         media: {
           orderBy: { position: 'asc' },
           select: { mediaId: true, media: { select: { kind: true } } },
         },
       },
     })
+
+    // Ба онҳое, ки дар подпись бо @ навишта шудаанд, хабар меравад.
+    const mention = { actorId: userId, ownerId: userId, text: caption, target: { postId: post.id } }
+    const notices = await notifyMentions(prisma, mention)
+    for (const el of notices) sendEvent({ ...el, id: randomUUID(), targetId: post.id })
 
     return {
       id: post.id,
@@ -84,7 +87,7 @@ export async function getPost(userId: string, postId: string): Promise<Post | Er
       OR: [{ archivedAt: null }, { authorId: userId }],
     },
     include: {
-      author: { select: { id: true, username: true, fullName: true, avatarId: true } },
+      author: { select: userCard },
       media: { orderBy: { position: 'asc' }, include: { media: { select: { kind: true } } } },
       likes: { where: { userId }, select: { userId: true } },
       saved: { where: { userId }, select: { userId: true } },
@@ -126,6 +129,13 @@ export async function updatePost(
     data: input,
   })
   if (count === 0) return 'NOT_FOUND'
+  if (input.caption === undefined) return
+  // Подпись иваз шуд — хештегҳоро аз нав менависем.
+  await prisma.postTag.deleteMany({ where: { postId } })
+  await prisma.postTag.createMany({
+    data: getTags(input.caption).map((tag) => ({ postId, tag })),
+    skipDuplicates: true,
+  })
 }
 
 // DELETE /api/posts/:postId · 006-AC7, 006-AC11
@@ -144,73 +154,4 @@ export async function deletePost(userId: string, postId: string): Promise<ErrorC
       where: { id: { in: files.map((el) => el.mediaId) }, ownerId: userId, purpose: 'POST' },
     })
   })
-}
-
-// PUT /api/posts/:postId/archive · 006-AC8, 006-AC9, 006-AC10
-// Записать archivedAt. Только автор.
-export async function archivePost(userId: string, postId: string): Promise<ErrorCode | undefined> {
-  const { count } = await prisma.post.updateMany({
-    where: { id: postId, authorId: userId, archivedAt: null },
-    data: { archivedAt: new Date() },
-  })
-
-  if (count > 0) return
-
-  const archived = await prisma.post.findFirst({
-    where: { id: postId, authorId: userId, archivedAt: { not: null } },
-    select: { id: true },
-  })
-
-  if (!archived) return 'NOT_FOUND'
-}
-
-// DELETE /api/posts/:postId/archive · 006-AC8, 006-AC9, 006-AC10
-// Очистить archivedAt. Дату createdAt, лайки и комментарии не менять.
-export async function restorePost(userId: string, postId: string): Promise<ErrorCode | undefined> {
-  const { count } = await prisma.post.updateMany({
-    where: { id: postId, authorId: userId },
-    data: { archivedAt: null },
-  })
-
-  if (count === 0) return 'NOT_FOUND'
-}
-
-// GET /api/me/archive · 006-AC9
-// Мои посты с заполненным archivedAt.
-export async function getPostArchive(userId: string, cursor?: string): Promise<GridPage> {
-  const posts = await prisma.post.findMany({
-    where: {
-      authorId: userId,
-      archivedAt: { not: null },
-      media: { some: {} },
-      ...olderThan(cursor),
-    },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: 21,
-    select: {
-      id: true,
-      createdAt: true,
-      media: {
-        orderBy: { position: 'asc' },
-        take: 1,
-        select: { mediaId: true, media: { select: { kind: true } } },
-      },
-      _count: { select: { media: true } },
-    },
-  })
-
-  const page = posts.slice(0, 20)
-  const items: GridItem[] = page.map((el) => ({
-    id: el.id,
-    type: 'POST',
-    mediaId: el.media[0].mediaId,
-    mediaKind: el.media[0].media.kind === 'VIDEO' ? 'VIDEO' : 'IMAGE',
-    mediaCount: el._count.media,
-    createdAt: el.createdAt.toISOString(),
-  }))
-
-  return {
-    items,
-    nextCursor: posts.length > 20 ? makeCursor(page[page.length - 1]) : null,
-  }
 }

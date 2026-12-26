@@ -1,16 +1,18 @@
 'use client'
-import React, { useState } from 'react'
+
+import { useState } from 'react'
 import Link from 'next/link'
-import type { RegisterInput } from '@instagram/shared'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import type { RegisterInput } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
-import PasswordInput from './PasswordInput'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
+import AccountLayout from './AccountLayout'
 import { register as createAccount } from './account.api'
+import FormField from './FormField'
+import FormSubmit from './FormSubmit'
 
 const schema = z.object({
   email: z
@@ -28,12 +30,14 @@ const schema = z.object({
 })
 
 export default function RegisterScreen() {
+  const { t } = useText()
   const [error, setError] = useState('')
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({ resolver: zodResolver(schema) })
+
   const onSubmit = async (data: RegisterInput) => {
     setError('')
     const code = await createAccount(data)
@@ -42,112 +46,52 @@ export default function RegisterScreen() {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-[590px] flex-col gap-6 px-5 py-10 md:py-16">
-      {/* Заголовок */}
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Создайте аккаунт Instagram</h1>
-        <p className="text-sm text-muted-foreground">
-          Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.
-        </p>
-      </header>
-      {/* Поля */}
+    <AccountLayout title="Создайте аккаунт Instagram">
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
-        onChange={() => {
-          setError('')
-        }}
+        onChange={() => setError('')}
         className="flex flex-col gap-4"
       >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Электронный адрес</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            disabled={isSubmitting}
-            aria-invalid={errors.email !== undefined}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            className="h-14 rounded-2xl px-4 text-base md:text-sm"
-            {...register('email')}
-          />
-          {errors.email && (
-            <p id="email-error" role="alert" className="text-sm text-destructive">
-              {errors.email.message}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Пароль</Label>
-          <PasswordInput
-            id="password"
-            autoComplete="new-password"
-            disabled={isSubmitting}
-            aria-invalid={errors.password !== undefined}
-            aria-describedby={errors.password ? 'password-error' : undefined}
-            className="h-14 rounded-2xl px-4 text-base md:text-sm"
-            {...register('password')}
-          />
-          {errors.password && (
-            <p id="password-error" role="alert" className="text-sm text-destructive">
-              {errors.password.message}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="fullName">Имя и фамилия</Label>
-          <Input
-            id="fullName"
-            type="text"
-            autoComplete="name"
-            disabled={isSubmitting}
-            aria-invalid={errors.fullName !== undefined}
-            aria-describedby={errors.fullName ? 'fullName-error' : undefined}
-            className="h-14 rounded-2xl px-4 text-base md:text-sm"
-            {...register('fullName')}
-          />
-          {errors.fullName && (
-            <p id="fullName-error" role="alert" className="text-sm text-destructive">
-              {errors.fullName.message}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="username">Имя пользователя</Label>
-          <Input
-            id="username"
-            type="text"
-            autoComplete="username"
-            disabled={isSubmitting}
-            aria-invalid={errors.username !== undefined}
-            aria-describedby={errors.username ? 'username-error' : undefined}
-            className="h-14 rounded-2xl px-4 text-base md:text-sm"
-            {...register('username')}
-          />
-          {errors.username && (
-            <p id="username-error" role="alert" className="text-sm text-destructive">
-              {errors.username.message}
-            </p>
-          )}
-        </div>
-        {/* Отправка */}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-
-        <Button
-          type="submit"
-          className="h-11 rounded-full text-sm font-semibold"
+        <FormField
+          id="email"
+          type="email"
+          label="Электронный адрес"
+          autoComplete="email"
           disabled={isSubmitting}
-        >
-          {isSubmitting ? 'Подождите…' : 'Создать'}
-        </Button>
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <FormField
+          id="password"
+          type="password"
+          label="Пароль"
+          autoComplete="new-password"
+          disabled={isSubmitting}
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <FormField
+          id="fullName"
+          label="Имя и фамилия"
+          autoComplete="name"
+          disabled={isSubmitting}
+          error={errors.fullName?.message}
+          {...register('fullName')}
+        />
+        <FormField
+          id="username"
+          label="Имя пользователя"
+          autoComplete="username"
+          disabled={isSubmitting}
+          error={errors.username?.message}
+          {...register('username')}
+        />
+        <FormSubmit label="Создать" saving={isSubmitting} error={error} />
       </form>
-      <Button asChild variant="secondary" className="h-11 rounded-full">
-        <Link href="/login">У меня уже есть аккаунт</Link>
+      <Button asChild variant="secondary" className="h-11">
+        <Link href="/login">{t('У меня уже есть аккаунт')}</Link>
       </Button>
-    </section>
+    </AccountLayout>
   )
 }

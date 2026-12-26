@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { cn } from '@/lib/utils'
 import { removeFollower, toggleFollow } from './access.api'
@@ -49,6 +50,7 @@ export default function DialogEndFollow({
   action,
   onRemove,
 }: DialogEndFollowProps) {
+  const { t } = useText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -80,25 +82,25 @@ export default function DialogEndFollow({
           variant="secondary"
           className={cn('min-h-11 font-semibold md:min-h-9', action !== 'remove' && 'w-full')}
         >
-          {label.trigger}
+          {t(label.trigger)}
           {action === 'unfollow' && <ChevronDown aria-hidden />}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="max-w-[400px] rounded-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">
-            {label.confirm} · @{username}?
+            {t(label.confirm)} · @{username}?
           </AlertDialogTitle>
-          <AlertDialogDescription>{label.description}</AlertDialogDescription>
+          <AlertDialogDescription>{t(label.description)}</AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
           <p className="text-sm text-destructive" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={saving} className="min-h-11">
-            Отмена
+            {t('Отмена')}
           </AlertDialogCancel>
           <Button
             type="button"
@@ -107,7 +109,7 @@ export default function DialogEndFollow({
             disabled={saving}
             onClick={handleConfirm}
           >
-            {label.confirm}
+            {t(label.confirm)}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

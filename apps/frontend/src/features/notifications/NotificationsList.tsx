@@ -11,7 +11,7 @@ import { errorMessages } from '@/lib/error-messages'
 import { listenEvents } from './live-events'
 import NotificationRow from './NotificationRow'
 import { getNotificationsPage, readNotification } from './notifications.api'
-import { getDayStart } from './time'
+import { getGroups } from './groups'
 import { useCountersZustand } from './useCountersZustand'
 
 const loadError = 'Не удалось загрузить уведомления.'
@@ -104,18 +104,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
     setUnreadCount(page.unreadCount)
   }
 
-  const today = now === null ? 0 : getDayStart(now)
-  const week = now === null ? 0 : getDayStart(now, 7)
-  const isAfter = (date: string, start: number) => new Date(date).getTime() >= start
-  const groups = [
-    { id: 'today', title: 'Сегодня', items: items.filter((el) => isAfter(el.createdAt, today)) },
-    {
-      id: 'week',
-      title: 'На этой неделе',
-      items: items.filter((el) => !isAfter(el.createdAt, today) && isAfter(el.createdAt, week)),
-    },
-    { id: 'earlier', title: 'Ранее', items: items.filter((el) => !isAfter(el.createdAt, week)) },
-  ].filter((el) => el.items.length > 0)
+  const groups = now === null ? [] : getGroups(items, now)
 
   return (
     <>

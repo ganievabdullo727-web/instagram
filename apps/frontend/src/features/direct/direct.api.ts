@@ -3,13 +3,10 @@
 import type {
   Conversation,
   ConversationPage,
+  DeleteFor,
   ErrorCode,
   Message,
   MessagePage,
-  Note,
-  NoteInput,
-  NoteList,
-  Post,
   SendMessageInput,
   UserCard,
 } from '@instagram/shared'
@@ -80,16 +77,6 @@ export async function sendMessage(
   }
 }
 
-// Пересланный пост. Доступ получателя заново проверяет 006, без права — NOT_FOUND, R-052.
-export async function getSharedPost(postId: string): Promise<Post | ErrorCode> {
-  try {
-    const { data } = await api.get<Post>(`/posts/${postId}`)
-    return data
-  } catch (error) {
-    return getErrorCode(error)
-  }
-}
-
 export async function readMessages(conversationId: string): Promise<ErrorCode | undefined> {
   try {
     await api.put(`/direct/${conversationId}/read`)
@@ -98,9 +85,35 @@ export async function readMessages(conversationId: string): Promise<ErrorCode | 
   }
 }
 
-export async function deleteMessage(messageId: string): Promise<ErrorCode | undefined> {
+// me — танҳо аз ман, all — аз ҳама.
+export async function deleteMessage(
+  messageId: string,
+  target: DeleteFor,
+): Promise<ErrorCode | undefined> {
   try {
-    await api.delete(`/messages/${messageId}`)
+    await api.delete(`/messages/${messageId}`, { params: { for: target } })
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
+export async function deleteConversation(
+  conversationId: string,
+  target: DeleteFor,
+): Promise<ErrorCode | undefined> {
+  try {
+    await api.delete(`/direct/${conversationId}`, { params: { for: target } })
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
+export async function forwardMessage(
+  messageId: string,
+  conversationId: string,
+): Promise<ErrorCode | undefined> {
+  try {
+    await api.post(`/messages/${messageId}/forward`, { conversationId })
   } catch (error) {
     return getErrorCode(error)
   }
@@ -133,33 +146,6 @@ export async function setReaction(
 export async function removeReaction(messageId: string): Promise<ErrorCode | undefined> {
   try {
     await api.delete(`/messages/${messageId}/reaction`)
-  } catch (error) {
-    return getErrorCode(error)
-  }
-}
-
-export async function getNotes() {
-  try {
-    const { data } = await api.get<NoteList>('/direct/notes')
-    return data
-  } catch {
-    return null
-  }
-}
-
-// Строка — код ошибки, объект — готовая запись.
-export async function saveNote(input: NoteInput): Promise<Note | ErrorCode> {
-  try {
-    const { data } = await api.put<Note>('/direct/notes', input)
-    return data
-  } catch (error) {
-    return getErrorCode(error)
-  }
-}
-
-export async function deleteNote(): Promise<ErrorCode | undefined> {
-  try {
-    await api.delete('/direct/notes')
   } catch (error) {
     return getErrorCode(error)
   }

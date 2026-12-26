@@ -6,26 +6,32 @@ import {
   getConversationById,
   getConversationsPage,
   getMessagesPage,
-  getNotes,
-  getSharedPost,
   openSnapshot,
   readMessages,
-  saveNote,
   sendMessage,
 } from './direct.api'
+import { getNotes, saveNote } from './notes.api'
+import { getSharedPost } from './shared.api'
 import { listenEvents, socket } from '@/features/notifications/live-events'
 
+// Як объект барои ҳама рендерҳо, мисли Next.js.
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('./direct.api')
+vi.mock('./notes.api')
+vi.mock('./shared.api')
 vi.mock('@/features/notifications/live-events', () => ({
   listenEvents: vi.fn(),
   socket: { on: vi.fn(), off: vi.fn(), volatile: { emit: vi.fn() } },
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 
 const partner = { id: 'boris', username: 'boris', fullName: 'Борис', avatarId: null }
 const user = { ...partner, id: 'anna', username: 'anna', fullName: 'Анна' }
 const conversation: Conversation = {
   id: 'chat',
+  title: null,
+  members: [],
+  isAdmin: false,
   user: partner,
   lastMessage: null,
   unreadCount: 0,
@@ -42,6 +48,13 @@ function message(id: string, senderId: string, readAt: string | null = null): Me
     mediaId: null,
     mediaKind: null,
     postId: null,
+    reelId: null,
+    storyId: null,
+    replyTo: null,
+    forwarded: false,
+    openAt: null,
+    locked: false,
+    snapshot: null,
     createdAt: '2026-01-01T10:00:00.000Z',
     readAt,
     reactions: [],

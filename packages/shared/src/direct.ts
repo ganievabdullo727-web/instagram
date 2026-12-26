@@ -1,5 +1,12 @@
-// 011 · Dev 3 · Daler
 import type { UserCard } from './access.js'
+
+// Паёме, ки ба он ҷавоб навиштанд. Матнаш кӯтоҳ дар болои ҷавоб меистад.
+export type MessageQuote = {
+  id: string
+  senderId: string
+  text: string
+  mediaKind: 'IMAGE' | 'AUDIO' | null
+}
 
 export type Message = {
   id: string
@@ -9,8 +16,15 @@ export type Message = {
   mediaId: string | null
   mediaKind: 'IMAGE' | 'AUDIO' | null
   postId: string | null
-  // Моментальный снимок: собеседник открывает его один раз, потом файл удаляется.
-  snapshot?: 'NEW' | 'VIEWED' | null
+  reelId: string | null
+  storyId: string | null
+  replyTo: MessageQuote | null
+  forwarded: boolean
+  // Капсулаи вақт: кай кушода мешавад. locked — ҳоло барои ман пӯшида аст.
+  openAt: string | null
+  locked: boolean
+  // Снимки якдафъаина: як бор мекушоянд, баъд файл нест мешавад.
+  snapshot: 'NEW' | 'VIEWED' | null
   createdAt: string
   readAt: string | null
   reactions: { userId: string; emoji: string }[]
@@ -20,53 +34,63 @@ export type MessagePage = { items: Message[]; nextCursor: string | null }
 
 export type Conversation = {
   id: string
-  // Второй участник, не я.
+  // Номи гурӯҳ. null — чати дукаса.
+  title: string | null
+  // Дар чати дукаса — ҳамсӯҳбат. Дар гурӯҳ username номи гурӯҳ аст.
   user: UserCard
+  // Аъзоёни гурӯҳ. Дар чати дукаса холӣ.
+  members: UserCard[]
+  isAdmin: boolean
   lastMessage: Message | null
   unreadCount: number
   online: boolean
-  // false — вместо поля ввода показать причину, 011-AC7.
+  // false — ба ҷои майдони навиштан сабабро нишон медиҳем.
   canSend: boolean
 }
 
-// unreadCount — сколько всего диалогов с непрочитанными, 011-AC17. Сервер отдаёт его всегда.
-// Поле необязательно, чтобы не ломать готовые вызовы 006.
+// unreadCount — дар чанд чат паёми нахонда ҳаст.
 export type ConversationPage = {
   items: Conversation[]
   nextCursor: string | null
   unreadCount?: number
 }
 
-// Сигналы Socket.IO без записи в базу, 011-AC12 и 011-AC16.
+// Инҳо танҳо сигнал ҳастанд, дар база навишта намешаванд.
 export type PresenceEvent = { userId: string; online: boolean }
 export type TypingEvent = { conversationId: string; userId: string }
 
-// Звонок: сервер только передаёт сигналы собеседнику, голос и видео идут между браузерами.
-// TAKEN — ответили в другой вкладке, UNAVAILABLE — собеседник не в сети или связь с ним закрыта.
+// Занг: сервер танҳо сигнал мерасонад, овоз ва видео рост байни браузерҳо меравад.
+// TAKEN — дар вкладкаи дигар ҷавоб доданд, UNAVAILABLE — одам онлайн нест ё алоқа манъ аст.
 export type CallSignal = {
   conversationId: string
   callId: string
   kind: 'RING' | 'ACCEPT' | 'OFFER' | 'ANSWER' | 'DECLINE' | 'BUSY' | 'END'
   video: boolean
-  // Описание соединения браузера для OFFER и ANSWER.
+  // Маълумоти пайвасти браузер барои OFFER ва ANSWER.
   data?: string
 }
 export type CallEvent = Omit<CallSignal, 'kind'> & {
   kind: CallSignal['kind'] | 'TAKEN' | 'UNAVAILABLE'
-  // Кто прислал сигнал.
+  // Сигналро кӣ фиристод.
   user: UserCard
 }
 
-// Хотя бы одно поле должно быть заполнено.
-// snapshot — только вместе с фото.
+// Ақаллан як чиз бояд пур бошад: матн, файл, пост, Reel ё Story.
 export type SendMessageInput = {
   text?: string
   mediaId?: string
   postId?: string
+  reelId?: string
+  storyId?: string
+  replyToId?: string
+  // Танҳо бо фото.
   snapshot?: boolean
+  openAt?: string
 }
 
-// Короткая заметка над списком чатов. Живёт 24 часа, видна взаимным подпискам.
+export type DeleteFor = 'me' | 'all'
+
+// Заметкаи кӯтоҳ дар болои чатҳо: 24 соат, танҳо дӯстони ҳамдигар мебинанд.
 export type NoteTrack = 'morning' | 'neon' | 'rain' | 'drive' | 'dream' | 'party'
 export type NoteInput = { text: string; track: NoteTrack | null }
 export type Note = NoteInput & { user: UserCard; expiresAt: string }

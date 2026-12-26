@@ -3,19 +3,20 @@ import { afterAll, afterEach, expect, it, vi } from 'vitest'
 import { makeCursor } from '../src/lib/cursor.js'
 import { prisma } from '../src/lib/prisma.js'
 import { createNotification, sendEvent } from '../src/modules/notifications/notifications.events.js'
+import { removeCommentLike, setCommentLike } from '../src/modules/comments/comment-likes.service.js'
 import {
   createComment,
   deleteComment,
   getComments,
   getReplies,
+} from '../src/modules/comments/comments.service.js'
+import {
   getFeed,
-  setPostLike,
-  removePostLike,
-  setCommentLike,
-  removeCommentLike,
   getPostLikes,
+  removePostLike,
+  setPostLike,
 } from '../src/modules/feed/feed.service.js'
-import { archivePost, restorePost } from '../src/modules/posts/posts.service.js'
+import { archivePost, restorePost } from '../src/modules/posts/archive.service.js'
 
 vi.mock('../src/modules/notifications/notifications.events.js')
 
@@ -226,7 +227,7 @@ it('[007-AC6] ответы только внутри своего поста, п
   const owner = await person('owner')
   const viewer = await person('viewer')
   const postId = await post(owner)
-  const root = await createComment(viewer, postId, { text: 'Вопрос' })
+  const root = await createComment(viewer, { postId }, { text: 'Вопрос' })
   if (typeof root === 'string') throw new Error(root)
   expect(createNotification).toHaveBeenCalledWith(expect.anything(), {
     kind: 'COMMENT',
@@ -235,7 +236,7 @@ it('[007-AC6] ответы только внутри своего поста, п
     postId,
     commentId: root.id,
   })
-  const reply = await createComment(owner, postId, { parentId: root.id, text: 'Ответ' })
+  const reply = await createComment(owner, { postId }, { parentId: root.id, text: 'Ответ' })
   if (typeof reply === 'string') throw new Error(reply)
   expect(createNotification).toHaveBeenCalledWith(expect.anything(), {
     kind: 'REPLY',
@@ -244,19 +245,21 @@ it('[007-AC6] ответы только внутри своего поста, п
     postId,
     commentId: reply.id,
   })
-  expect(await getComments(owner, postId)).toMatchObject({ items: [{ ...root, replyCount: 1 }] })
+  expect(await getComments(owner, { postId })).toMatchObject({
+    items: [{ ...root, replyCount: 1 }],
+  })
   expect(await getReplies(viewer, root.id)).toMatchObject({
     items: [{ ...reply, parentId: root.id }],
   })
   expect(sendEvent).toHaveBeenCalledTimes(2)
   vi.clearAllMocks()
   const otherPost = await post(owner)
-  expect(await createComment(viewer, otherPost, { parentId: root.id, text: 'Другой пост' })).toBe(
-    'NOT_FOUND',
-  )
+  expect(
+    await createComment(viewer, { postId: otherPost }, { parentId: root.id, text: 'Другой пост' }),
+  ).toBe('NOT_FOUND')
   expect(createNotification).not.toHaveBeenCalled()
   vi.mocked(createNotification).mockRejectedValueOnce(new Error('Отказ'))
-  await expect(createComment(viewer, postId, { text: 'Не записано' })).rejects.toThrow('Отказ')
+  await expect(createComment(viewer, { postId }, { text: 'Не записано' })).rejects.toThrow('Отказ')
   expect(await prisma.comment.count({ where: { postId } })).toBe(2)
   expect(sendEvent).not.toHaveBeenCalled()
 })
@@ -265,15 +268,15 @@ it('[007-AC9][007-AC10][006-AC6] выключение скрывает ветк�
   const owner = await person('owner')
   const viewer = await person('viewer')
   const postId = await post(owner)
-  const root = await createComment(viewer, postId, { text: 'Комментарий' })
+  const root = await createComment(viewer, { postId }, { text: 'Комментарий' })
   if (typeof root === 'string') throw new Error(root)
-  await createComment(owner, postId, { text: 'Ответ', parentId: root.id })
+  await createComment(owner, { postId }, { text: 'Ответ', parentId: root.id })
   await prisma.post.update({ where: { id: postId }, data: { commentsDisabled: true } })
   vi.clearAllMocks()
-  expect(await getComments(viewer, postId)).toBe('COMMENTS_DISABLED')
+  expect(await getComments(viewer, { postId })).toBe('COMMENTS_DISABLED')
   expect(await getReplies(viewer, root.id)).toBe('COMMENTS_DISABLED')
-  expect(await createComment(viewer, postId, { text: 'Ещё' })).toBe('COMMENTS_DISABLED')
-  expect(await createComment(owner, postId, { text: 'Ещё', parentId: root.id })).toBe(
+  expect(await createComment(viewer, { postId }, { text: 'Ещё' })).toBe('COMMENTS_DISABLED')
+  expect(await createComment(owner, { postId }, { text: 'Ещё', parentId: root.id })).toBe(
     'COMMENTS_DISABLED',
   )
   expect(await setCommentLike(owner, root.id)).toBe('COMMENTS_DISABLED')
@@ -281,13 +284,15 @@ it('[007-AC9][007-AC10][006-AC6] выключение скрывает ветк�
   expect((await getFeed(viewer)).items.find((el) => el.id === postId)?.commentCount).toBe(0)
   expect(sendEvent).not.toHaveBeenCalled()
   await prisma.post.update({ where: { id: postId }, data: { commentsDisabled: false } })
-  expect(await getComments(viewer, postId)).toMatchObject({
+  expect(await getComments(viewer, { postId })).toMatchObject({
     items: [{ id: root.id, replyCount: 1 }],
   })
   expect(await getReplies(viewer, root.id)).toMatchObject({ items: [{ text: 'Ответ' }] })
-  expect(await createComment(viewer, postId, { text: 'Ещё', parentId: root.id })).toMatchObject({
-    text: 'Ещё',
-  })
+  expect(await createComment(viewer, { postId }, { text: 'Ещё', parentId: root.id })).toMatchObject(
+    {
+      text: 'Ещё',
+    },
+  )
 })
 
 it('[007-AC12] после потери доступа скрыты и запрещены комментарии и ответы', async () => {
@@ -297,14 +302,14 @@ it('[007-AC12] после потери доступа скрыты и запре
   const follow = await prisma.follow.create({
     data: { ownerId: owner, followerId: viewer, status: 'ACCEPTED' },
   })
-  const root = await createComment(owner, postId, { text: 'Комментарий' })
+  const root = await createComment(owner, { postId }, { text: 'Комментарий' })
   if (typeof root === 'string') throw new Error(root)
-  expect(await getComments(viewer, postId)).toMatchObject({ items: [{ id: root.id }] })
+  expect(await getComments(viewer, { postId })).toMatchObject({ items: [{ id: root.id }] })
   await prisma.follow.delete({ where: { id: follow.id } })
-  expect(await getComments(viewer, postId)).toBe('NOT_FOUND')
+  expect(await getComments(viewer, { postId })).toBe('NOT_FOUND')
   expect(await getReplies(viewer, root.id)).toBe('NOT_FOUND')
-  expect(await createComment(viewer, postId, { text: 'Поздно' })).toBe('NOT_FOUND')
-  expect(await createComment(viewer, postId, { text: 'Поздно', parentId: root.id })).toBe(
+  expect(await createComment(viewer, { postId }, { text: 'Поздно' })).toBe('NOT_FOUND')
+  expect(await createComment(viewer, { postId }, { text: 'Поздно', parentId: root.id })).toBe(
     'NOT_FOUND',
   )
   expect(await prisma.comment.count({ where: { postId } })).toBe(1)
@@ -327,15 +332,15 @@ it('[007-AC13] 45 комментариев с равным временем пр
     orderBy: { id: 'desc' },
     select: { id: true },
   })
-  const first = await getComments(owner, postId)
+  const first = await getComments(owner, { postId })
   if (typeof first === 'string' || !first.nextCursor) throw new Error('Нет первой страницы')
-  const before = await getComments(owner, postId, first.nextCursor)
+  const before = await getComments(owner, { postId }, first.nextCursor)
   expect(first.items.map((el) => el.id)).toEqual(ordered.slice(0, 20).map((el) => el.id))
   await prisma.comment.delete({ where: { id: ordered[19].id, authorId: owner, postId } })
-  const second = await getComments(owner, postId, first.nextCursor)
+  const second = await getComments(owner, { postId }, first.nextCursor)
   expect(second).toEqual(before)
   if (typeof second === 'string' || !second.nextCursor) throw new Error('Нет второй страницы')
-  const last = await getComments(owner, postId, second.nextCursor)
+  const last = await getComments(owner, { postId }, second.nextCursor)
   if (typeof last === 'string') throw new Error(last)
   expect([first.items.length, second.items.length, last.items.length]).toEqual([20, 20, 5])
   expect([...first.items, ...second.items, ...last.items].map((el) => el.id)).toEqual(
@@ -349,9 +354,9 @@ it('[007-AC7][007-AC8] только автор удаляет свой текс�
   const viewer = await person('viewer')
   const other = await person('other')
   const postId = await post(owner)
-  const root = await createComment(viewer, postId, { text: 'Корень' })
+  const root = await createComment(viewer, { postId }, { text: 'Корень' })
   if (typeof root === 'string') throw new Error(root)
-  const reply = await createComment(other, postId, { text: 'Ответ', parentId: root.id })
+  const reply = await createComment(other, { postId }, { text: 'Ответ', parentId: root.id })
   if (typeof reply === 'string') throw new Error(reply)
   expect(await deleteComment(owner, root.id)).toBe('NOT_FOUND')
   expect(await deleteComment(owner, reply.id)).toBe('NOT_FOUND')
@@ -360,21 +365,21 @@ it('[007-AC7][007-AC8] только автор удаляет свой текс�
   expect(await getReplies(viewer, root.id)).toEqual({ items: [], nextCursor: null })
   expect(await getReplies(owner, root.id)).toEqual({ items: [], nextCursor: null })
   expect(await deleteComment(viewer, root.id)).toBeUndefined()
-  expect(await getComments(owner, postId)).toEqual({ items: [], nextCursor: null })
-  expect(await getComments(viewer, postId)).toEqual({ items: [], nextCursor: null })
+  expect(await getComments(owner, { postId })).toEqual({ items: [], nextCursor: null })
+  expect(await getComments(viewer, { postId })).toEqual({ items: [], nextCursor: null })
 })
 
 it('[007-AC8] удаление родительского текста не удаляет ответ другого автора', async () => {
   const owner = await person('owner')
   const viewer = await person('viewer')
   const postId = await post(owner)
-  const root = await createComment(owner, postId, { text: 'Корень' })
+  const root = await createComment(owner, { postId }, { text: 'Корень' })
   if (typeof root === 'string') throw new Error(root)
-  const reply = await createComment(viewer, postId, { text: 'Ответ', parentId: root.id })
+  const reply = await createComment(viewer, { postId }, { text: 'Ответ', parentId: root.id })
   if (typeof reply === 'string') throw new Error(reply)
   expect(await deleteComment(owner, root.id)).toBeUndefined()
   expect(await prisma.comment.findUnique({ where: { id: root.id } })).toBeNull()
-  expect(await getComments(viewer, postId)).toMatchObject({
+  expect(await getComments(viewer, { postId })).toMatchObject({
     items: [{ id: reply.id, parentId: null, text: 'Ответ' }],
   })
   expect(await prisma.comment.findUnique({ where: { id: reply.id } })).toMatchObject({

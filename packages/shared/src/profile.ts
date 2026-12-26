@@ -19,6 +19,10 @@ export type Profile = {
   // Он подписан на меня: кнопка «Подписаться в ответ», 003-AC15.
   followsMe: boolean
   isOwner: boolean
+  // Ман ин одамро блок кардаам.
+  blocked: boolean
+  // Ӯ дар рӯйхати дӯстони наздики ман аст.
+  closeFriend: boolean
   // false — показать «Это закрытый профиль», списки не запрашивать.
   canSeeContent: boolean
   // null, пока canSeeContent равно false.

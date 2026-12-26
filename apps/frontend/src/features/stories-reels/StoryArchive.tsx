@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { StoryPage } from '@instagram/shared'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,7 @@ interface StoryArchiveProps {
 }
 
 export default function StoryArchive({ initialPage }: StoryArchiveProps) {
+  const { t } = useText()
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const initial = {
@@ -79,10 +81,10 @@ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
     >
       <TabsList variant="line" className="h-11 w-full border-b">
         <TabsTrigger value="posts" className="md:max-w-40">
-          Публикации
+          {t('Публикации')}
         </TabsTrigger>
         <TabsTrigger value="stories" className="md:max-w-40">
-          Истории
+          {t('Истории')}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="stories" className="grid gap-3">
@@ -91,7 +93,7 @@ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
             <Button
               key={el.id}
               variant="ghost"
-              aria-label="Открыть историю"
+              aria-label={t('Открыть историю')}
               className="relative aspect-[9/16] h-auto w-full overflow-hidden rounded-none bg-black p-0 hover:bg-black"
               onClick={() => setSelected(el.id)}
             >
@@ -126,31 +128,31 @@ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
           ))}
         </div>
         {!error && items.length === 0 && (
-          <p className="py-12 text-center">В архиве пока нет историй.</p>
+          <p className="py-12 text-center">{t('В архиве пока нет историй.')}</p>
         )}
         {error && (
           <p role="alert" className="text-destructive">
-            {errorMessages.SERVER_ERROR}
+            {t(errorMessages.SERVER_ERROR)}
           </p>
         )}
         {(cursor || error) && (
           <Button variant="ghost" disabled={loading} onClick={handleLoadMore}>
-            {loading && 'Загрузка…'}
-            {!loading && (error ? 'Повторить' : 'Показать ещё')}
+            {loading && t('Загрузка…')}
+            {!loading && t(error ? 'Повторить' : 'Показать ещё')}
           </Button>
         )}
         {story && (
           <Dialog open onOpenChange={(open) => !open && setSelected('')}>
             <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[430px] [&_video]:max-h-[65dvh]">
               <DialogHeader>
-                <DialogTitle>История</DialogTitle>
+                <DialogTitle>{t('История')}</DialogTitle>
                 <DialogDescription>
                   {new Date(story.createdAt).toLocaleDateString(
                     document.documentElement.lang || undefined,
                   )}
                 </DialogDescription>
               </DialogHeader>
-              <MediaView mediaId={story.mediaId} kind={story.mediaKind} alt="История" />
+              <MediaView mediaId={story.mediaId} kind={story.mediaKind} alt={t('История')} />
               <div className="flex justify-between">
                 <StoryViewers storyId={story.id} />
                 <DeleteDialog id={story.id} type="STORY" onDeleted={handleDelete} />

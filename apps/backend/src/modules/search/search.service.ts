@@ -1,12 +1,13 @@
 import type { ErrorCode, SearchHistoryItem, UserCard } from '@instagram/shared'
 import { prisma } from '../../lib/prisma.js'
+import { userCard } from '../../lib/user-card.js'
+import { notBlocked } from '../access/access.service.js'
 
 // 004 · Поиск · Dev 1 · Abdullo
 // Пишите тело функций вместо notReady. Имена, аргументы и ответ уже связаны с router и фронтендом.
 // Порядок работы и общие функции: docs/backend.md
 
 const searchLimit = 20
-const userCardFields = { id: true, username: true, fullName: true, avatarId: true } as const
 
 // GET /api/search/users · 004-AC1, 004-AC2, 004-AC4
 // Закрытый профиль находится по имени, но ответ ограничен полями карточки.
@@ -15,31 +16,34 @@ export async function searchUsers(
   text: string,
   saveToHistory = true,
 ): Promise<UserCard[]> {
-  const exact = await prisma.user.findUnique({
-    where: { username: text.toLowerCase() },
-    select: userCardFields,
+  const open = notBlocked(userId)
+  const exact = await prisma.user.findFirst({
+    where: { username: text.toLowerCase(), ...open },
+    select: userCard,
   })
   // PostgreSQL воспринимает проценты и подчёркивания как шаблон LIKE.
   const escapedText = text.replace(/[\\%_]/g, '\\$&')
   const exactNames = await prisma.user.findMany({
     where: {
+      ...open,
       fullName: { equals: escapedText, mode: 'insensitive' },
       ...(exact && { id: { not: exact.id } }),
     },
     orderBy: { username: 'asc' },
     take: exact ? searchLimit - 1 : searchLimit,
-    select: userCardFields,
+    select: userCard,
   })
   const firstMatches = exact ? [exact, ...exactNames] : exactNames
   const contains = { contains: escapedText, mode: 'insensitive' } as const
   const matches = await prisma.user.findMany({
     where: {
+      ...open,
       OR: [{ username: contains }, { fullName: contains }],
       id: { notIn: firstMatches.map((el) => el.id) },
     },
     orderBy: { username: 'asc' },
     take: searchLimit - firstMatches.length,
-    select: userCardFields,
+    select: userCard,
   })
   if (saveToHistory) {
     const createdAt = new Date()

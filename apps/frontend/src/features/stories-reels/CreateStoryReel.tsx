@@ -16,9 +16,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import MediaPicker from '@/features/media/MediaPicker'
 import DialogDiscardPost from '@/features/posts/DialogDiscardPost'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { createReel, createStory } from './stories-reels.api'
 
@@ -31,7 +33,10 @@ interface CreateStoryReelProps {
 
 export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
   const router = useRouter()
+  const { t } = useText()
   const [file, setFile] = useState<UploadedMedia>()
+  // Story-ро танҳо дӯстони наздик мебинанд.
+  const [closeOnly, setCloseOnly] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
   const {
@@ -54,7 +59,7 @@ export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
     if (!file || isSubmitting) return
     setError('')
     if (isStory) {
-      const story = await createStory({ mediaId: file.mediaId })
+      const story = await createStory({ mediaId: file.mediaId, closeOnly })
       if (typeof story === 'string') return setError(errorMessages[story])
       router.replace('/stories/' + story.author.username)
     } else {
@@ -74,18 +79,18 @@ export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
         >
           <DialogHeader className="flex h-12 flex-row items-center justify-center border-b">
             <DialogTitle asChild className="text-base">
-              <h1 aria-label={isStory ? 'Создать историю' : 'Создать Reel'}>
-                {isStory ? 'Создание истории' : 'Создание Reel'}
+              <h1 aria-label={t(isStory ? 'Создать историю' : 'Создать Reel')}>
+                {t(isStory ? 'Создание истории' : 'Создание Reel')}
               </h1>
             </DialogTitle>
             <DialogDescription className="sr-only">
-              {isStory ? 'Фото или видео до 60 секунд' : 'Видео до 90 секунд'}
+              {t(isStory ? 'Фото или видео до 60 секунд' : 'Видео до 90 секунд')}
             </DialogDescription>
             <Button
               variant="ghost"
               size="icon"
               className="absolute right-1 size-11"
-              aria-label="Закрыть"
+              aria-label={t('Закрыть')}
               onClick={handleClose}
               disabled={isSubmitting}
             >
@@ -109,23 +114,37 @@ export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
             </div>
             {file && !isStory && (
               <>
-                <Label htmlFor="caption">Подпись</Label>
+                <Label htmlFor="caption">{t('Подпись')}</Label>
                 <Textarea id="caption" readOnly={isSubmitting} {...register('caption')} />
                 {errors.caption && (
                   <p role="alert" className="text-destructive">
-                    {errors.caption.message}
+                    {t(errors.caption.message ?? '')}
                   </p>
                 )}
               </>
             )}
+            {file && isStory && (
+              <Label
+                htmlFor="close-only"
+                className="flex min-h-11 items-center justify-between font-normal"
+              >
+                {t('Только для близких друзей')}
+                <Switch
+                  id="close-only"
+                  checked={closeOnly}
+                  disabled={isSubmitting}
+                  onCheckedChange={setCloseOnly}
+                />
+              </Label>
+            )}
             {error && (
               <p role="alert" className="text-destructive">
-                {error}
+                {t(error)}
               </p>
             )}
             {file && (
               <Button type="submit" disabled={isSubmitting} className="h-11 font-semibold md:h-9">
-                {isSubmitting ? 'Публикация…' : 'Поделиться'}
+                {t(isSubmitting ? 'Публикация…' : 'Поделиться')}
               </Button>
             )}
           </form>
