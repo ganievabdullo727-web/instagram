@@ -94,7 +94,9 @@ export const useCallZustand = create<CallZustand>((set, get) => {
   const isCurrent = (call: Call) => get().call?.id === call.id
 
   const connect = (call: Call) => {
-    const peer = new RTCPeerConnection()
+    // STUN сообщает браузеру его внешний адрес, иначе звонок соединяется только внутри одной сети.
+    // shortcut: без TURN, добавить, если сети обоих запрещают прямое соединение.
+    const peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
     connection = peer
     peer.ontrack = ({ streams }) => set({ remoteStream: streams[0] })
     peer.onconnectionstatechange = () => {
