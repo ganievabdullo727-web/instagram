@@ -41,6 +41,22 @@ export type ConversationPage = {
 export type PresenceEvent = { userId: string; online: boolean }
 export type TypingEvent = { conversationId: string; userId: string }
 
+// Звонок: сервер только передаёт сигналы собеседнику, голос и видео идут между браузерами.
+// TAKEN — ответили в другой вкладке, UNAVAILABLE — собеседник не в сети или связь с ним закрыта.
+export type CallSignal = {
+  conversationId: string
+  callId: string
+  kind: 'RING' | 'ACCEPT' | 'OFFER' | 'ANSWER' | 'DECLINE' | 'BUSY' | 'END'
+  video: boolean
+  // Описание соединения браузера для OFFER и ANSWER.
+  data?: string
+}
+export type CallEvent = Omit<CallSignal, 'kind'> & {
+  kind: CallSignal['kind'] | 'TAKEN' | 'UNAVAILABLE'
+  // Кто прислал сигнал.
+  user: UserCard
+}
+
 // Хотя бы одно поле должно быть заполнено.
 // snapshot — только вместе с фото.
 export type SendMessageInput = {

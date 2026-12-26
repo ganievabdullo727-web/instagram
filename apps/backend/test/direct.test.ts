@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { LiveEvent, PresenceEvent, TypingEvent } from '@instagram/shared'
+import type { CallEvent, LiveEvent, PresenceEvent, TypingEvent } from '@instagram/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -477,6 +477,58 @@ describe('011 direct', () => {
     // Сигнал обрабатывается до запроса ниже, поэтому отсутствие ответа проверяется после паузы.
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(page.typing).toHaveLength(1)
+  })
+
+  it('[011] звонок слышит только собеседник, который может писать', async () => {
+    const [olga, pavel] = [await person('call1', true), await person('call2')]
+    await acceptFollow(olga, pavel)
+    const path = await openChat(pavel, olga)
+    const ring = {
+      conversationId: path.slice('/api/direct/'.length),
+      callId: randomUUID(),
+      kind: 'RING',
+      video: true,
+    }
+    const caller = await openTab(pavel)
+    const outsider = await openTab(stranger)
+    const listen = (tab: { socket: Socket }) => {
+      const calls: CallEvent[] = []
+      tab.socket.on('call', (event: CallEvent) => calls.push(event))
+      return calls
+    }
+    const callerCalls = listen(caller)
+    const outsiderCalls = listen(outsider)
+
+    // Собеседника нет в сети: звонящий узнаёт сразу.
+    caller.socket.emit('call', ring)
+    await vi.waitFor(() => expect(callerCalls).toHaveLength(1), 5000)
+    expect(callerCalls[0]).toMatchObject({ kind: 'UNAVAILABLE', callId: ring.callId })
+
+    const first = await openTab(olga)
+    const second = await openTab(olga)
+    const [firstCalls, secondCalls] = [listen(first), listen(second)]
+    outsider.socket.emit('call', ring)
+    outsider.socket.emit('call', { wrong: true })
+    caller.socket.emit('call', { ...ring, data: 'x'.repeat(100_001) })
+    caller.socket.emit('call', ring)
+    await vi.waitFor(() => expect([...firstCalls, ...secondCalls]).toHaveLength(2), 5000)
+    expect(firstCalls[0]).toMatchObject({ ...ring, user: { id: pavel.id } })
+
+    // Ответили в одной вкладке: вторая перестаёт звонить.
+    first.socket.emit('call', { ...ring, kind: 'ACCEPT' })
+    await vi.waitFor(() => expect(secondCalls).toHaveLength(2), 5000)
+    expect(secondCalls[1].kind).toBe('TAKEN')
+    await vi.waitFor(() => expect(callerCalls).toHaveLength(2), 5000)
+    expect(callerCalls[1]).toMatchObject({ kind: 'ACCEPT', user: { id: olga.id } })
+    expect(firstCalls).toHaveLength(1)
+
+    // Без права писать нельзя и звонить.
+    await pavel.agent.delete('/api/follows/' + olga.id).expect(204)
+    caller.socket.emit('call', { ...ring, callId: randomUUID() })
+    await vi.waitFor(() => expect(callerCalls).toHaveLength(3), 5000)
+    expect(callerCalls[2].kind).toBe('UNAVAILABLE')
+    expect(firstCalls).toHaveLength(1)
+    expect(outsiderCalls).toEqual([])
   })
 
   it('[011] заметку 24 часа видят только взаимные подписки, без обновления страницы', async () => {

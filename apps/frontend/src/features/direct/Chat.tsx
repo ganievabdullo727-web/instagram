@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Phone, Video } from 'lucide-react'
 import type {
   Conversation,
   LiveEvent,
@@ -20,6 +20,7 @@ import { useText } from '@/features/preferences/PreferencesProvider'
 import { getConversationById, getMessagesPage, readMessages } from './direct.api'
 import MessageForm from './MessageForm'
 import MessageRow from './MessageRow'
+import { useCallZustand } from './useCallZustand'
 
 const loadError = 'Не удалось загрузить сообщения.'
 // 011-AC16: надпись исчезает не позднее 5 секунд, даже если связь собеседника оборвалась.
@@ -71,6 +72,7 @@ export default function Chat({
   const [visible, setVisible] = useState<boolean | null>(null)
   // Часовой пояс зрителя известен только в браузере.
   const [ready, setReady] = useState(false)
+  const startCall = useCallZustand((state) => state.startCall)
   const listRef = useRef<HTMLDivElement>(null)
   const unreadId = items.find((el) => el.senderId !== userId && !el.readAt)?.id
   const seenId = items.find((el) => el.senderId === userId && el.readAt)?.id
@@ -194,6 +196,31 @@ export default function Chat({
             </span>
           </span>
         </Link>
+        {/* Звонки */}
+        {canSend && (
+          <span className="ml-auto flex shrink-0">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('Аудиозвонок')}
+              className="size-11"
+              onClick={() => startCall(id, partner, false)}
+            >
+              <Phone className="size-6" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t('Видеозвонок')}
+              className="size-11"
+              onClick={() => startCall(id, partner, true)}
+            >
+              <Video className="size-6" />
+            </Button>
+          </span>
+        )}
       </header>
       {/* Сообщения: обратная колонка держит прокрутку у последнего */}
       <div

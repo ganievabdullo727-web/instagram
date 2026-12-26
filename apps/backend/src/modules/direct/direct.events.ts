@@ -1,5 +1,5 @@
-import type { PresenceEvent, TypingEvent } from '@instagram/shared'
-import type { Server } from 'socket.io'
+import type { CallEvent, PresenceEvent, TypingEvent } from '@instagram/shared'
+import type { Server, Socket } from 'socket.io'
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
 import { canSendMessage } from '../access/access.service.js'
@@ -36,6 +36,42 @@ async function sendTyping(userId: string, conversationId: string) {
   sendToUser(partnerId, 'typing', event)
 }
 
+const callSignal = z.object({
+  conversationId: z.uuid(),
+  callId: z.uuid(),
+  kind: z.enum(['RING', 'ACCEPT', 'OFFER', 'ANSWER', 'DECLINE', 'BUSY', 'END']),
+  video: z.boolean(),
+  data: z.string().max(100_000).optional(),
+})
+const callUser = { select: { id: true, username: true, fullName: true, avatarId: true } }
+
+// Звонок. Сервер проверяет диалог и право писать, затем передаёт сигнал. В базу ничего не пишется.
+async function sendCall(socket: Socket, signal: z.infer<typeof callSignal>) {
+  const { userId } = socket.data
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: signal.conversationId, ...myConversations(userId) },
+    select: { firstUser: callUser, secondUser: callUser },
+  })
+  if (!conversation) return
+  const { firstUser, secondUser } = conversation
+  const isFirst = firstUser.id === userId
+  const user = isFirst ? firstUser : secondUser
+  const partner = isFirst ? secondUser : firstUser
+  const event: CallEvent = { ...signal, user }
+
+  // Завершить звонок можно всегда, даже если право писать пропало во время разговора.
+  const allowed = signal.kind === 'END' || (await canSendMessage(userId, partner.id))
+  if (!allowed || (signal.kind === 'RING' && !isOnline(partner.id))) {
+    socket.emit('call', { ...event, kind: 'UNAVAILABLE', user: partner })
+    return
+  }
+  sendToUser(partner.id, 'call', event)
+  // Остальные вкладки ответившего перестают звонить.
+  if (['ACCEPT', 'DECLINE', 'BUSY'].includes(signal.kind)) {
+    socket.to(`user:${userId}`).emit('call', { ...event, kind: 'TAKEN' })
+  }
+}
+
 // Вызывает server.ts после startEvents.
 export function startDirectEvents(io: Server) {
   io.on('connection', async (socket) => {
@@ -54,6 +90,17 @@ export function startDirectEvents(io: Server) {
         const conversationId = z.uuid().safeParse(data)
         if (!conversationId.success) return
         if (await findUserId(token)) await sendTyping(userId, conversationId.data)
+        else socket.disconnect(true)
+      } catch (error) {
+        console.error(error)
+      }
+    })
+
+    socket.on('call', async (data: unknown) => {
+      try {
+        const signal = callSignal.safeParse(data)
+        if (!signal.success) return
+        if (await findUserId(token)) await sendCall(socket, signal.data)
         else socket.disconnect(true)
       } catch (error) {
         console.error(error)

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { MentionEvent } from '@instagram/shared'
+import DialogCall from '@/features/direct/DialogCall'
 import { getConversationsPage } from '@/features/direct/direct.api'
 import { translate } from '@/features/preferences/language'
 import { useText } from '@/features/preferences/PreferencesProvider'
@@ -11,7 +12,8 @@ import { listenEvents, socket } from './live-events'
 import { getNotificationsPage } from './notifications.api'
 import { useCountersZustand } from './useCountersZustand'
 
-// Ставится один раз в общую оболочку: держит соединение и обновляет оба счётчика в меню.
+// Ставится один раз в общую оболочку: держит соединение и обновляет оба счётчика в меню
+// и показывает звонок на любой странице.
 export default function LiveCounters() {
   const setNotifications = useCountersZustand((state) => state.setNotifications)
   const setChats = useCountersZustand((state) => state.setChats)
@@ -53,5 +55,5 @@ export default function LiveCounters() {
     }
   }, [setNotifications, setChats])
 
-  return null
+  return <DialogCall />
 }

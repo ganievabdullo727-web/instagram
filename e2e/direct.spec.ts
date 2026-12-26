@@ -439,6 +439,65 @@ test('[011] снимок камерой телефона, когда камер�
   }
 })
 
+test('[011] видеозвонок и аудиозвонок в двух окнах', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000)
+  await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  const isPlaying = (video: ReturnType<Page['getByLabel']>) =>
+    video.evaluate((el: HTMLVideoElement) => el.videoWidth > 2 && el.currentTime > 0)
+  try {
+    const chat = await openChat(page, username)
+    await friend.goto('/notifications')
+    await friend.waitForLoadState('networkidle')
+    await page.goto(chat)
+    await expect(page.getByText('В сети')).toBeVisible({ timeout: 10_000 })
+    const mine = page.getByRole('dialog')
+    const theirs = friend.getByRole('dialog')
+
+    // Входящий виден на любой странице. Отказ сразу закрывает окно звонящего.
+    await page.getByRole('button', { name: 'Видеозвонок' }).click()
+    await expect(theirs.getByText('Входящий видеозвонок')).toBeVisible({ timeout: 10_000 })
+    await theirs.getByRole('button', { name: 'Отклонить' }).click()
+    await expect(page.getByText('Собеседник отклонил звонок.')).toBeVisible()
+    await expect(mine).toHaveCount(0)
+
+    // Видео идёт в обе стороны.
+    await page.getByRole('button', { name: 'Видеозвонок' }).click()
+    await theirs.getByRole('button', { name: 'Принять звонок' }).click({ timeout: 10_000 })
+    for (const window of [mine, theirs]) {
+      await expect(window.getByText(/^\d+:\d\d$/)).toBeVisible({ timeout: 15_000 })
+      await expect.poll(() => isPlaying(window.getByLabel('Видео собеседника'))).toBe(true)
+    }
+    await mine.getByRole('button', { name: 'Выключить микрофон' }).click()
+    await mine.getByRole('button', { name: 'Выключить камеру' }).click()
+    await expect(mine.getByRole('button', { name: 'Включить камеру' })).toBeVisible()
+    await theirs.getByRole('button', { name: 'Завершить звонок' }).click()
+    await expect(mine).toHaveCount(0)
+    await expect(theirs).toHaveCount(0)
+
+    // В аудиозвонке видео нет, а звук приходит.
+    await page.getByRole('button', { name: 'Аудиозвонок' }).click()
+    await expect(theirs.getByText('Входящий аудиозвонок')).toBeVisible({ timeout: 10_000 })
+    await theirs.getByRole('button', { name: 'Принять звонок' }).click()
+    await expect(mine.getByText(/^\d+:\d\d$/)).toBeVisible({ timeout: 15_000 })
+    const sound = mine.getByLabel('Видео собеседника')
+    await expect
+      .poll(() =>
+        sound.evaluate((el: HTMLVideoElement) => {
+          const stream = el.srcObject as MediaStream | null
+          return [stream?.getAudioTracks().length, stream?.getVideoTracks().length, el.paused]
+        }),
+      )
+      .toEqual([1, 0, false])
+
+    // Собеседник закрыл вкладку: звонок заканчивается.
+    await friend.close()
+    await expect(mine).toHaveCount(0, { timeout: 15_000 })
+  } finally {
+    await friend.context().close()
+  }
+})
+
 test('[011] музыка и упоминание в заметке', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000)
   const owner = await registerForTest(page.request)
