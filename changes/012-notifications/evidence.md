@@ -2,7 +2,7 @@
 
 **Daler** · Сервер и экран · [Запись и сигнал](../../apps/backend/src/modules/notifications/notifications.events.ts) · [Список](../../apps/backend/src/modules/notifications/notifications.service.ts) · [Тесты](../../apps/backend/test/notifications.test.ts)
 
-Функция не закрыта. Готовы сервер и страница `/notifications`. Счётчик в общем меню ждёт подключения от Abdullo.
+Функция не закрыта. Готовы сервер и страница `/notifications`. Счётчик в общем меню подключён Abdullo 26 декабря.
 
 ## Результаты
 
@@ -36,13 +36,10 @@
 ## Нужно от Abdullo
 
 - `npm install socket.io@4.8.4 -w apps/backend`, `npm install -D socket.io-client@4.8.4 -w apps/backend`, `npm install socket.io-client@4.8.4 -w apps/frontend`. Без первого пакета сервер не запустится.
-- 012-AC4, часть владельца. `acceptFollowRequest` создаёт только `REQUEST_ACCEPTED`. Владельцу нужно ещё `FOLLOW` о новом подписчике.
-
-- Счётчик в меню. В `AppShell` один раз поставить `<LiveCounters />`, у значков — `<UnreadBadge kind="notifications" />` и `<UnreadBadge kind="chats" />` из `features/notifications`. Родителю значка нужен класс `relative`.
+- 012-AC4, часть владельца. Готово 26 декабря в `createNotification` и `sendEvent`: при одобрении владелец получает запись и сигнал `FOLLOW`. Правка в 003 не нужна.
 
 ## Ограничения
 
-- Счётчик виден на странице уведомлений, но не в общем меню: это файлы Abdullo.
 - Картинка поста, Story и Reel в строке проверена через API, на экране с настоящим файлом не проверена.
 - Проведена самопроверка. Независимое ревью партнёра ещё нужно.
 

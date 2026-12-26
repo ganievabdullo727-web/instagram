@@ -183,6 +183,19 @@ describe('012 notifications', () => {
     await closed.agent.put('/api/follow-requests/' + body.items[0].id).expect(204)
     const mine = await getList(reader)
     expect(mine.items[0]).toMatchObject({ kind: 'REQUEST_ACCEPTED', actor: { id: closed.id } })
+
+    // Владелец узнаёт о новом подписчике сразу и один раз, даже если подтвердил дважды.
+    const ownerPage = await openConnected(closed.cookie)
+    const next = await person('next')
+    await next.agent.put('/api/follows/' + closed.id).expect(204)
+    const { body: requests } = await closed.agent.get('/api/follow-requests').expect(200)
+    await closed.agent.put('/api/follow-requests/' + requests.items[0].id).expect(204)
+    await closed.agent.put('/api/follow-requests/' + requests.items[0].id).expect(204)
+    const kinds = (await getList(closed)).items.map((el: { kind: string }) => el.kind)
+    expect(kinds).toEqual(['FOLLOW', 'FOLLOW_REQUEST', 'FOLLOW', 'FOLLOW_REQUEST'])
+    expect((await getList(closed)).items[0].actor.id).toBe(next.id)
+    await vi.waitFor(() => expect(ownerPage.received).toHaveLength(2), 5000)
+    expect(ownerPage.received[1]).toMatchObject({ kind: 'FOLLOW', actorId: next.id })
   })
 
   it('[012-AC5][012-AC9] двойное прочтение меняет одну запись', async () => {

@@ -151,6 +151,12 @@ test('[011-AC12] [011-AC16] присутствие и «печатает…»', 
     await second.goto(chat)
     await expect(second.getByRole('textbox', { name: 'Сообщение' })).toBeVisible()
     await second.close()
+    // Вкладка закрыта сразу после подключения: сервер всё равно должен узнать об этом.
+    const quick = await friend.context().newPage()
+    const connected = quick.waitForEvent('websocket')
+    await quick.goto(chat)
+    await connected
+    await quick.close()
     await page.waitForTimeout(1000)
     await expect(online).toBeVisible()
 

@@ -7,6 +7,10 @@ export const socket = io({
   path: '/api/socket.io',
   addTrailingSlash: false,
   autoConnect: false,
+  // Сначала WebSocket: закрытую вкладку сервер видит сразу. При опросе он ждал бы до 45 секунд,
+  // и собеседник всё это время видел бы «В сети», 011-AC12. Опрос остаётся запасным.
+  transports: ['websocket', 'polling'],
+  tryAllTransports: true,
 })
 
 // Вызывает onChange на каждый сигнал, а после подключения или разрыва связи — без сигнала.

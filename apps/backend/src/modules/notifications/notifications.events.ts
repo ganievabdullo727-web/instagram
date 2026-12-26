@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Server as HttpServer } from 'node:http'
 import type { LiveEvent, NotificationKind } from '@instagram/shared'
 import { Server } from 'socket.io'
@@ -32,12 +33,30 @@ export async function createNotification(tx: Prisma.TransactionClient, input: Ne
     if (same) return
   }
   await tx.notification.create({ data: input })
+  // Одобрение заявки: заявитель узнаёт об одобрении, владелец — о новом подписчике, 012-AC4.
+  if (input.kind === 'REQUEST_ACCEPTED') {
+    const { recipientId, actorId } = input
+    await tx.notification.create({
+      data: { recipientId: actorId, actorId: recipientId, kind: 'FOLLOW' },
+    })
+  }
 }
 
 // Сигнал в комнату user:<recipientId>. Вызывайте только после завершения транзакции.
 // Критерии: 012-AC7, 012-AC8.
 export function sendEvent(event: LiveEvent) {
   sendToUser(event.recipientId, 'event', event)
+  if (event.kind === 'REQUEST_ACCEPTED') {
+    const { recipientId, actorId } = event
+    const follow: LiveEvent = {
+      id: randomUUID(),
+      kind: 'FOLLOW',
+      actorId: recipientId,
+      recipientId: actorId,
+      targetId: recipientId,
+    }
+    sendToUser(actorId, 'event', follow)
+  }
 }
 
 // Любой сигнал всем открытым вкладкам человека. Присутствие и «печатает…» шлёт 011.
