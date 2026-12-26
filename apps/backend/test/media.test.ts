@@ -6,6 +6,7 @@ import { app } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
 import {
   checkMedia,
+  deleteMediaFile,
   maxPhotoSize,
   maxVideoSize,
   maxVoiceSize,
@@ -313,6 +314,15 @@ describe('013 media', () => {
     await owner.agent.delete('/api/messages/' + sent.body.id).expect(204)
     await viewer.agent.get('/api/media/' + mediaId).expect(404)
     expect(await storedFiles()).toEqual(before)
+  })
+
+  it('[013-AC8] файл, пропавший с диска, отвечает «не найдено», а не сбоем сервера', async () => {
+    const mediaId = await uploadId(owner, 'POST')
+    const { fileName } = await prisma.media.findUniqueOrThrow({ where: { id: mediaId } })
+    await owner.agent.get('/api/media/' + mediaId).expect(200)
+    await deleteMediaFile(fileName)
+    const { body } = await owner.agent.get('/api/media/' + mediaId).expect(404)
+    expect(body.code).toBe('NOT_FOUND')
   })
 
   it('[013-AC4] голос проходит на 5 000 000 байт и 60 секундах, превышение отклоняется', async () => {

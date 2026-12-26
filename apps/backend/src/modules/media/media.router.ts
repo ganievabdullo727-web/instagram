@@ -23,7 +23,7 @@ mediaRouter.post('/media', async (request, response) => {
 })
 
 // sendFile сам отвечает на Range, без него iPhone не проиграет видео.
-mediaRouter.get('/media/:mediaId', async (request, response) => {
+mediaRouter.get('/media/:mediaId', async (request, response, next) => {
   const params = mediaIdParams.safeParse(request.params)
   if (!params.success) return sendError(response, 'NOT_FOUND')
 
@@ -31,5 +31,15 @@ mediaRouter.get('/media/:mediaId', async (request, response) => {
   if (typeof result === 'string') return sendError(response, result)
   response.set('Cache-Control', 'private, no-store')
   response.set('X-Content-Type-Options', 'nosniff')
-  response.type(result.mimeType).sendFile(basename(result.path), { root: dirname(result.path) })
+  const options = { root: dirname(result.path) }
+  response.type(result.mimeType).sendFile(basename(result.path), options, (error) => {
+    if (!error || response.headersSent) return
+    // Запись есть, а файл с диска пропал: для зрителя это «не найдено», а не сбой сервера.
+    if ('status' in error && error.status === 404) {
+      // Тип уже выставлен по файлу, а ответ с ошибкой — JSON.
+      response.type('json')
+      return sendError(response, 'NOT_FOUND')
+    }
+    next(error)
+  })
 })
