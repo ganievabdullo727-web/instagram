@@ -82,3 +82,21 @@ test('[013-AC8] видео и голосовое сообщение исполь
   expect(audio.getAttribute('src')).toBe('/api/media/voice')
   expect(audio.hasAttribute('controls')).toBe(true)
 })
+
+test.each([
+  ['VIDEO', HTMLMediaElement.prototype, 'readyState', 1, 0],
+  ['IMAGE', HTMLImageElement.prototype, 'naturalWidth', 10, 0],
+  ['IMAGE', HTMLImageElement.prototype, 'naturalWidth', 0, 1],
+] as const)(
+  '[013-AC8] %s, загруженный до запуска страницы, не остаётся с надписью загрузки',
+  (kind, prototype, name, value, errors) => {
+    const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    const state = vi.spyOn(prototype as never, name as never, 'get' as never)
+    state.mockReturnValue(value as never)
+    render(<MediaView mediaId="ready" kind={kind} alt="Файл" />)
+    expect(screen.queryByText('Загрузка файла…')).toBeNull()
+    expect(screen.queryAllByText('Файл недоступен.')).toHaveLength(errors)
+    complete.mockRestore()
+    state.mockRestore()
+  },
+)

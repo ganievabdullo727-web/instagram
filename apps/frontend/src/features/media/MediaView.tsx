@@ -29,6 +29,18 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
   }
   const handleError = () => setStatus('error')
   const handleLoad = () => setStatus('ready')
+  // Страница приходит с сервера готовой, и файл может загрузиться раньше, чем React начнёт слушать
+  // события. Поэтому при подключении смотрим, в каком состоянии файл уже находится.
+  const checkMedia = (el: HTMLMediaElement | null) => {
+    if (status !== 'loading' || !el) return
+    if (el.error) handleError()
+    else if (el.readyState >= 1) handleLoad()
+  }
+  const checkImage = (el: HTMLImageElement | null) => {
+    if (status !== 'loading' || !el?.complete) return
+    if (el.naturalWidth > 0) handleLoad()
+    else handleError()
+  }
   return (
     <div className="grid min-w-0 gap-2">
       {status === 'loading' && (
@@ -38,6 +50,7 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
       )}
       {kind === 'VIDEO' && (
         <video
+          ref={checkMedia}
           src={src}
           aria-label={alt}
           controls
@@ -50,6 +63,7 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
       )}
       {kind === 'AUDIO' && (
         <audio
+          ref={checkMedia}
           src={src}
           aria-label={alt}
           controls
@@ -62,6 +76,7 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
       {kind === 'IMAGE' && (
         <picture className="block">
           <img
+            ref={checkImage}
             src={src}
             alt={alt}
             className="max-h-96 w-full rounded-lg object-contain"
