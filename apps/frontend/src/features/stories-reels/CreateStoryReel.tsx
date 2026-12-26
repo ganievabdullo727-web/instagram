@@ -25,7 +25,11 @@ import { createReel, createStory } from './stories-reels.api'
 const schema = z.object({ caption: z.string().trim().max(2200, 'Не больше 2200 символов') })
 type FormInput = z.infer<typeof schema>
 
-export default function CreateStoryReel({ purpose }: { purpose: 'STORY' | 'REEL' }) {
+interface CreateStoryReelProps {
+  purpose: 'STORY' | 'REEL'
+}
+
+export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
   const router = useRouter()
   const [file, setFile] = useState<UploadedMedia>()
   const [confirm, setConfirm] = useState(false)
@@ -69,8 +73,10 @@ export default function CreateStoryReel({ purpose }: { purpose: 'STORY' | 'REEL'
           className="max-h-[94dvh] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-[470px]"
         >
           <DialogHeader className="flex h-12 flex-row items-center justify-center border-b">
-            <DialogTitle className="text-base">
-              {isStory ? 'Создание истории' : 'Создание Reel'}
+            <DialogTitle asChild className="text-base">
+              <h1 aria-label={isStory ? 'Создать историю' : 'Создать Reel'}>
+                {isStory ? 'Создание истории' : 'Создание Reel'}
+              </h1>
             </DialogTitle>
             <DialogDescription className="sr-only">
               {isStory ? 'Фото или видео до 60 секунд' : 'Видео до 90 секунд'}

@@ -1,9 +1,12 @@
 import { notFound, redirect } from 'next/navigation'
+import { errorMessages } from '@/lib/error-messages'
 import { getCurrentUser } from '@/features/account/account.server'
 import { getUserStories } from '@/features/stories-reels/stories-reels.server'
 import StoryViewer from '@/features/stories-reels/StoryViewer'
 
-type StoryViewerPageProps = { params: Promise<{ username: string }> }
+interface StoryViewerPageProps {
+  params: Promise<{ username: string }>
+}
 
 export default async function StoryViewerPage({ params }: StoryViewerPageProps) {
   const { username } = await params
@@ -14,7 +17,7 @@ export default async function StoryViewerPage({ params }: StoryViewerPageProps) 
     return (
       <main className="p-4">
         <p role="alert" className="text-destructive">
-          Не удалось загрузить истории.
+          {errorMessages.SERVER_ERROR}
         </p>
       </main>
     )

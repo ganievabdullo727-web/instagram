@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import type { ReelPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
+import { errorMessages } from '@/lib/error-messages'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import ReelCard from './ReelCard'
 import { getReelsPage } from './stories-reels.api'
@@ -15,26 +16,41 @@ interface ReelListProps {
 
 export default function ReelList({ userId, initialPage }: ReelListProps) {
   const { t } = useText()
-  const [items, setItems] = useState(initialPage?.items ?? [])
-  const [cursor, setCursor] = useState(initialPage?.nextCursor)
+  const initial = {
+    source: initialPage,
+    items: initialPage?.items ?? [],
+    cursor: initialPage?.nextCursor,
+    error: !initialPage,
+  }
+  const [loaded, setLoaded] = useState(initial)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(!initialPage)
+  if (loaded.source !== initialPage) setLoaded(initial)
+  const { items, cursor, error } = loaded
 
   const handleLoadMore = async () => {
     if (loading) return
     setLoading(true)
     const page = await getReelsPage(cursor ?? undefined)
     setLoading(false)
-    if (!page) return setError(true)
-    setError(false)
-    setItems((prev) => [
-      ...prev,
-      ...page.items.filter((el) => !prev.find((item) => item.id === el.id)),
-    ])
-    setCursor(page.nextCursor)
+    setLoaded((prev) => {
+      const current = prev.source === initialPage ? prev : initial
+      if (!page) return { ...current, error: true }
+      const added = page.items.filter((el) => !current.items.find((item) => item.id === el.id))
+      return {
+        source: initialPage,
+        items: [...current.items, ...added],
+        cursor: page.nextCursor,
+        error: false,
+      }
+    })
   }
 
-  const handleDelete = (id: string) => setItems((prev) => prev.filter((el) => el.id !== id))
+  const handleDelete = (id: string) => {
+    setLoaded((prev) => {
+      const current = prev.source === initialPage ? prev : initial
+      return { ...current, items: current.items.filter((el) => el.id !== id) }
+    })
+  }
 
   return (
     <section aria-label="Reels" className="grid gap-1">
@@ -60,7 +76,7 @@ export default function ReelList({ userId, initialPage }: ReelListProps) {
         )}
         {error && (
           <p role="alert" className="snap-start py-4 text-destructive">
-            {t('Не удалось загрузить Reels.')}
+            {t(errorMessages.SERVER_ERROR)}
           </p>
         )}
         {(cursor || error) && (
@@ -70,7 +86,8 @@ export default function ReelList({ userId, initialPage }: ReelListProps) {
             disabled={loading}
             onClick={handleLoadMore}
           >
-            {error ? t('Повторить') : t('Показать ещё')}
+            {loading && t('Загрузка…')}
+            {!loading && t(error ? 'Повторить' : 'Показать ещё')}
           </Button>
         )}
       </div>

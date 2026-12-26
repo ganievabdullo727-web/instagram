@@ -1,10 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { redirect } from 'next/navigation'
+import Page from '@/app/create/page'
+import { getCurrentUser } from '@/features/account/account.server'
 import { uploadMedia } from '@/features/media/media.api'
 import { api } from '@/lib/api'
 import CreatePostPage from './CreatePostPage'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ redirect: vi.fn(), useRouter: () => ({ replace: vi.fn() }) }))
+vi.mock('@/features/account/account.server', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('@/features/media/media.api', () => ({
   uploadMedia: vi.fn(),
   getMediaUrl: (id: string) => '/api/media/' + id,
@@ -14,6 +18,19 @@ vi.mock('@/lib/api', () => ({ api: { post: vi.fn() } }))
 afterEach(() => {
   cleanup()
   vi.resetAllMocks()
+})
+
+test('[006-AC1] страница проверяет сеанс до показа формы гостю', async () => {
+  vi.mocked(getCurrentUser).mockResolvedValueOnce(null)
+  await Page()
+  expect(getCurrentUser).toHaveBeenCalledTimes(1)
+  expect(redirect).toHaveBeenCalledWith('/login')
+})
+
+test('[006-AC1][014-AC4] заголовок формы сохраняет текст образца и имя страницы', () => {
+  render(<CreatePostPage />)
+  const title = screen.getByRole('heading', { level: 1, name: 'Создать публикацию' })
+  expect(title.textContent).toBe('Создание публикации')
 })
 
 test('[006-AC4] отказ на втором файле останавливает загрузку до публикации', async () => {

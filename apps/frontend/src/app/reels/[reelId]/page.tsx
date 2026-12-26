@@ -8,7 +8,9 @@ import { getCurrentUser } from '@/features/account/account.server'
 import ReelCard from '@/features/stories-reels/ReelCard'
 import { getReel } from '@/features/stories-reels/stories-reels.server'
 
-type ReelPageProps = { params: Promise<{ reelId: string }> }
+interface ReelPageProps {
+  params: Promise<{ reelId: string }>
+}
 
 export default async function ReelPage({ params }: ReelPageProps) {
   const { reelId } = await params

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { StoryPage } from '@instagram/shared'
+import { errorMessages } from '@/lib/error-messages'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,14 +19,24 @@ import DeleteDialog from './DeleteDialog'
 import StoryViewers from './StoryViewers'
 import { getStoryArchivePage } from './stories-reels.api'
 
-export default function StoryArchive({ initialPage }: { initialPage: StoryPage | null }) {
+interface StoryArchiveProps {
+  initialPage: StoryPage | null
+}
+
+export default function StoryArchive({ initialPage }: StoryArchiveProps) {
   const router = useRouter()
   const [ready, setReady] = useState(false)
-  const [items, setItems] = useState(initialPage?.items ?? [])
-  const [cursor, setCursor] = useState(initialPage?.nextCursor)
+  const initial = {
+    source: initialPage,
+    items: initialPage?.items ?? [],
+    cursor: initialPage?.nextCursor,
+    error: !initialPage,
+  }
+  const [loaded, setLoaded] = useState(initial)
   const [selected, setSelected] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(!initialPage)
+  if (loaded.source !== initialPage) setLoaded(initial)
+  const { items, cursor, error } = loaded
   const story = items.find((el) => el.id === selected)
 
   const handleReady = (element: HTMLDivElement | null) => {
@@ -37,17 +48,24 @@ export default function StoryArchive({ initialPage }: { initialPage: StoryPage |
     setLoading(true)
     const page = await getStoryArchivePage(cursor ?? undefined)
     setLoading(false)
-    if (!page) return setError(true)
-    setError(false)
-    setItems((prev) => [
-      ...prev,
-      ...page.items.filter((el) => !prev.find((item) => item.id === el.id)),
-    ])
-    setCursor(page.nextCursor)
+    setLoaded((prev) => {
+      const current = prev.source === initialPage ? prev : initial
+      if (!page) return { ...current, error: true }
+      const added = page.items.filter((el) => !current.items.find((item) => item.id === el.id))
+      return {
+        source: initialPage,
+        items: [...current.items, ...added],
+        cursor: page.nextCursor,
+        error: false,
+      }
+    })
   }
 
   const handleDelete = () => {
-    setItems((prev) => prev.filter((el) => el.id !== selected))
+    setLoaded((prev) => {
+      const current = prev.source === initialPage ? prev : initial
+      return { ...current, items: current.items.filter((el) => el.id !== selected) }
+    })
     setSelected('')
     router.refresh()
   }
@@ -112,12 +130,13 @@ export default function StoryArchive({ initialPage }: { initialPage: StoryPage |
         )}
         {error && (
           <p role="alert" className="text-destructive">
-            Не удалось загрузить архив.
+            {errorMessages.SERVER_ERROR}
           </p>
         )}
         {(cursor || error) && (
           <Button variant="ghost" disabled={loading} onClick={handleLoadMore}>
-            {error ? 'Повторить' : 'Показать ещё'}
+            {loading && 'Загрузка…'}
+            {!loading && (error ? 'Повторить' : 'Показать ещё')}
           </Button>
         )}
         {story && (

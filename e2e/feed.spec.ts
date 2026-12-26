@@ -67,11 +67,11 @@ test('[007-AC4][007-AC5][007-AC11][007-AC15] лайк одной карточк�
     const like = current.getByRole('button', { name: 'Нравится', exact: true })
     const unlike = current.getByRole('button', { name: 'Больше не нравится' })
     const count = current.getByRole('button', { name: 'Отметки «Нравится»' })
-    const pending: Route[] = []
+    let pending: Route[] = []
     await page.route(
       '**' + path + '/like',
       (route) => {
-        pending.push(route)
+        pending = [...pending, route]
       },
       { times: 1 },
     )
@@ -207,9 +207,10 @@ test('[007-AC13] прокрутка, повтор после ошибки и д�
 }) => {
   await registerForTest(page.request)
   const photo = await page.screenshot()
-  const posts: Post[] = []
+  let posts: Post[] = []
   for (const index of Array.from({ length: 21 }, (_, index) => index)) {
-    posts.push(await publish(page.request, photo, 'Страница ' + index))
+    const item = await publish(page.request, photo, 'Страница ' + index)
+    posts = [...posts, item]
   }
   const post = posts[20]
   const path = '/api/posts/' + post.id + '/comments'
@@ -241,6 +242,36 @@ test('[007-AC13] прокрутка, повтор после ошибки и д�
   await comments.getByRole('button', { name: 'Повторить' }).click()
   await expect(comments.getByRole('button', { name: 'Ответить' })).toHaveCount(21)
   await expect(comments.getByRole('button', { name: 'Показать ещё' })).toHaveCount(0)
+})
+
+test('[007-AC14] фото не сдвигается между касаниями при окончании загрузки', async ({ page }) => {
+  const username = await registerForTest(page.request)
+  const caption = 'Загрузка ' + username
+  const post = await publish(page.request, await page.screenshot(), caption)
+  const path = '/api/media/' + post.media[0].mediaId
+  let pending: Route[] = []
+  await page.route(
+    '**' + path,
+    (route) => {
+      pending = [...pending, route]
+    },
+    { times: 1 },
+  )
+  await page.goto('/')
+  const card = page.getByRole('article').filter({ hasText: caption })
+  const file = card.getByRole('img', { name: caption })
+  await expect.poll(() => pending.length).toBe(1)
+  await expect(card.getByRole('status')).toBeVisible()
+  const before = await file.boundingBox()
+  await pending[0].continue()
+  await expect
+    .poll(() => file.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBeGreaterThan(0)
+  await expect(card.getByRole('status')).toHaveCount(0)
+  const after = await file.boundingBox()
+  expect(before).toBeTruthy()
+  expect(after).toBeTruthy()
+  expect(after?.y).toBe(before?.y)
 })
 
 for (const kind of ['IMAGE', 'VIDEO'] as const) {

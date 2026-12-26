@@ -126,7 +126,8 @@ export default function PostCarousel({
               }
             }}
             className={cn(
-              'relative grid w-full shrink-0 snap-center items-center overflow-hidden',
+              // Статус загрузки MediaView не должен сдвигать файл между двумя касаниями.
+              'relative grid w-full shrink-0 snap-center items-center overflow-hidden [&>div>p]:pointer-events-none [&>div>p]:absolute [&>div>p]:top-0',
               inFeed
                 ? 'h-full [&>div]:h-full [&>div]:grid-rows-[minmax(0,1fr)] [&_img]:size-full [&_picture]:min-h-0 [&_[role=status]]:absolute [&_[role=status]]:z-10'
                 : 'aspect-square',

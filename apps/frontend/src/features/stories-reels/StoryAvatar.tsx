@@ -2,7 +2,12 @@ import type { UserCard } from '@instagram/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getMediaUrl } from '@/features/media/media.api'
 
-export default function StoryAvatar({ user, large }: { user: UserCard; large?: boolean }) {
+interface StoryAvatarProps {
+  user: UserCard
+  large?: boolean
+}
+
+export default function StoryAvatar({ user, large }: StoryAvatarProps) {
   return (
     <Avatar
       className={

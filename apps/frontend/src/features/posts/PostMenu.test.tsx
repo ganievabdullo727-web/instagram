@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Post } from '@instagram/shared'
 import { getConversationsPage, openConversation, sendMessage } from '@/features/direct/direct.api'
+import { errorMessages } from '@/lib/error-messages'
 import { searchUsers } from '@/features/search/search.api'
 import { deletePost, togglePostArchive } from './posts.api'
 import PostMenu from './PostMenu'
@@ -99,7 +100,7 @@ test('[006-AC12] зритель может скопировать ссылку �
   vi.mocked(getConversationsPage).mockResolvedValueOnce(null)
   render(<PostCard post={post} single />)
   fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
-  expect(await screen.findByText('Не удалось загрузить диалоги.')).toBeTruthy()
+  expect((await screen.findByRole('alert')).textContent).toBe(errorMessages.SERVER_ERROR)
   expect(screen.getByRole('button', { name: 'Копировать ссылку' })).toBeTruthy()
 })
 

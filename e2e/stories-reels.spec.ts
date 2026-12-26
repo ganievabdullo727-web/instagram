@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { prisma } from '../apps/backend/src/lib/prisma.js'
 import { registerForTest } from './session.js'
 
+test.use({ locale: 'ru-RU' })
+
 async function photo(page: Page) {
   await page.evaluate(() => {
     document.body.style.background =
@@ -184,10 +186,8 @@ test('[009-AC5][009-AC6][009-AC7][009-AC11] открытая история ис
   }
 })
 
-test('[009-AC1][009-AC2][009-AC3][009-AC5][009-AC8][009-AC9][009-AC10] фото отклонено, Reel играет и не истекает', async ({
+test('[009-AC1][009-AC3][009-AC5][009-AC8][009-AC9][009-AC10] фото отклонено, Reel играет и не истекает', async ({
   page,
-  browser,
-  baseURL,
 }, info) => {
   await registerForTest(page.request)
   const image = await photo(page)
@@ -222,40 +222,57 @@ test('[009-AC1][009-AC2][009-AC3][009-AC5][009-AC8][009-AC9][009-AC10] фото 
   await expect(card).toBeVisible()
   await expect(card.getByRole('status')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('movie.png') })
-  const viewer = await browser.newContext({ baseURL, viewport: page.viewportSize() })
-  try {
-    await registerForTest(viewer.request)
-    const tab = await viewer.newPage()
-    const previous = tab
-      .locator('article')
-      .filter({ has: tab.locator('video[src="' + source + '"]') })
-    const profile = await (await page.request.get('/api/me/profile')).json()
-    const like = '/api/reels/' + reelId + '/like'
-    expect((await viewer.request.put(like)).status()).toBe(204)
-    const notices = await page.request.get('/api/notifications')
-    expect(notices.status()).toBe(200)
-    expect((await notices.json()).items).toContainEqual(
-      expect.objectContaining({ kind: 'REEL_LIKE', reelId }),
-    )
-    expect((await viewer.request.delete(like)).status()).toBe(204)
-    for (const name of ['Нравится', 'Сохранить']) {
-      await tab.goto('/reels')
-      await expect(previous).toBeVisible()
-      const hidden = await page.request.patch('/api/me/profile', {
-        data: { ...profile, isPrivate: true },
-      })
-      expect(hidden.status()).toBe(204)
-      await previous.getByRole('button', { name, exact: true }).click()
-      await expect(previous).toHaveCount(0)
-      const restored = await page.request.patch('/api/me/profile', { data: profile })
-      expect(restored.status()).toBe(204)
-    }
-  } finally {
-    await viewer.close()
-  }
   await card.getByRole('button', { name: 'Ещё' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await expect(card).toHaveCount(0)
   expect((await page.request.get('/api' + url)).status()).toBe(404)
+})
+
+test('[009-AC2][009-AC3] Reel уведомляет о лайке и исчезает при потере доступа', async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const owner = await playwright.request.newContext({ baseURL })
+  try {
+    await registerForTest(owner)
+    await registerForTest(page.request)
+    const file = await owner.post('/api/media?purpose=REEL', {
+      data: await readFile(new URL('./007-video.mp4', import.meta.url)),
+      headers: { 'Content-Type': 'video/mp4' },
+    })
+    expect(file.status()).toBe(201)
+    const mediaId = (await file.json()).mediaId
+    const created = await owner.post('/api/reels', { data: { mediaId, caption: 'Ролик' } })
+    expect(created.status()).toBe(201)
+    const reelId = (await created.json()).id
+    const previous = page
+      .getByRole('article')
+      .filter({ has: page.locator('video[src="/api/media/' + mediaId + '"]') })
+    const profile = await (await owner.get('/api/me/profile')).json()
+    const like = '/api/reels/' + reelId + '/like'
+    expect((await page.request.put(like)).status()).toBe(204)
+    const notices = await owner.get('/api/notifications')
+    expect(notices.status()).toBe(200)
+    expect((await notices.json()).items).toContainEqual(
+      expect.objectContaining({ kind: 'REEL_LIKE', reelId }),
+    )
+    expect((await page.request.delete(like)).status()).toBe(204)
+    for (const name of ['Нравится', 'Сохранить']) {
+      await page.goto('/reels')
+      await expect(previous).toBeVisible()
+      const hidden = await owner.patch('/api/me/profile', {
+        data: { ...profile, isPrivate: true },
+      })
+      expect(hidden.status()).toBe(204)
+      await previous.getByRole('button', { name, exact: true }).click()
+      await expect(previous).toHaveCount(0)
+      const restored = await owner.patch('/api/me/profile', { data: profile })
+      expect(restored.status()).toBe(204)
+    }
+    expect((await owner.delete('/api/reels/' + reelId)).status()).toBe(204)
+  } finally {
+    await owner.dispose()
+  }
 })

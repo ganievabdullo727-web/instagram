@@ -149,6 +149,14 @@ describe('006 posts', () => {
     expect(prisma.post.create).not.toHaveBeenCalled()
   })
 
+  it('[006-AC4] если файл заняли после проверки, отклоняет весь набор', async () => {
+    const input = { mediaIds: ['photo', 'video'] }
+    vi.mocked(prisma.post.create).mockRejectedValueOnce({ code: 'P2002' })
+    expect(await createPost('author', input)).toBe('NOT_FOUND')
+    vi.mocked(prisma.post.create).mockRejectedValueOnce(new Error('Сбой записи'))
+    await expect(createPost('author', input)).rejects.toThrow('Сбой записи')
+  })
+
   it('[006-AC4] чужой файл в середине не оставляет поста и связей', async () => {
     vi.clearAllMocks()
     const mediaIds = ['a', 'foreign', 'b']
@@ -345,22 +353,18 @@ describe('006 posts', () => {
   })
 
   it('[006-AC9] возвращает 20 своих постов и курсор последнего', async () => {
-    const posts = []
     const date = new Date('2026-01-01T12:00:00Z')
-
-    for (let i = 30; i >= 10; i--) {
-      posts.push({
-        id: 'post-' + i,
-        authorId: 'owner',
-        createdAt: date,
-        archivedAt: date,
-        caption: '',
-        hideLikes: false,
-        commentsDisabled: false,
-        media: [{ mediaId: 'video', media: { kind: 'VIDEO' } }],
-        _count: { media: 2 },
-      })
-    }
+    const posts = Array.from({ length: 21 }, (_, index) => ({
+      id: 'post-' + (30 - index),
+      authorId: 'owner',
+      createdAt: date,
+      archivedAt: date,
+      caption: '',
+      hideLikes: false,
+      commentsDisabled: false,
+      media: [{ mediaId: 'video', media: { kind: 'VIDEO' } }],
+      _count: { media: 2 },
+    }))
 
     vi.mocked(prisma.post.findMany).mockResolvedValueOnce(posts)
     const page = await getPostArchive('owner')

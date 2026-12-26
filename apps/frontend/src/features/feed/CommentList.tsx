@@ -13,6 +13,7 @@ interface CommentListProps {
   postId: string
   userId: string
   initialPage?: CommentPage | null
+  sourcePage?: CommentPage | null
   parent?: Comment
   missing?: boolean
   onMissing?: () => void
@@ -25,6 +26,7 @@ export default function CommentList({
   postId,
   userId,
   initialPage,
+  sourcePage = initialPage,
   parent,
   missing,
   onMissing,
@@ -32,16 +34,24 @@ export default function CommentList({
   onAccessError,
   onRepliesChanged,
 }: CommentListProps) {
+  const [source, setSource] = useState(sourcePage)
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor)
   const [open, setOpen] = useState(!parent)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(!parent && !initialPage ? errorMessages.SERVER_ERROR : '')
   const [missingIds, setMissingIds] = useState<string[]>([])
+  if (source !== sourcePage) {
+    setSource(sourcePage)
+    setItems(initialPage?.items ?? [])
+    setCursor(initialPage?.nextCursor)
+    setError(!parent && !initialPage ? errorMessages.SERVER_ERROR : '')
+    setMissingIds([])
+  }
   const hasReplies = parent && parent.replyCount > items.length && cursor === undefined
 
   const handleMissing = (id: string) => {
-    if (missingIds.find((item) => item === id) !== undefined) return
+    if (missingIds.find((el) => el === id) !== undefined) return
     setMissingIds((prev) => [...prev, id])
     onRepliesChanged?.(-1)
     onCount(-1)
@@ -120,7 +130,7 @@ export default function CommentList({
         </div>
       )}
       {items.map((el) => {
-        const isMissing = missingIds.find((id) => id === el.id) !== undefined
+        const isMissing = missingIds.find((item) => item === el.id) !== undefined
         return (
           <div key={el.id} className="min-w-0">
             {!isMissing && (
@@ -138,6 +148,7 @@ export default function CommentList({
               <CommentList
                 postId={postId}
                 userId={userId}
+                sourcePage={sourcePage}
                 parent={el}
                 missing={isMissing}
                 onMissing={() => handleMissing(el.id)}

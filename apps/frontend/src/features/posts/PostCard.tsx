@@ -39,22 +39,21 @@ export default function PostCard({
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const [sharing, setSharing] = useState<{ link?: string } | null>(null)
-  const [settings, setSettings] = useState<UpdatePostInput>({})
-  const [liked, setLiked] = useState(post.liked)
-  const [likeCount, setLikeCount] = useState(post.likeCount)
-  const [commentCount, setCommentCount] = useState<number | null>(null)
+  const [details, setDetails] = useState({ source: post, value: post })
+  const [reaction, setReaction] = useState({ post, liked: post.liked, likeCount: post.likeCount })
   const [saving, setSaving] = useState(false)
   const [showHeart, setShowHeart] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const [error, setError] = useState('')
-  const commentsDisabled = settings.commentsDisabled ?? post.commentsDisabled
-  const caption = settings.caption ?? post.caption
+  const { liked, likeCount } = reaction.post === post ? reaction : post
+  const current = details.source === post ? details.value : post
+  const { commentsDisabled, caption, commentCount } = current
 
   const handleAccessError = (code: ErrorCode) => {
     if (code === 'NOT_FOUND' || code === 'UNAUTHORIZED' || code === 'FORBIDDEN')
       setUnavailable(true)
     if (code === 'COMMENTS_DISABLED') {
-      setSettings((prev) => ({ ...prev, commentsDisabled: true }))
+      setDetails({ source: post, value: { ...current, commentsDisabled: true } })
       setError(errorMessages[code])
     }
   }
@@ -64,6 +63,14 @@ export default function PostCard({
     // Исчезнуть мог только комментарий. Не теряем черновик доступной публикации.
     const result = await getCommentsPage(post.id)
     if (typeof result === 'string') handleAccessError(result)
+  }
+
+  const handleCount = (change: number) => {
+    setDetails((prev) => {
+      const value = prev.source === post ? prev.value : post
+      const count = Math.max(0, value.commentCount + change)
+      return { source: post, value: { ...value, commentCount: count } }
+    })
   }
 
   const handleLike = async (doubleTap = false) => {
@@ -78,24 +85,24 @@ export default function PostCard({
       return setError(errorMessages[code])
     }
     setShowHeart(doubleTap)
-    setLiked(!liked)
-    if (likeCount !== null) setLikeCount(liked ? likeCount - 1 : likeCount + 1)
+    const change = liked ? -1 : 1
+    setReaction({ post, liked: !liked, likeCount: likeCount === null ? null : likeCount + change })
   }
 
   const handleSave = async (input: UpdatePostInput) => {
     const code = await updatePost(post.id, input)
     if (code) return code
 
-    setSettings((prev) => ({ ...prev, ...input }))
+    setDetails({ source: post, value: { ...current, ...input } })
     setError('')
     if (input.commentsDisabled === false) {
       // Пока обсуждение было выключено, сервер не показывал число комментариев.
-      const current = await getPostDetails(post.id)
-      if (typeof current === 'string') {
-        handleAccessError(current)
-        setError(errorMessages[current])
+      const result = await getPostDetails(post.id)
+      if (typeof result === 'string') {
+        handleAccessError(result)
+        setError(errorMessages[result])
       } else {
-        setCommentCount(current.commentCount)
+        setDetails({ source: post, value: result })
       }
     }
     router.refresh()
@@ -142,11 +149,7 @@ export default function PostCard({
           </time>
         </div>
         {isOwner && (
-          <PostMenu
-            post={{ ...post, ...settings }}
-            onSave={handleSave}
-            onShare={(link) => setSharing({ link })}
-          />
+          <PostMenu post={current} onSave={handleSave} onShare={(link) => setSharing({ link })} />
         )}
         {!single && (
           <Button asChild size="icon" variant="ghost" className="size-11 shrink-0 md:size-9">
@@ -212,7 +215,7 @@ export default function PostCard({
               count={likeCount}
               onUnavailable={() => setUnavailable(true)}
               onHidden={() => {
-                setLikeCount(null)
+                setReaction({ post, liked, likeCount: null })
                 setError(errorMessages.FORBIDDEN)
               }}
             />
@@ -222,7 +225,7 @@ export default function PostCard({
           <Button asChild variant="ghost" className="h-11 gap-2 px-1 md:h-9">
             <Link href={'/p/' + post.id + '#comments'} aria-label="Комментарии">
               <MessageCircle className="size-6" />
-              {commentCount ?? post.commentCount}
+              {commentCount}
             </Link>
           </Button>
         )}
@@ -272,9 +275,7 @@ export default function PostCard({
                   postId={post.id}
                   initialPage={initialComments}
                   userId={userId}
-                  onCount={(change) =>
-                    setCommentCount((prev) => Math.max(0, (prev ?? post.commentCount) + change))
-                  }
+                  onCount={handleCount}
                   onAccessError={handleCommentError}
                 />
               )}

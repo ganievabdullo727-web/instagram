@@ -10,6 +10,7 @@ import { deleteMediaFile, getMediaFile, mediaFolder } from '../src/modules/media
 import { fillDatabase } from '../src/modules/seed/seed.service.js'
 
 const group = 'a' + randomUUID().slice(0, 7)
+const occupied = 'c' + randomUUID().slice(0, 7)
 const copy = 'b' + randomUUID().slice(0, 7)
 const password = randomUUID()
 
@@ -21,7 +22,7 @@ function testUsers(group: string) {
         (_, index) => group + '-0000-4000-8000-0000000000' + (10 + index),
       ),
     },
-    username: { startsWith: group + '.' },
+    username: { in: Array.from({ length: 10 }, (_, index) => group + '.' + (index + 1)) },
   }
 }
 
@@ -41,7 +42,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   vi.unstubAllEnvs()
-  const users = { OR: [testUsers(group), testUsers(copy)] }
+  const users = { OR: [testUsers(group), testUsers(copy), testUsers(occupied)] }
   const files = await prisma.media.findMany({ where: { owner: users }, select: { fileName: true } })
   await prisma.post.deleteMany({ where: { author: users } })
   await prisma.story.deleteMany({ where: { author: users } })
@@ -180,6 +181,21 @@ describe('010 seed', () => {
     expect(await examples(copy)).toEqual(first)
     expect(first.find((el) => el.fullName === 'Мира')?.stories).toMatchObject([{ active: true }])
     expect(first.find((el) => el.fullName === 'Тимур')?.stories).toMatchObject([{ active: false }])
+  })
+
+  it('[010-AC5] при совпадении ID не меняет автора и текст чужой записи', async () => {
+    const author = await account(4)
+    const post = await prisma.post.create({
+      data: {
+        id: occupied + '-0000-4000-8000-000000000020',
+        authorId: author.id,
+        caption: 'Запись пользователя',
+      },
+    })
+    await expect(fillDatabase(occupied)).rejects.toThrow('Конфликт ID')
+    expect(await prisma.post.findUnique({ where: { id: post.id } })).toEqual(post)
+    expect(await prisma.postMedia.count({ where: { postId: post.id } })).toBe(0)
+    expect(await prisma.comment.count({ where: { postId: post.id } })).toBe(0)
   })
 
   it('[010-AC5] повтор сохраняет ручной пост, файлы и связи без дублей', async () => {

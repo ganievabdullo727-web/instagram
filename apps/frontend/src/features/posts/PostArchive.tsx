@@ -7,6 +7,7 @@ import { Archive, Copy, Play } from 'lucide-react'
 import type { GridPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { errorMessages } from '@/lib/error-messages'
 import { getMediaUrl } from '@/features/media/media.api'
 import { getPostArchivePage } from './posts.api'
 
@@ -16,23 +17,30 @@ interface PostArchiveProps {
 
 export default function PostArchive({ initialPage }: PostArchiveProps) {
   const router = useRouter()
-  const [items, setItems] = useState(initialPage?.items ?? [])
-  const [cursor, setCursor] = useState(initialPage?.nextCursor)
+  const initial = {
+    source: initialPage,
+    items: initialPage?.items ?? [],
+    cursor: initialPage?.nextCursor,
+    error: !initialPage,
+  }
+  const [loaded, setLoaded] = useState(initial)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(!initialPage)
+  if (loaded.source !== initialPage) setLoaded(initial)
+  const { items, cursor, error } = loaded
 
   const handleLoadMore = async () => {
     if (saving) return
     setSaving(true)
     const page = await getPostArchivePage(cursor ?? undefined)
     setSaving(false)
-    if (!page) return setError(true)
-    setError(false)
-    setItems((prev) => [
-      ...prev,
-      ...page.items.filter((el) => prev.find((item) => item.id === el.id) === undefined),
-    ])
-    setCursor(page.nextCursor)
+    if (!page) return setLoaded({ source: initialPage, items, cursor, error: true })
+    const added = page.items.filter((el) => !items.find((item) => item.id === el.id))
+    setLoaded({
+      source: initialPage,
+      items: [...items, ...added],
+      cursor: page.nextCursor,
+      error: false,
+    })
   }
 
   return (
@@ -103,7 +111,7 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
         )}
         {error && (
           <p role="alert" className="text-center text-destructive">
-            Не удалось загрузить архив.
+            {errorMessages.SERVER_ERROR}
           </p>
         )}
         {(cursor || error) && (
