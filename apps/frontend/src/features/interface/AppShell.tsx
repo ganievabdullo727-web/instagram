@@ -26,6 +26,7 @@ export default function AppShell({
       <LiveCounters />
       <Sidebar username={username} inFlow={isDirect} />
       <TopBar ownProfile={pathname.toLowerCase() === '/profile/' + username.toLowerCase()} />
+      <BottomNav username={username} />
       <div
         className={cn(
           'min-h-dvh min-w-0 pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0',
@@ -34,7 +35,6 @@ export default function AppShell({
       >
         {children}
       </div>
-      <BottomNav username={username} />
     </div>
   )
 }
