@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Camera, ChevronLeft, SquarePen } from 'lucide-react'
+import { ArrowLeft, Camera, SquarePen } from 'lucide-react'
 import type {
   Conversation,
   ConversationPage,
@@ -110,7 +110,7 @@ export default function ConversationsList({
       <header className="relative flex h-14 shrink-0 items-center justify-center px-4 md:h-16 md:justify-between md:px-4">
         <Button variant="ghost" size="icon" className="absolute left-1 size-11 md:hidden" asChild>
           <Link href="/" aria-label={t('На главную')}>
-            <ChevronLeft className="size-6" />
+            <ArrowLeft className="size-6" />
           </Link>
         </Button>
         <p className="min-w-0 truncate px-24 text-xl font-semibold md:px-0">{user.username}</p>
@@ -148,18 +148,20 @@ export default function ConversationsList({
             href={'/direct/' + el.id}
             aria-current={el.id === activeId ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              'flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
               el.id === activeId && 'bg-accent',
             )}
           >
-            <Avatar className="size-11">
+            <Avatar className="size-14">
               {el.user.avatarId && <AvatarImage src={getMediaUrl(el.user.avatarId)} alt="" />}
               <AvatarFallback>{el.user.username.slice(0, 1).toUpperCase()}</AvatarFallback>
               {el.online && (
                 <AvatarBadge role="img" aria-label={t('В сети')} className="size-3.5" />
               )}
             </Avatar>
-            <span className={cn('min-w-0 flex-1', el.unreadCount > 0 && 'font-semibold')}>
+            <span
+              className={cn('min-w-0 flex-1 text-[15px]', el.unreadCount > 0 && 'font-semibold')}
+            >
               <span className="block truncate">{el.user.fullName || el.user.username}</span>
               {el.lastMessage && (
                 <span
@@ -181,7 +183,7 @@ export default function ConversationsList({
               <span
                 role="img"
                 aria-label={t('Непрочитанных сообщений: {count}', { count: el.unreadCount })}
-                className="size-2 shrink-0 rounded-full bg-primary"
+                className="mr-1 size-2 shrink-0 rounded-full bg-primary"
               />
             )}
           </Link>

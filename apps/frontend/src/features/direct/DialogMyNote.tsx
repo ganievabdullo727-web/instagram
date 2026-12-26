@@ -115,7 +115,7 @@ export default function DialogMyNote({ user, note, onChange }: DialogMyNoteProps
           </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] gap-4 overflow-y-auto rounded-2xl sm:max-w-[400px]">
+      <DialogContent className="direct max-h-[90dvh] gap-4 overflow-y-auto rounded-2xl sm:max-w-[400px]">
         <DialogTitle className="text-center font-semibold">{title}</DialogTitle>
         {/* Так заметку увидят друзья */}
         <div aria-hidden className="flex min-h-44 items-end justify-center">

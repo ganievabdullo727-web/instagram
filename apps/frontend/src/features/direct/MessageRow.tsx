@@ -33,6 +33,8 @@ import SnapshotMessage from './SnapshotMessage'
 
 interface MessageRowProps {
   message: Message
+  // Последнее сообщение подряд от одного человека: только у него аватар, как на снимке чата.
+  isLast: boolean
   userId: string
   partner: UserCard
   canSend: boolean
@@ -41,6 +43,7 @@ interface MessageRowProps {
 
 export default function MessageRow({
   message,
+  isLast,
   userId,
   partner,
   canSend,
@@ -80,16 +83,16 @@ export default function MessageRow({
       aria-label={
         isMine ? t('Ваше сообщение') : t('Сообщение от {name}', { name: partner.username })
       }
-      className={cn('group flex items-end gap-2', isMine && 'flex-row-reverse')}
+      className={cn('group flex items-end gap-2', isMine && 'flex-row-reverse', isLast && 'pb-2')}
     >
       {!isMine && (
-        <Avatar className="size-7">
+        <Avatar className={cn('size-7', !isLast && 'invisible')}>
           {partner.avatarId && <AvatarImage src={getMediaUrl(partner.avatarId)} alt="" />}
           <AvatarFallback>{partner.username.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
       )}
       <div
-        className={cn('flex max-w-[70%] min-w-0 flex-col', isMine ? 'items-end' : 'items-start')}
+        className={cn('flex max-w-[75%] min-w-0 flex-col', isMine ? 'items-end' : 'items-start')}
       >
         {/* Содержимое */}
         {message.text && (
@@ -97,8 +100,8 @@ export default function MessageRow({
             className={cn(
               'max-w-full wrap-anywhere whitespace-pre-wrap',
               isBig && 'text-5xl leading-tight',
-              !isBig && 'rounded-2xl px-3 py-2',
-              !isBig && isMine && 'bg-primary font-medium text-primary-foreground',
+              !isBig && 'rounded-[20px] px-3 py-2 text-[15px] leading-5',
+              !isBig && isMine && 'bg-primary text-primary-foreground',
               !isBig && !isMine && 'bg-secondary text-secondary-foreground',
             )}
           >

@@ -42,6 +42,8 @@ const collageSize = 4
 // Сколько раз включать оборвавшуюся камеру и пауза между попытками.
 const maxAttempts = 8
 const restartPause = 400
+// Камера телефона открывается и без HTTPS, поэтому снять можно всегда.
+const phoneCamera = 'Нажмите круглую кнопку — откроется камера телефона.'
 const toolStyle =
   'h-11 justify-start gap-3 rounded-full bg-black/40 px-3 text-primary-foreground hover:bg-black/60 hover:text-primary-foreground'
 const roundStyle =
@@ -76,10 +78,13 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const phoneRef = useRef<HTMLInputElement>(null)
   const effect = effects[effectIndex]
   const recipientIds = chat ? [chat.id] : selectedIds
   const shooting = open && !base
   const mirror = facing === 'user'
+  // Камера в окне не включилась: без HTTPS, без разрешения или занята другой программой.
+  const usePhone = !ready && error !== ''
 
   // Камера работает только во время съёмки: после снимка и закрытия окна она выключается.
   useEffect(() => {
@@ -99,7 +104,7 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
       if (!active) return
       setReady(false)
       if (attempt < maxAttempts) timer = setTimeout(() => void start(attempt + 1), restartPause)
-      else setError('Камера не отвечает. Закройте окно и попробуйте ещё раз.')
+      else setError(phoneCamera)
     }
     const start = async (attempt: number) => {
       try {
@@ -125,7 +130,7 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
       } catch (error) {
         const refused = error instanceof DOMException && error.name === 'NotAllowedError'
         if (attempt > 1 && !refused) restart(attempt)
-        else if (active) setError('Нет доступа к камере.')
+        else if (active) setError(phoneCamera)
       }
     }
     void start(1)
@@ -162,6 +167,11 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
     const shot = createFrame()
     const size = { width: video.videoWidth, height: video.videoHeight }
     drawFrame(shot, video, size, { mirror, effect: effects[0], text: '', time: 0 })
+    addShot(shot)
+  }
+
+  // Снимок готов сразу, а коллаж ждёт четыре кадра.
+  const addShot = (shot: HTMLCanvasElement) => {
     if (!collage) return setBase(shot)
 
     const next = [...shots, shot]
@@ -177,6 +187,12 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
     }
     setShots([])
     setBase(result)
+  }
+
+  const handleShoot = () => {
+    if (usePhone) return phoneRef.current?.click()
+    if (handsFree) return setCount(3)
+    takeShot()
   }
 
   // «Свободные руки»: три секунды, чтобы встать перед камерой.
@@ -211,8 +227,9 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
       const picture = result.getContext('2d')
       if (!picture) return
       drawCover(picture, image, image)
-      setError('')
-      setBase(result)
+      // Без камеры в окне подсказка нужна и перед следующим кадром коллажа.
+      if (!collage) setError('')
+      addShot(result)
     } catch {
       setError(errorMessages.FILE_TYPE)
     }
@@ -256,7 +273,7 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
         showCloseButton={false}
-        className="flex h-dvh max-w-full flex-col gap-0 overflow-hidden rounded-none bg-black p-0 text-primary-foreground ring-0 sm:h-[min(860px,94dvh)] sm:max-w-[440px] sm:rounded-3xl"
+        className="direct flex h-dvh max-w-full flex-col gap-0 overflow-hidden rounded-none bg-black p-0 text-primary-foreground ring-0 sm:h-[min(860px,94dvh)] sm:max-w-[440px] sm:rounded-3xl"
       >
         {/* Кому отправляем */}
         <header className="relative flex h-13 shrink-0 items-center justify-center px-14">
@@ -380,9 +397,9 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
                     type="button"
                     variant="ghost"
                     aria-label={t('Сделать снимок')}
-                    disabled={!ready || base !== null || count > 0}
+                    disabled={(!ready && !usePhone) || base !== null || count > 0}
                     className="size-20 rounded-full border-4 border-primary-foreground bg-primary-foreground/30 text-3xl hover:bg-primary-foreground/50 disabled:opacity-100"
-                    onClick={() => (handsFree ? setCount(3) : takeShot())}
+                    onClick={handleShoot}
                   >
                     {item.icon}
                   </Button>
@@ -415,7 +432,7 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
           />
         )}
         {/* Низ: галерея и смена камеры, после съёмки — отправка */}
-        <footer className="flex h-18 shrink-0 items-center justify-between gap-2 px-3">
+        <footer className="flex min-h-18 shrink-0 items-center justify-between gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
           {!base && (
             <>
               <Button
@@ -480,6 +497,19 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
             hidden
             aria-label={t('Фото из галереи')}
             accept="image/jpeg,image/png,image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) void handleFile(file)
+            }}
+          />
+          <input
+            ref={phoneRef}
+            type="file"
+            hidden
+            aria-label={t('Камера телефона')}
+            accept="image/*"
+            capture={facing}
             onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''

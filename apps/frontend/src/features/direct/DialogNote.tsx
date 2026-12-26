@@ -77,7 +77,7 @@ export default function DialogNote({ note }: DialogNoteProps) {
           <span className="w-full truncate text-center text-xs font-normal">{name}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="justify-items-center gap-4 rounded-2xl text-center sm:max-w-[400px]">
+      <DialogContent className="direct justify-items-center gap-4 rounded-2xl text-center sm:max-w-[400px]">
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <div className="flex min-h-48 items-end">
           <NoteTile user={user} text={text} track={track} large links />

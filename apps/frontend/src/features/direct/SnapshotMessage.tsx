@@ -49,7 +49,7 @@ export default function SnapshotMessage({ message, isMine, onChange }: SnapshotM
       {!isMine && !viewed && (
         <Button
           type="button"
-          className="h-11 rounded-2xl px-4 font-semibold"
+          className="h-11 rounded-[20px] px-4 font-semibold"
           disabled={saving}
           onClick={handleOpen}
         >
@@ -68,7 +68,7 @@ export default function SnapshotMessage({ message, isMine, onChange }: SnapshotM
         </p>
       )}
       <Dialog open={url !== ''} onOpenChange={handleClose}>
-        <DialogContent className="gap-3 rounded-2xl sm:max-w-[480px]">
+        <DialogContent className="direct gap-3 rounded-2xl sm:max-w-[480px]">
           <DialogTitle className="text-center font-semibold">
             {t('Моментальный снимок')}
           </DialogTitle>

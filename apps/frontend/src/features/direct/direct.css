@@ -1,0 +1,19 @@
+/* 011 · Direct · Dev 3 · Daler. Цвета переписки со снимков docs/samples/011. Другие экраны не меняются. */
+
+/* Синий для кнопок и своих сообщений: экран Direct и его окна. */
+.direct {
+  --primary: #4a5df9;
+  --ring: #4a5df9;
+}
+
+/* Чужие сообщения, аватары и облака заметок. */
+.direct-chat {
+  --secondary: #f3f5f7;
+  --muted: #f3f5f7;
+}
+
+.dark .direct-chat {
+  --secondary: #25292e;
+  --muted: #25292e;
+  --popover: #25292e;
+}

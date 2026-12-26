@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import Chat from './Chat'
 import ConversationsList from './ConversationsList'
 import DialogNewChat from './DialogNewChat'
+import './direct.css'
 
 interface DirectViewProps {
   user: CurrentUser
@@ -28,7 +29,7 @@ export default function DirectView({
   const [version, setVersion] = useState(0)
 
   return (
-    <div className="flex h-[calc(100dvh-94px-env(safe-area-inset-bottom))] md:h-dvh">
+    <div className="direct direct-chat flex h-[calc(100dvh-94px-env(safe-area-inset-bottom))] md:h-dvh">
       {/* Список диалогов: на телефоне скрыт, когда чат открыт */}
       <section
         aria-label={t('Диалоги')}

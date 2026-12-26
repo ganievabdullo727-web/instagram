@@ -64,7 +64,7 @@ export default function DialogNewChat({ username, children }: DialogNewChatProps
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="flex h-[70dvh] max-h-[560px] flex-col gap-0 bg-background p-0 sm:max-w-[560px]"
+        className="direct flex h-[70dvh] max-h-[560px] flex-col gap-0 bg-background p-0 sm:max-w-[560px]"
       >
         {/* Заголовок */}
         <DialogTitle className="flex h-14 shrink-0 items-center justify-center border-b font-semibold">

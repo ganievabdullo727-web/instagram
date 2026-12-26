@@ -379,9 +379,9 @@ export const dictionaryEn: Record<string, string> = {
   'Ваш снимок': 'Your photo',
   'Кадр камеры': 'Camera view',
   'Включаем камеру…': 'Starting the camera…',
-  'Камера не отвечает. Закройте окно и попробуйте ещё раз.':
-    'The camera isn’t responding. Close this window and try again.',
-  'Нет доступа к камере.': 'No access to the camera.',
+  'Нажмите круглую кнопку — откроется камера телефона.':
+    'Tap the round button to open your phone’s camera.',
+  'Камера телефона': 'Phone camera',
   'Сделать снимок': 'Take photo',
   'Сменить камеру': 'Switch camera',
   'Кому отправить': 'Send to',

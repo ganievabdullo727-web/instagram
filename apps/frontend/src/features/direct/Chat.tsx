@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type {
   Conversation,
   LiveEvent,
@@ -169,7 +169,7 @@ export default function Chat({
       <header className="flex h-15 shrink-0 items-center gap-1 border-b px-1 md:h-16 md:px-4">
         <Button variant="ghost" size="icon" className="size-11 md:hidden" asChild>
           <Link href="/direct" aria-label={t('К диалогам')}>
-            <ChevronLeft className="size-6" />
+            <ArrowLeft className="size-6" />
           </Link>
         </Button>
         <Link
@@ -225,6 +225,7 @@ export default function Chat({
               )}
               <MessageRow
                 message={el}
+                isLast={messages[index + 1]?.senderId !== el.senderId}
                 userId={userId}
                 partner={partner}
                 canSend={canSend}

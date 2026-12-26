@@ -383,6 +383,62 @@ test('[011] снимок с эффектом открывается один р�
   }
 })
 
+// Телефон открыл сайт без HTTPS: браузер не даёт камеру. В Safari у canvas ещё и нет цветовых фильтров.
+test('[011] снимок камерой телефона, когда камеры в браузере нет', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined })
+    delete (CanvasRenderingContext2D.prototype as Partial<CanvasRenderingContext2D>).filter
+  })
+  await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  try {
+    const chat = await openChat(page, username)
+    await friend.goto(chat)
+    await page.goto(chat)
+    // Красный кадр вместо фото с камеры телефона.
+    const photo = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 300
+      canvas.height = 400
+      const picture = canvas.getContext('2d')!
+      picture.fillStyle = 'rgb(200, 40, 40)'
+      picture.fillRect(0, 0, 300, 400)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await page.getByRole('button', { name: 'Моментальный снимок' }).last().click()
+    const camera = page.getByRole('dialog')
+    await expect(camera.getByRole('alert')).toContainText('откроется камера телефона')
+    const chooser = page.waitForEvent('filechooser')
+    await camera.getByRole('button', { name: 'Сделать снимок' }).click()
+    const input = await chooser
+    expect(await input.element().getAttribute('capture')).toBe('user')
+    await input.setFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(photo, 'base64'),
+    })
+    await expect(camera.getByRole('alert')).toHaveCount(0)
+    const getPixel = () =>
+      camera
+        .locator('canvas')
+        .evaluate((el: HTMLCanvasElement) => [
+          ...el.getContext('2d')!.getImageData(300, 300, 1, 1).data.slice(0, 3),
+        ])
+    await expect.poll(getPixel).toEqual([200, 40, 40])
+    await camera.getByRole('button', { name: 'Эффект Чёрно-белый' }).click()
+    await expect.poll(async () => new Set(await getPixel()).size).toBe(1)
+    await camera.getByRole('button', { name: 'Отправить снимок' }).click()
+    await expect(camera).toHaveCount(0)
+    await expect(friend.getByRole('button', { name: 'Открыть снимок' })).toBeVisible()
+  } finally {
+    await friend.context().close()
+  }
+})
+
 test('[011] музыка и упоминание в заметке', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000)
   const owner = await registerForTest(page.request)
