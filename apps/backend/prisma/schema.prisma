@@ -38,6 +38,8 @@ model User {
   role         Role      @default(USER)
   // Сана ҳаст — админ аккаунтро бастааст.
   bannedAt     DateTime? @db.Timestamptz(3)
+  // То сайт кушода аст, ҳар 25 сония нав мешавад. Холӣ — одам рафтааст.
+  onlineAt     DateTime? @db.Timestamptz(3)
   bio          String    @default("")
   website      String    @default("")
   gender       Gender?
@@ -73,6 +75,7 @@ model User {
   sentNotifications     Notification[]     @relation("Actor")
   blocks                Block[]            @relation("Blocker")
   blockedBy             Block[]            @relation("Blocked")
+  watchedLives          LiveViewer[]
   closeFriends          CloseFriend[]      @relation("CloseOwner")
   closeFriendOf         CloseFriend[]      @relation("CloseFriend")
   reports               Report[]           @relation("Reporter")
@@ -679,9 +682,21 @@ model Live {
   // Холӣ — эфир ҳоло меравад.
   endedAt   DateTime? @db.Timestamptz(3)
 
-  host User @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  host    User         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  viewers LiveViewer[]
 
   @@index([hostId, endedAt])
+}
+
+// Кӣ ҳоло эфирро мебинад.
+model LiveViewer {
+  liveId String @db.Uuid
+  userId String @db.Uuid
+
+  live Live @relation(fields: [liveId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([liveId, userId])
 }
 
 // Ҷадвали адаптери Socket.IO. Мо худамон онро истифода намебарем.

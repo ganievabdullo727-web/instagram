@@ -3,7 +3,7 @@ import type { Prisma } from '../../generated/prisma/client.js'
 import { prisma } from '../../lib/prisma.js'
 import { userCard } from '../../lib/user-card.js'
 import { canSendMessage } from '../access/access.service.js'
-import { isOnline } from '../notifications/notifications.events.js'
+import { isOnline } from '../notifications/online.js'
 import { messageFields, toMessage } from './message.data.js'
 
 export const pageSize = 20

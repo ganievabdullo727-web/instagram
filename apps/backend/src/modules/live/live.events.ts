@@ -1,4 +1,6 @@
+import { setTimeout as wait } from 'node:timers/promises'
 import type { LiveSignalEvent } from '@instagram/shared'
+import { waitUntil } from '@vercel/functions'
 import type { Server, Socket } from 'socket.io'
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
@@ -6,11 +8,13 @@ import { userCard } from '../../lib/user-card.js'
 import { visibleAuthor } from '../access/access.service.js'
 import { findUserId } from '../account/account.service.js'
 import { sendToUser } from '../notifications/notifications.events.js'
-import { endLive } from './live.service.js'
+import { addViewer, countPeople, endLive, isInLive, removeViewer } from './live.service.js'
 
 // Видео рост аз браузери соҳиб ба браузери бинанда меравад, сервер танҳо сигнал мерасонад.
 // Барои ҳамин бинандаҳо кам: ҳар бинанда ба телефони соҳиб як вазни иловагӣ аст.
 const maxViewers = 12
+// Алоқа канда шавад, соҳиб ҳамин қадар вақт дорад, ки баргардад.
+const returnTime = 15_000
 
 const liveSignal = z.object({
   liveId: z.uuid(),
@@ -24,10 +28,9 @@ type Signal = z.infer<typeof liveSignal>
 const room = (liveId: string) => 'live:' + liveId
 
 async function sendCount(io: Server, liveId: string) {
-  const sockets = await io.in(room(liveId)).fetchSockets()
-  const people = new Set(sockets.map((el) => el.data.userId))
   // Соҳиб худаш бинанда нест.
-  io.to(room(liveId)).emit('live-count', { liveId, count: Math.max(0, people.size - 1) })
+  const count = Math.max(0, (await countPeople(liveId)) - 1)
+  io.to(room(liveId)).emit('live-count', { liveId, count })
 }
 
 async function handleSignal(io: Server, socket: Socket, signal: Signal) {
@@ -50,14 +53,14 @@ async function handleSignal(io: Server, socket: Socket, signal: Signal) {
   const event: LiveSignalEvent = { liveId, kind, data: signal.data, user }
 
   if (kind === 'JOIN') {
-    const viewers = await io.in(room(liveId)).fetchSockets()
-    if (!isHost && viewers.length > maxViewers) {
+    if (!isHost && (await countPeople(liveId)) > maxViewers) {
       socket.emit('live', { liveId, kind: 'FULL' })
       return
     }
     await socket.join(room(liveId))
     socket.data.liveId = liveId
     socket.data.isHost = isHost
+    await addViewer(liveId, userId)
     if (!isHost) sendToUser(live.hostId, 'live', event)
     await sendCount(io, liveId)
     return
@@ -84,7 +87,20 @@ async function leaveLive(io: Server, socket: Socket, liveId: string) {
     io.to(room(liveId)).emit('live', { liveId, kind: 'END' })
     return
   }
+  await removeViewer(liveId, userId)
   await sendCount(io, liveId)
+}
+
+// Vercel ҳар чанд дақиқа алоқаро мебандад, браузер дарҳол бармегардад. Соҳиб набаргашт — тамом.
+async function handleGone(io: Server, socket: Socket) {
+  const { userId, isHost, liveId } = socket.data
+  if (!liveId) return
+  if (isHost) {
+    await removeViewer(liveId, userId)
+    await wait(returnTime)
+    if (await isInLive(liveId, userId)) return
+  }
+  await leaveLive(io, socket, liveId)
 }
 
 export function startLiveEvents(io: Server) {
@@ -100,12 +116,8 @@ export function startLiveEvents(io: Server) {
       }
     })
 
-    socket.on('disconnect', async () => {
-      try {
-        if (socket.data.liveId) await leaveLive(io, socket, socket.data.liveId)
-      } catch (error) {
-        console.error(error)
-      }
+    socket.on('disconnect', () => {
+      waitUntil(handleGone(io, socket).catch((error) => console.error(error)))
     })
   })
 }

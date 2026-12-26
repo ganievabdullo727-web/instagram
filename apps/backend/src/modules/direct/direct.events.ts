@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
 import { canSendMessage } from '../access/access.service.js'
 import { findUserId } from '../account/account.service.js'
-import { isOnline, sendToUser } from '../notifications/notifications.events.js'
+import { sendToUser } from '../notifications/notifications.events.js'
+import { isOnline, setOffline, setOnline } from '../notifications/online.js'
 import { canWrite, findChat, myConversations } from './direct.data.js'
 
 // 011 · Direct · Dev 3 · Daler
@@ -76,6 +77,7 @@ export function startDirectEvents(io: Server) {
 
     socket.on('disconnect', async () => {
       try {
+        await setOffline(userId)
         if (!(await isOnline(userId))) await sendPresence(userId)
       } catch (error) {
         console.error(error)
@@ -105,6 +107,7 @@ export function startDirectEvents(io: Server) {
     })
 
     try {
+      await setOnline([userId])
       await sendPresence(userId)
     } catch (error) {
       console.error(error)

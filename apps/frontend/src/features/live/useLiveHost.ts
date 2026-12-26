@@ -38,7 +38,13 @@ export function useLiveHost() {
     }
 
     const handleSignal = async (event: LiveSignalEvent) => {
-      if (event.liveId !== liveId || !event.user) return
+      if (event.liveId !== liveId) return
+      if (event.kind === 'END') {
+        setLive(null)
+        setStream(null)
+        setMessage('Связь прервалась, эфир завершён.')
+      }
+      if (!event.user) return
       try {
         if (event.kind === 'JOIN') await connect(event.user.id)
         if (event.kind === 'ANSWER' && event.data)
@@ -48,18 +54,15 @@ export function useLiveHost() {
         connections.delete(event.user.id)
       }
     }
-    // Алоқа канда шуд — сервер эфирро барои ҳама мепӯшад.
-    const handleDisconnect = () => {
-      setLive(null)
-      setStream(null)
-      setMessage('Связь прервалась, эфир завершён.')
-    }
+    // Алоқа барқарор шуд — ба эфири худ аз нав медароем.
+    const handleJoin = () => sendSignal({ liveId, kind: 'JOIN' })
     socket.on('live', handleSignal)
-    socket.on('disconnect', handleDisconnect)
-    sendSignal({ liveId, kind: 'JOIN' })
+    socket.on('connect', handleJoin)
+    if (socket.connected) handleJoin()
+    else socket.connect()
     return () => {
       socket.off('live', handleSignal)
-      socket.off('disconnect', handleDisconnect)
+      socket.off('connect', handleJoin)
       sendSignal({ liveId, kind: 'LEAVE' })
       for (const el of connections.values()) el.close()
       connections.clear()

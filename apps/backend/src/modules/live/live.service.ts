@@ -3,7 +3,8 @@ import type { ErrorCode, Live } from '@instagram/shared'
 import { prisma } from '../../lib/prisma.js'
 import { userCard } from '../../lib/user-card.js'
 import { notBlocked, visibleAuthor } from '../access/access.service.js'
-import { isOnline, sendEvent } from '../notifications/notifications.events.js'
+import { sendEvent } from '../notifications/notifications.events.js'
+import { isOnline, onlineSince } from '../notifications/online.js'
 
 const liveFields = {
   id: true,
@@ -73,6 +74,24 @@ export async function startLive(userId: string, title: string): Promise<Live> {
     sendEvent({ id: randomUUID(), kind: 'LIVE', actorId: userId, recipientId, targetId: live.id })
   }
   return toLive(live)
+}
+
+// Чанд кас ҳоло дар эфир аст, бо худи соҳиб.
+export async function countPeople(liveId: string) {
+  return prisma.liveViewer.count({ where: { liveId, user: { onlineAt: { gt: onlineSince() } } } })
+}
+
+export async function isInLive(liveId: string, userId: string) {
+  return (await prisma.liveViewer.count({ where: { liveId, userId } })) > 0
+}
+
+export async function addViewer(liveId: string, userId: string) {
+  const id = { liveId, userId }
+  await prisma.liveViewer.upsert({ where: { liveId_userId: id }, create: id, update: {} })
+}
+
+export async function removeViewer(liveId: string, userId: string) {
+  await prisma.liveViewer.deleteMany({ where: { liveId, userId } })
 }
 
 export async function endLive(userId: string, liveId: string): Promise<ErrorCode | undefined> {

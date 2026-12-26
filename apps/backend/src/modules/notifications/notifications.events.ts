@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import type { Server as HttpServer } from 'node:http'
+import { setTimeout as wait } from 'node:timers/promises'
 import type { LiveEvent, NotificationKind } from '@instagram/shared'
 import { createAdapter } from '@socket.io/postgres-adapter'
-import { waitUntil } from '@vercel/functions'
+import { attachDatabasePool, waitUntil } from '@vercel/functions'
 import pg from 'pg'
 import { Server } from 'socket.io'
 import type { Prisma } from '../../generated/prisma/client.js'
 import { getSessionToken } from '../../lib/require-user.js'
 import { findUserId } from '../account/account.service.js'
 import { pushEvent } from '../push/push.service.js'
+import { isOnline, startOnline } from './online.js'
 
 export type NewNotification = {
   recipientId: string
@@ -65,19 +67,16 @@ async function sendPushIfAway(event: LiveEvent) {
   await pushEvent(event)
 }
 
+let io: Server | undefined
+let manyServers = false
+
 // waitUntil: Vercel серверро то рафтани сигнал хомӯш намекунад.
 export function sendToUser(userId: string, name: string, data: unknown) {
   waitUntil(deliver(userId, name, data).catch((error) => console.error(error)))
-}
-
-let io: Server | undefined
-
-// Одам ақаллан як вкладкаи кушода дорад? Серверҳои дигарро ҳам мепурсем.
-export async function isOnline(userId: string) {
-  if (!io) return false
-  if (io.sockets.adapter.rooms.has(`user:${userId}`)) return true
-  const sockets = await io.in(`user:${userId}`).fetchSockets()
-  return sockets.length > 0
+  if (!manyServers) return
+  // Ба серверҳои дигар мефиристем ва ҷавоб намепурсем: сервери бекор дар Vercel ҷавоб намедиҳад.
+  io?.serverSideEmit('deliver', userId, name, data)
+  waitUntil(wait(1000))
 }
 
 // Дар Vercel якчанд сервер ҳаст. Онҳо сигналро ба ҳамдигар тавассути Postgres медиҳанд.
@@ -87,7 +86,12 @@ function connectServers(server: Server) {
   if (!connectionString) return
   const pool = new pg.Pool({ connectionString, max: 2 })
   pool.on('error', (error) => console.error(error))
+  attachDatabasePool(pool)
   server.adapter(createAdapter(pool, { errorHandler: (error) => console.error(error) }))
+  server.on('deliver', (userId: string, name: string, data: unknown) => {
+    deliver(userId, name, data).catch((error) => console.error(error))
+  })
+  manyServers = true
 }
 
 // Браузер бо cookie-и сеанс пайваст мешавад. Хонаро (room) сервер интихоб мекунад.
@@ -98,6 +102,7 @@ export function startEvents(httpServer: HttpServer) {
     serveClient: false,
   })
   connectServers(io)
+  startOnline(io)
   io.use(async (socket, next) => {
     try {
       const token = getSessionToken(socket.request.headers.cookie)
@@ -115,11 +120,12 @@ export function startEvents(httpServer: HttpServer) {
   return io
 }
 
-// Пеш аз ҳар сигнал сеансро месанҷем: баромада бошад, пайвастро мебандем.
+// Ба вкладкаҳои ҳамин сервер. Пеш аз ҳар сигнал сеансро месанҷем: баромада бошад, пайвастро мебандем.
 async function deliver(userId: string, name: string, data: unknown) {
-  if (!io) return
-  const sockets = await io.in(`user:${userId}`).fetchSockets()
-  for (const el of sockets) {
+  const ids = io?.sockets.adapter.rooms.get(`user:${userId}`) ?? []
+  for (const id of [...ids]) {
+    const el = io?.sockets.sockets.get(id)
+    if (!el) continue
     if (await findUserId(el.data.token)) el.emit(name, data)
     else el.disconnect(true)
   }
