@@ -1,11 +1,17 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { registerForTest } from './session.js'
 
-// Голос записывается с искусственного микрофона браузера.
+// Голос и снимки идут с искусственных микрофона и камеры браузера. Последние два параметра передают
+// кадры без памяти видеокарты: с ней служба камеры Edge падает примерно в трети запусков.
 test.use({
   locale: 'ru-RU',
   launchOptions: {
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: [
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      '--disable-video-capture-use-gpu-memory-buffer',
+      '--disable-features=VideoCaptureUseGpuMemoryBuffer,MediaFoundationD3D11VideoCapture',
+    ],
   },
 })
 
@@ -318,6 +324,16 @@ test('[011] снимок с эффектом открывается один р�
     const chat = await openChat(page, username)
     await friend.goto(chat)
     await page.goto(chat)
+    // Подсказка помещается в поле целиком и в одну строку.
+    const field = page.getByRole('textbox', { name: 'Сообщение' })
+    const space = await field.evaluate((el: HTMLTextAreaElement) => {
+      const style = getComputedStyle(el)
+      const picture = document.createElement('canvas').getContext('2d')!
+      picture.font = style.font
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      return el.clientWidth - padding - picture.measureText(el.placeholder).width
+    })
+    expect(space).toBeGreaterThanOrEqual(0)
     await page.getByRole('button', { name: 'Моментальный снимок' }).last().click()
     const camera = page.getByRole('dialog')
     await expect(camera.getByText('Отправка сообщения ' + username)).toBeVisible()

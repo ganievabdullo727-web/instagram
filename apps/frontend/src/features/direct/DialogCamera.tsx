@@ -39,6 +39,9 @@ import CameraRecipients from './CameraRecipients'
 import { getConversationsPage, sendMessage } from './direct.api'
 
 const collageSize = 4
+// Сколько раз включать оборвавшуюся камеру и пауза между попытками.
+const maxAttempts = 8
+const restartPause = 400
 const toolStyle =
   'h-11 justify-start gap-3 rounded-full bg-black/40 px-3 text-primary-foreground hover:bg-black/60 hover:text-primary-foreground'
 const roundStyle =
@@ -85,8 +88,18 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
     let stream: MediaStream | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
     const stop = () => {
+      clearTimeout(timer)
       for (const el of stream?.getTracks() ?? []) el.stop()
       stream = null
+    }
+    // Камера оборвалась: другая программа её заняла или устройство не ответило. Сразу после обрыва
+    // браузер ещё не видит камеру, поэтому следующая попытка идёт с паузой.
+    const restart = (attempt: number) => {
+      stop()
+      if (!active) return
+      setReady(false)
+      if (attempt < maxAttempts) timer = setTimeout(() => void start(attempt + 1), restartPause)
+      else setError('Камера не отвечает. Закройте окно и попробуйте ещё раз.')
     }
     const start = async (attempt: number) => {
       try {
@@ -96,34 +109,28 @@ export default function DialogCamera({ chat, onSend, children }: DialogCameraPro
         stream = next
         const video = videoRef.current
         if (!active || !video) return stop()
+        for (const el of next.getTracks()) el.onended = () => restart(attempt)
+        // У оборванной камеры видео показывает пустой кадр 2 × 2. Готовность видна по настоящему.
+        const waitFrame = () => {
+          if (!active || stream !== next) return
+          if (video.videoWidth > 2) {
+            setError('')
+            setReady(true)
+          } else timer = setTimeout(waitFrame, 50)
+        }
         video.srcObject = next
-        await video.play()
-        waitFrame(video, attempt, 0)
-      } catch {
-        if (active) setError('Нет доступа к камере.')
+        // Ответа play не ждём: у оборванной камеры он не приходит.
+        video.play().catch(() => {})
+        waitFrame()
+      } catch (error) {
+        const refused = error instanceof DOMException && error.name === 'NotAllowedError'
+        if (attempt > 1 && !refused) restart(attempt)
+        else if (active) setError('Нет доступа к камере.')
       }
-    }
-    // Иногда браузер вместо изображения отдаёт пустой кадр 2 × 2. Ждём настоящий, а если за
-    // полторы секунды его нет, включаем камеру заново.
-    const waitFrame = (video: HTMLVideoElement, attempt: number, checks: number) => {
-      if (!active) return
-      if (video.videoWidth > 2) {
-        setError('')
-        setReady(true)
-        return
-      }
-      if (checks >= 15) {
-        stop()
-        if (attempt < 5) void start(attempt + 1)
-        else setError('Камера не отвечает. Закройте окно и попробуйте ещё раз.')
-        return
-      }
-      timer = setTimeout(() => waitFrame(video, attempt, checks + 1), 100)
     }
     void start(1)
     return () => {
       active = false
-      clearTimeout(timer)
       setReady(false)
       stop()
     }

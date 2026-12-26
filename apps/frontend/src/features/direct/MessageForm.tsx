@@ -145,7 +145,7 @@ export default function MessageForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="shrink-0 p-3 md:p-4">
+    <form ref={formRef} onSubmit={onSubmit} className="shrink-0 px-2 py-3 md:p-4">
       {/* Ошибка */}
       {error && (
         <div className="flex items-center justify-center gap-2 pb-2">
@@ -192,7 +192,7 @@ export default function MessageForm({
       )}
       {/* Текст, эмодзи, голос и фото */}
       {!recording && (
-        <div className="flex min-h-12 items-center rounded-3xl border px-2">
+        <div className="flex min-h-12 items-center rounded-3xl border pr-0.5 pl-1.5 md:px-2">
           <DialogCamera chat={{ id: conversationId, name: partnerName }} onSend={onSend}>
             <Button
               type="button"
@@ -210,7 +210,7 @@ export default function MessageForm({
             maxLength={5000}
             aria-label={t('Сообщение')}
             placeholder={t('Напишите сообщение…')}
-            className="max-h-30 min-h-0 flex-1 placeholder:truncate resize-none border-0 text-base focus-visible:ring-0 md:text-sm dark:bg-transparent"
+            className="max-h-30 min-h-0 flex-1 resize-none border-0 px-1.5 text-base placeholder:truncate focus-visible:ring-0 md:text-sm dark:bg-transparent"
             onChange={(event) => handleText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
