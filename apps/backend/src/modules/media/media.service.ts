@@ -1,7 +1,7 @@
 import type { ErrorCode, MediaPurpose, UploadedMedia } from '@instagram/shared'
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, rm, stat, unlink, writeFile } from 'node:fs/promises'
-import { basename, resolve } from 'node:path'
+import { basename, resolve, sep } from 'node:path'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { FilePathSource, Input, MP4, QTFF, WEBM } from 'mediabunny'
@@ -13,7 +13,11 @@ import { visibleAuthor } from '../access/access.service.js'
 // Порядок работы и общие функции: docs/backend.md
 
 // Закрытая папка вне сайта: apps/backend/uploads. Файлы отдаёт только getMediaFile.
-export const mediaFolder = fileURLToPath(new URL('../../../uploads/', import.meta.url))
+// MEDIA_STORAGE_DIR задаёт другую готовую папку, например отдельную для теста.
+export const mediaFolder =
+  resolve(
+    process.env.MEDIA_STORAGE_DIR || fileURLToPath(new URL('../../../uploads/', import.meta.url)),
+  ) + sep
 
 // Пределы из ТЗ, R-041. На самой границе файл допустим. 1 МБ — 1 000 000 байт.
 export const maxPhotoSize = 10_000_000

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { readdir, unlink } from 'node:fs/promises'
+import { readdir, rm } from 'node:fs/promises'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { app } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
 import {
@@ -9,9 +9,27 @@ import {
   maxPhotoSize,
   maxVideoSize,
   maxVoiceSize,
-  mediaFolder,
 } from '../src/modules/media/media.service.js'
 import { createVideo, createVoice, hideDuration, resizeVideo } from './sample-video.js'
+
+// Своя папка на диске, до загрузки сервера. Файлы других тестов, например 010, в неё не попадают,
+// поэтому сравнение всей папки точно находит лишний файл 013.
+const storage = await vi.hoisted(async () => {
+  const { mkdir, mkdtemp } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const folder = await mkdtemp(join(tmpdir(), 'instagram-013-'))
+  process.env.MEDIA_STORAGE_DIR = join(folder, 'uploads')
+  process.env.AVATAR_STORAGE_DIR = join(folder, 'avatars')
+  await mkdir(process.env.MEDIA_STORAGE_DIR)
+  await mkdir(process.env.AVATAR_STORAGE_DIR)
+  return folder
+})
+
+// Все файлы 013: общая папка и отдельная папка аватаров 002.
+function storedFiles() {
+  return readdir(storage, { recursive: true })
+}
 
 const prefix = randomUUID().replaceAll('-', '').slice(0, 12)
 const png = Buffer.from(
@@ -62,16 +80,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const mine = { username: { startsWith: prefix } }
-  const files = await prisma.media.findMany({
-    where: { owner: mine },
-    select: { fileName: true },
-  })
   await prisma.conversation.deleteMany({ where: { firstUser: mine } })
   await prisma.post.deleteMany({ where: { author: mine } })
   await prisma.story.deleteMany({ where: { author: mine } })
   await prisma.reel.deleteMany({ where: { author: mine } })
   await prisma.user.deleteMany({ where: mine })
-  for (const el of files) await unlink(mediaFolder + el.fileName)
+  await rm(storage, { recursive: true })
   await prisma.$disconnect()
 })
 
@@ -84,24 +98,29 @@ describe('013 media', () => {
       const { body } = await upload(owner, purpose, photo(maxPhotoSize)).expect(201)
       expect(body).toEqual({ mediaId: expect.any(String), kind: 'IMAGE' })
       const saved = await prisma.media.findUniqueOrThrow({ where: { id: body.mediaId } })
-      expect(saved).toMatchObject({ ownerId: owner.id, purpose, size: maxPhotoSize })
+      // Аватар 002 сжимает, остальные фото хранятся байт в байт.
+      const stored =
+        purpose === 'AVATAR'
+          ? { mimeType: 'image/webp' }
+          : { size: maxPhotoSize, mimeType: 'image/png' }
+      expect(saved).toMatchObject({ ownerId: owner.id, purpose, ...stored })
 
-      const before = await readdir(mediaFolder)
+      const before = await storedFiles()
       const refused = await upload(owner, purpose, photo(maxPhotoSize + 1)).expect(413)
       expect(refused.body.code).toBe('FILE_TOO_LARGE')
-      expect(await readdir(mediaFolder)).toEqual(before)
+      expect(await storedFiles()).toEqual(before)
     },
   )
 
   it('[013-AC6] подменённый тип и фото вместо Reel отклоняются без файла на диске', async () => {
-    const before = await readdir(mediaFolder)
+    const before = await storedFiles()
     const fake = await upload(owner, 'POST', Buffer.from('<script>alert(1)</script>')).expect(415)
     expect(fake.body.code).toBe('FILE_TYPE')
     await upload(owner, 'POST', Buffer.alloc(0)).expect(415)
     await upload(owner, 'REEL', png).expect(415)
     await upload(owner, 'OTHER', png).expect(400)
     await request(app).post('/api/media?purpose=POST').send(png).expect(401)
-    expect(await readdir(mediaFolder)).toEqual(before)
+    expect(await storedFiles()).toEqual(before)
   })
 
   it('[013-AC7] ошибка одного файла в середине отклоняет весь набор', async () => {
@@ -200,11 +219,11 @@ describe('013 media', () => {
       const saved = await prisma.media.findUniqueOrThrow({ where: { id: body.mediaId } })
       expect(saved).toMatchObject({ mimeType: 'video/mp4', size: maxVideoSize, duration: 2000 })
 
-      const before = await readdir(mediaFolder)
+      const before = await storedFiles()
       const large = resizeVideo(video, maxVideoSize + 1)
       const refused = await upload(owner, purpose, large).expect(413)
       expect(refused.body.code).toBe('FILE_TOO_LARGE')
-      expect(await readdir(mediaFolder)).toEqual(before)
+      expect(await storedFiles()).toEqual(before)
     },
     20_000,
   )
@@ -219,13 +238,13 @@ describe('013 media', () => {
       const { body } = await upload(owner, purpose, await createVideo(seconds)).expect(201)
       expect(body.kind).toBe('VIDEO')
 
-      const before = await readdir(mediaFolder)
+      const before = await storedFiles()
       const long = await createVideo(seconds + 1)
       const refused = await upload(owner, purpose, long).expect(422)
       expect(refused.body.code).toBe('FILE_TOO_LONG')
       await upload(owner, purpose, hideDuration(long)).expect(422)
       await upload(owner, purpose, await createVideo(seconds + 1, 'webm')).expect(422)
-      expect(await readdir(mediaFolder)).toEqual(before)
+      expect(await storedFiles()).toEqual(before)
     },
   )
 
@@ -241,13 +260,13 @@ describe('013 media', () => {
       expect(saved).toMatchObject({ kind: 'VIDEO', mimeType: el.mimeType })
     }
 
-    const before = await readdir(mediaFolder)
+    const before = await storedFiles()
     const video = await createVideo(1)
     const broken = Buffer.concat([video.subarray(0, 40), Buffer.alloc(5000, 7)])
     await upload(owner, 'POST', broken).expect(415)
     await upload(owner, 'AVATAR', video).expect(415)
     await upload(owner, 'MESSAGE', video).expect(415)
-    expect(await readdir(mediaFolder)).toEqual(before)
+    expect(await storedFiles()).toEqual(before)
   })
 
   it('[013-AC5][013-AC7] смешанная карусель с двумя видео больше 50 МБ в сумме проходит', async () => {
@@ -284,7 +303,7 @@ describe('013 media', () => {
   // Голос, 013-AC4, — отдельная поставка для Direct.
   it('[011-AC15] отмена сообщения удаляет файл с диска', async () => {
     const { body } = await owner.agent.post('/api/direct').send({ userId: viewer.id }).expect(201)
-    const before = await readdir(mediaFolder)
+    const before = await storedFiles()
     const mediaId = await uploadId(owner, 'MESSAGE')
     const sent = await owner.agent
       .post('/api/direct/' + body.id + '/messages')
@@ -293,7 +312,7 @@ describe('013 media', () => {
     await viewer.agent.get('/api/media/' + mediaId).expect(200)
     await owner.agent.delete('/api/messages/' + sent.body.id).expect(204)
     await viewer.agent.get('/api/media/' + mediaId).expect(404)
-    expect(await readdir(mediaFolder)).toEqual(before)
+    expect(await storedFiles()).toEqual(before)
   })
 
   it('[013-AC4] голос проходит на 5 000 000 байт и 60 секундах, превышение отклоняется', async () => {
@@ -306,7 +325,7 @@ describe('013 media', () => {
     const file = await owner.agent.get('/api/media/' + recorded.body.mediaId).expect(200)
     expect(file.headers['content-type']).toContain('audio/webm')
 
-    const before = await readdir(mediaFolder)
+    const before = await storedFiles()
     const large = resizeVideo(voice, maxVoiceSize + 1)
     const refused = await upload(owner, 'MESSAGE', large).expect(413)
     expect(refused.body.code).toBe('FILE_TOO_LARGE')
@@ -316,6 +335,6 @@ describe('013 media', () => {
       expect(answer.body.code).toBe('FILE_TOO_LONG')
     }
     for (const el of ['POST', 'STORY', 'REEL', 'AVATAR']) await upload(owner, el, voice).expect(415)
-    expect(await readdir(mediaFolder)).toEqual(before)
+    expect(await storedFiles()).toEqual(before)
   })
 })
