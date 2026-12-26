@@ -1,14 +1,21 @@
 import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import SettingsPage from './page'
 
-test('[014-AC6] из настроек доступны редактирование профиля, смена пароля и выход', () => {
-  render(<SettingsPage />)
+vi.mock('@/features/preferences/preferences.server', () => ({
+  getText: async () => (value: string) => value,
+}))
+
+test('[014-AC6] из настроек доступны профиль, пароль, язык, тема и выход', async () => {
+  render(await SettingsPage())
   expect(screen.getByRole('link', { name: 'Редактировать профиль' }).getAttribute('href')).toBe(
     '/settings/profile',
   )
   expect(screen.getByRole('link', { name: 'Смена пароля' }).getAttribute('href')).toBe(
     '/settings/password',
+  )
+  expect(screen.getByRole('link', { name: 'Язык и тема' }).getAttribute('href')).toBe(
+    '/settings/preferences',
   )
   expect(screen.getByRole('button', { name: 'Выйти' })).toBeTruthy()
 })

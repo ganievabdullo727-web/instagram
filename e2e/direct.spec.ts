@@ -15,7 +15,11 @@ const png = Buffer.from(
 )
 
 async function openPerson(browser: Browser, like: Page, baseURL?: string) {
-  const context = await browser.newContext({ baseURL, viewport: like.viewportSize() })
+  const context = await browser.newContext({
+    baseURL,
+    viewport: like.viewportSize(),
+    locale: 'ru-RU',
+  })
   const page = await context.newPage()
   return { page, username: await registerForTest(page.request) }
 }
@@ -236,10 +240,15 @@ test('[011-AC3] [011-AC7] [011-AC9] отписка закрывает ввод �
     await reader.page.waitForLoadState('networkidle')
     expect((await reader.page.request.delete('/api/follows/' + ownerId)).status()).toBe(204)
 
-    // Чат был открыт до отписки: отправка отклонена, ввод закрыт.
-    await write(reader.page, 'После отписки')
+    // Сервер отказывает даже из сеанса, в котором чат открыли до отписки.
+    const denied = await reader.page.request.post('/api' + chat + '/messages', {
+      data: { text: 'После отписки' },
+    })
+    expect(denied.status()).toBe(403)
     const blocked = 'Вы не можете отправлять сообщения в этом чате.'
+    await reader.page.reload()
     await expect(reader.page.getByText(blocked)).toBeVisible()
+    await expect(reader.page.getByRole('textbox', { name: 'Сообщение' })).toHaveCount(0)
     await page.goto(chat)
     await expect(page.getByText(blocked)).toBeVisible()
     await expect(page.getByRole('article').filter({ hasText: 'До отписки' })).toBeVisible()

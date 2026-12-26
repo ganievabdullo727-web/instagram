@@ -4,7 +4,11 @@ import { getMediaUrl } from '@/features/media/media.api'
 
 export default function StoryAvatar({ user, large }: { user: UserCard; large?: boolean }) {
   return (
-    <Avatar className={large ? 'size-16 border-2 border-background' : 'size-9'}>
+    <Avatar
+      className={
+        large ? 'size-15.5 overflow-hidden border-2 border-background after:border-0' : 'size-9'
+      }
+    >
       {user.avatarId && <AvatarImage src={getMediaUrl(user.avatarId)} alt="" />}
       <AvatarFallback className="text-foreground">
         {user.username.slice(0, 1).toUpperCase()}

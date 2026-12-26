@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 interface PostCarouselProps {
   media: UploadedMedia[]
   alt: string
+  inFeed?: boolean
   onDoubleLike?: () => void
 }
 
@@ -27,7 +28,12 @@ const tapDelay = 350
 const maxMovement = 12
 const maxDistance = 24
 
-export default function PostCarousel({ media, alt, onDoubleLike }: PostCarouselProps) {
+export default function PostCarousel({
+  media,
+  alt,
+  inFeed = false,
+  onDoubleLike,
+}: PostCarouselProps) {
   const carousel = useRef<HTMLDivElement>(null)
   const [activeId, setActiveId] = useState(media[0]?.mediaId)
   const [press, setPress] = useState<Tap | null>(null)
@@ -100,7 +106,12 @@ export default function PostCarousel({ media, alt, onDoubleLike }: PostCarouselP
         onScroll={handleScroll}
         role="group"
         aria-label="Файлы публикации"
-        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&_img]:aspect-square [&_img]:max-h-none [&_video]:aspect-square [&_video]:object-contain"
+        className={cn(
+          'flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]',
+          inFeed
+            ? 'aspect-4/3 overflow-y-hidden [&_img]:max-h-none [&_img]:object-contain [&_video]:max-h-full'
+            : '[&_img]:aspect-square [&_img]:max-h-none [&_video]:aspect-square [&_video]:object-contain',
+        )}
       >
         {media.map((el, index) => (
           <div
@@ -115,7 +126,10 @@ export default function PostCarousel({ media, alt, onDoubleLike }: PostCarouselP
               }
             }}
             className={cn(
-              'relative grid aspect-square w-full shrink-0 snap-center items-center overflow-hidden',
+              'relative grid w-full shrink-0 snap-center items-center overflow-hidden',
+              inFeed
+                ? 'h-full [&>div]:h-full [&>div]:grid-rows-[minmax(0,1fr)] [&_img]:size-full [&_picture]:min-h-0 [&_[role=status]]:absolute [&_[role=status]]:z-10'
+                : 'aspect-square',
               onDoubleLike && 'touch-manipulation',
             )}
           >

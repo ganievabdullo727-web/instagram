@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { Reel } from '@instagram/shared'
 import BookmarkButton from '@/features/explore/BookmarkButton'
-import MediaView from '@/features/media/MediaView'
+import { getMediaUrl } from '@/features/media/media.api'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import DeleteDialog from './DeleteDialog'
 import LikeButton from './LikeButton'
 import StoryAvatar from './StoryAvatar'
@@ -18,11 +19,27 @@ interface ReelCardProps {
 
 export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
   const router = useRouter()
+  const { t } = useText()
+  const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
+  const [error, setError] = useState(false)
 
-  const handleReady = (element: HTMLDivElement | null) => {
-    if (element && !ready) setReady(true)
-  }
+  useEffect(() => {
+    const player = video.current
+    if (!player) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= 0.65) {
+          void player.play().catch(() => {})
+        } else {
+          player.pause()
+        }
+      },
+      { threshold: 0.65 },
+    )
+    observer.observe(player)
+    return () => observer.disconnect()
+  }, [reel.mediaId])
 
   const handleRemove = () => {
     if (onDelete) onDelete(reel.id)
@@ -31,38 +48,64 @@ export default function ReelCard({ reel, isOwner, onDelete }: ReelCardProps) {
   }
 
   return (
-    <article className="relative grid min-w-0 items-end gap-2 md:grid-cols-[1fr_auto]">
-      <div
-        ref={handleReady}
-        className="min-w-0 bg-black md:rounded-lg [&_video]:aspect-[9/16] [&_video]:max-h-[calc(100dvh-232px)] md:[&_video]:max-h-[calc(100dvh-170px)]"
-      >
-        {ready && <MediaView mediaId={reel.mediaId} kind="VIDEO" alt={reel.caption || 'Reel'} />}
+    <article className="grid h-full min-h-0 min-w-0 snap-start snap-always grid-rows-[minmax(0,1fr)_auto] gap-2 py-2">
+      <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-1 md:gap-2">
+        <div className="relative flex min-h-0 min-w-0 justify-center overflow-hidden rounded-xl bg-black">
+          <video
+            ref={video}
+            src={getMediaUrl(reel.mediaId)}
+            aria-label={reel.caption || 'Reel'}
+            className="h-full min-w-0 max-w-full object-contain"
+            controls
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            onLoadedData={() => setReady(true)}
+            onError={() => setError(true)}
+          />
+          {error && (
+            <p
+              role="alert"
+              className="pointer-events-none absolute inset-x-2 top-2 rounded-lg bg-background p-2"
+            >
+              {t('Файл недоступен.')}
+            </p>
+          )}
+          {!ready && !error && (
+            <p role="status" className="sr-only">
+              {t('Загрузка файла…')}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col items-center justify-end gap-1">
+          <LikeButton
+            id={reel.id}
+            type="REEL"
+            initialLiked={reel.liked}
+            likeCount={reel.likeCount}
+            onUnavailable={handleRemove}
+          />
+          <BookmarkButton
+            id={reel.id}
+            type="REEL"
+            initialSaved={reel.saved}
+            onUnavailable={handleRemove}
+          />
+          {isOwner && <DeleteDialog id={reel.id} type="REEL" onDeleted={handleRemove} />}
+        </div>
       </div>
-      <div className="absolute right-2 bottom-16 row-start-1 row-end-2 flex flex-col items-center gap-2 rounded-lg bg-black/50 text-primary-foreground md:static md:col-start-2 md:bg-transparent md:text-foreground">
-        <LikeButton
-          id={reel.id}
-          type="REEL"
-          initialLiked={reel.liked}
-          likeCount={reel.likeCount}
-          onUnavailable={handleRemove}
-        />
-        <BookmarkButton
-          id={reel.id}
-          type="REEL"
-          initialSaved={reel.saved}
-          onUnavailable={handleRemove}
-        />
-        {isOwner && <DeleteDialog id={reel.id} type="REEL" onDeleted={handleRemove} />}
-      </div>
-      <div className="grid min-w-0 gap-2 px-3 wrap-anywhere md:px-0">
+      <div className="grid min-w-0 gap-1 px-2 wrap-anywhere md:px-0">
         <Link
-          className="flex items-center gap-2 font-semibold"
+          className="flex w-fit items-center gap-2 font-semibold"
           href={'/profile/' + reel.author.username}
         >
           <StoryAvatar user={reel.author} />
           {reel.author.username}
         </Link>
-        {reel.caption && <p className="whitespace-pre-wrap">{reel.caption}</p>}
+        {reel.caption && (
+          <p className="max-h-20 overflow-y-auto whitespace-pre-wrap">{reel.caption}</p>
+        )}
       </div>
     </article>
   )

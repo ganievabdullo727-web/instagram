@@ -298,3 +298,28 @@ for (const kind of ['IMAGE', 'VIDEO'] as const) {
     },
   )
 }
+
+test('[007-AC1] медиа в ленте помещается в компактную карточку', async ({ page }) => {
+  const username = await registerForTest(page.request)
+  const post = await publish(
+    page.request,
+    await page.screenshot(),
+    'Публикация для проверки размеров · ' + username,
+  )
+  await page.goto('/')
+  const card = page.getByRole('article').filter({ hasText: post.caption })
+  const carousel = card.getByRole('group', { name: 'Файлы публикации' })
+  await expect(carousel).toBeVisible()
+  await expect
+    .poll(() =>
+      carousel
+        .getByRole('img', { name: post.caption })
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0)
+  const area = await carousel.boundingBox()
+  if (!area) throw new Error('Медиа ленты скрыто')
+  expect(area.width / area.height).toBeCloseTo(4 / 3, 1)
+  await card.getByRole('link', { name: 'Открыть пост' }).click()
+  await expect(page).toHaveURL('/p/' + post.id)
+})

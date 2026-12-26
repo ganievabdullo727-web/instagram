@@ -166,7 +166,7 @@ export default function Chat({
   return (
     <section aria-label={t('Чат')} className="flex min-w-0 flex-1 flex-col">
       {/* Собеседник */}
-      <header className="flex h-15 shrink-0 items-center gap-1 border-b px-1 md:h-19 md:px-4">
+      <header className="flex h-15 shrink-0 items-center gap-1 border-b px-1 md:h-16 md:px-4">
         <Button variant="ghost" size="icon" className="size-11 md:hidden" asChild>
           <Link href="/direct" aria-label={t('К диалогам')}>
             <ChevronLeft className="size-6" />

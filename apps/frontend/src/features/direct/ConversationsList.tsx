@@ -20,6 +20,7 @@ import type { TranslateText } from '@/features/preferences/language'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import DialogNewChat from './DialogNewChat'
+import DirectNotes from './DirectNotes'
 import { getConversationsPage } from './direct.api'
 
 const loadError = 'Не удалось загрузить диалоги.'
@@ -35,6 +36,7 @@ function getPreview(message: Message, userId: string, t: TranslateText) {
 
 interface ConversationsListProps {
   initialPage: ConversationPage | null
+  showNotes?: boolean
   user: CurrentUser
   activeId?: string
   version: number
@@ -42,6 +44,7 @@ interface ConversationsListProps {
 
 export default function ConversationsList({
   initialPage,
+  showNotes = false,
   user,
   activeId,
   version,
@@ -104,7 +107,7 @@ export default function ConversationsList({
   return (
     <>
       {/* Шапка */}
-      <header className="relative flex h-14 shrink-0 items-center justify-center px-4 md:h-19 md:justify-between md:px-6">
+      <header className="relative flex h-14 shrink-0 items-center justify-center px-4 md:h-16 md:justify-between md:px-4">
         <Button variant="ghost" size="icon" className="absolute left-1 size-11 md:hidden" asChild>
           <Link href="/" aria-label={t('На главную')}>
             <ChevronLeft className="size-6" />
@@ -122,20 +125,21 @@ export default function ConversationsList({
           </Button>
         </DialogNewChat>
       </header>
-      <Title className="px-4 py-2 text-base font-semibold md:px-6">{t('Сообщения')}</Title>
+      <Title className="border-b px-4 py-2 text-sm font-semibold">{t('Сообщения')}</Title>
+      {showNotes && <DirectNotes key={user.id} user={user} />}
       {/* Диалоги */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {items.map((el) => (
           <Link
             key={el.id}
             href={'/direct/' + el.id}
             aria-current={el.id === activeId ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-3 px-4 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-6',
+              'flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
               el.id === activeId && 'bg-accent',
             )}
           >
-            <Avatar className="size-14">
+            <Avatar className="size-11">
               {el.user.avatarId && <AvatarImage src={getMediaUrl(el.user.avatarId)} alt="" />}
               <AvatarFallback>{el.user.username.slice(0, 1).toUpperCase()}</AvatarFallback>
               {el.online && (
