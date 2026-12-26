@@ -36,7 +36,7 @@
 
 ## Состояние
 
-- Код серверной и клиентской части написан. Юнит-тесты: сервер 278, клиент 114, зелёные.
+- Код серверной и клиентской части написан. Юнит-тесты: сервер 280, клиент 114, зелёные.
 - VAPID уже в Vercel. Админ ещё не выбран.
 - Env для Vercel: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, DATABASE_URL_UNPOOLED.
 - Админ: `npm run make-admin -w @instagram/backend -- username`.

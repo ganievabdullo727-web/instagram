@@ -1,12 +1,19 @@
 import { Router } from 'express'
 import { basename, dirname } from 'node:path'
 import { z } from 'zod'
-import { prisma } from '../../lib/prisma.js'
 import { getUserId } from '../../lib/require-user.js'
 import { sendError } from '../../lib/send-error.js'
 import { cursorQuery, getField } from '../../lib/validation.js'
 import { getReportFile } from '../media/media.service.js'
-import { closeReport, deleteUser, getReports, getStats, getUsers, setBan } from './admin.service.js'
+import {
+  closeReport,
+  deleteUser,
+  getReports,
+  getStats,
+  getUsers,
+  isAdmin,
+  setBan,
+} from './admin.service.js'
 
 const userIdParams = z.object({ userId: z.uuid() })
 const reportIdParams = z.object({ reportId: z.uuid() })
@@ -17,8 +24,7 @@ export const adminRouter = Router()
 
 // Ҳар дархост нақшро аз база месанҷад. Барои одами оддӣ ин суроға гӯё вуҷуд надорад.
 adminRouter.use(async (_request, response, next) => {
-  const admin = await prisma.user.count({ where: { id: getUserId(response), role: 'ADMIN' } })
-  if (admin === 0) return sendError(response, 'NOT_FOUND')
+  if (!(await isAdmin(getUserId(response)))) return sendError(response, 'NOT_FOUND')
   next()
 })
 

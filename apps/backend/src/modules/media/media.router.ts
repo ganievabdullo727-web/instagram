@@ -1,4 +1,5 @@
 // 013 · Файлҳо · Dev 3 · Daler
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client'
 import { Router } from 'express'
 import { basename, dirname } from 'node:path'
 import { z } from 'zod'
@@ -6,9 +7,8 @@ import { getUserId } from '../../lib/require-user.js'
 import { sendError } from '../../lib/send-error.js'
 import { maxVideoSize } from './media.files.js'
 import { getMediaFile } from './media.service.js'
-import { saveMedia } from './upload.service.js'
-import { blobStorage, dropFile, readBlob } from './media.storage.js'
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client'
+import { blobStorage } from './media.storage.js'
+import { saveBlob, saveMedia } from './upload.service.js'
 
 const uploadQuery = z.object({ purpose: z.enum(['AVATAR', 'POST', 'STORY', 'REEL', 'MESSAGE']) })
 const completeBody = uploadQuery.extend({ pathname: z.string().regex(/^incoming\/[\w-]+$/) })
@@ -44,15 +44,10 @@ mediaRouter.post('/media/blob', async (request, response) => {
 mediaRouter.post('/media/complete', async (request, response) => {
   const body = completeBody.safeParse(request.body)
   if (!blobStorage || !body.success) return sendError(response, 'VALIDATION', 'pathname')
-  const file = await readBlob(body.data.pathname)
-  if (!file) return sendError(response, 'NOT_FOUND')
-  try {
-    const result = await saveMedia(getUserId(response), body.data.purpose, file)
-    if (typeof result === 'string') return sendError(response, result)
-    response.status(201).json(result)
-  } finally {
-    await dropFile(body.data.pathname)
-  }
+
+  const result = await saveBlob(getUserId(response), body.data.purpose, body.data.pathname)
+  if (typeof result === 'string') return sendError(response, result)
+  response.status(201).json(result)
 })
 
 // sendFile ба Range худаш ҷавоб медиҳад, бе он iPhone видеоро намемонад.

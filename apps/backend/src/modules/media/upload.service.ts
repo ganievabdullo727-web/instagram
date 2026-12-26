@@ -14,7 +14,7 @@ import {
   mediaFolder,
   startsLikeRecord,
 } from './media.files.js'
-import { blobStorage, dropFile, keepFile } from './media.storage.js'
+import { blobStorage, dropFile, keepFile, readBlob } from './media.storage.js'
 
 // POST /api/media?purpose=POST · 013-AC1, 013-AC2, 013-AC3, 013-AC4, 013-AC6
 // Файлро қисм-қисм ба диск менависад. Аз ҳад гузарад, боқиашро танҳо мехонад, то браузер
@@ -73,5 +73,22 @@ export async function saveMedia(
       await unlink(mediaFolder + fileName)
       await dropFile('media/' + fileName)
     }
+  }
+}
+
+// POST /api/media/complete
+// Файлро браузер ба Blob мондааст. Месанҷем, нигоҳ медорем ва нусхаи муваққатиро нест мекунем.
+export async function saveBlob(
+  userId: string,
+  purpose: MediaPurpose,
+  pathname: string,
+): Promise<UploadedMedia | ErrorCode> {
+  const file = await readBlob(pathname)
+  if (!file) return 'NOT_FOUND'
+
+  try {
+    return await saveMedia(userId, purpose, file)
+  } finally {
+    await dropFile(pathname)
   }
 }

@@ -14,6 +14,11 @@ import { removeStoredFile } from '../media/media.service.js'
 const pageSize = 20
 const day = 24 * 60 * 60 * 1000
 
+export async function isAdmin(userId: string) {
+  const user = await prisma.user.findFirst({ where: { id: userId, role: 'ADMIN' } })
+  return user !== null
+}
+
 export async function getStats(): Promise<AdminStats> {
   const week = { gt: new Date(Date.now() - 7 * day) }
   return {
