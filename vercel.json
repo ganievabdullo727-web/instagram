@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "apps/frontend",
+      "framework": "nextjs",
+      "bindings": [{ "type": "service", "service": "backend", "format": "url", "env": "API_URL" }]
+    },
+    "backend": {
+      "root": "apps/backend",
+      "entrypoint": "src/server.ts",
+      "buildCommand": "npm run db:generate && npm run db:deploy"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}

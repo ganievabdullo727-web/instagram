@@ -184,3 +184,20 @@ test('[002-AC4] [002-AC5] [002-AC6] [002-AC7] закрытый профиль м
     await owner.close()
   }
 })
+
+test('[002-AC8] [014-AC7] владелец открывает личные разделы из профиля', async ({
+  page,
+  isMobile,
+}) => {
+  const username = await registerForTest(page.request)
+  for (const [label, path, title] of [
+    [isMobile ? 'Настройки' : 'Настройки профиля', '/settings', 'Настройки'],
+    ['Посмотреть архив', '/archive', 'Архив публикаций'],
+    ['Сохранённое', '/saved', 'Сохранённое'],
+  ]) {
+    await page.goto('/profile/' + username)
+    await page.getByRole('link', { name: label, exact: true }).click()
+    await expect(page).toHaveURL(path)
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+  }
+})

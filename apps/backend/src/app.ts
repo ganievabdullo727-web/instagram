@@ -21,9 +21,17 @@ app.use('/api', (request, response, next) => {
   response.set('Cache-Control', 'no-store')
   if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return next()
   const origin = request.get('origin')
-  const allowed = process.env.WEB_ORIGIN
-    ? [process.env.WEB_ORIGIN]
-    : ['http://127.0.0.1:3000', 'http://localhost:3000', 'http://127.0.0.1:3100']
+  // Vercel сам сообщает адреса этой выкладки.
+  const hosted = [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+  ]
+    .filter(Boolean)
+    .map((host) => 'https://' + host)
+  let allowed = ['http://127.0.0.1:3000', 'http://localhost:3000', 'http://127.0.0.1:3100']
+  if (hosted.length) allowed = hosted
+  if (process.env.WEB_ORIGIN) allowed = [process.env.WEB_ORIGIN]
   if (
     (origin && !allowed.includes(origin)) ||
     (!origin && request.get('sec-fetch-site') === 'cross-site')

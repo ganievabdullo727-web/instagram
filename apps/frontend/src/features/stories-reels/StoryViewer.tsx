@@ -152,6 +152,10 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
         ) : (
           <picture className="size-full">
             <img
+              // Фото могло загрузиться до того, как React начал слушать onLoad.
+              ref={(el) => {
+                if (el?.complete && el.naturalWidth > 0) void handleReady()
+              }}
               src={src}
               alt="История"
               draggable={false}

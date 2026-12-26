@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { Reel, Story } from '@instagram/shared'
 import { errorMessages } from '@/lib/error-messages'
 import CreateStoryReel from './CreateStoryReel'
+import ReelCard from './ReelCard'
 import ReelList from './ReelList'
 import StoryArchive from './StoryArchive'
 import StoryViewers from './StoryViewers'
@@ -62,6 +63,20 @@ test('[009-AC2][009-AC5] обновление списка убирает нед
   rerender(<ReelList userId="viewer" initialPage={null} />)
   expect(screen.queryByRole('article')).toBeNull()
   expect(screen.getByRole('alert').textContent).toBe(errorMessages.SERVER_ERROR)
+})
+
+test('[009-AC8] Reel с готовыми метаданными не остаётся с надписью загрузки', () => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    vi.fn(function () {
+      return { observe: vi.fn(), disconnect: vi.fn() }
+    }),
+  )
+  const reel = { id: 'r', author, createdAt, mediaId: 'video', caption: '', likeCount: 0 }
+  const state = vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1)
+  render(<ReelCard reel={{ ...reel, liked: false, saved: false }} isOwner={false} />)
+  expect(screen.queryByText('Загрузка файла…')).toBeNull()
+  state.mockRestore()
 })
 
 test('[009-AC5][009-AC7] удалённая история исчезает из обновлённого архива', async () => {

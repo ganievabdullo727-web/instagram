@@ -1,13 +1,15 @@
 import type { ErrorCode, MediaPurpose, UploadedMedia } from '@instagram/shared'
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, rm, stat, unlink, writeFile } from 'node:fs/promises'
-import { basename, resolve, sep } from 'node:path'
+import { tmpdir } from 'node:os'
+import { basename, join, resolve, sep } from 'node:path'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { FilePathSource, Input, MP4, QTFF, WEBM } from 'mediabunny'
 import sharp from 'sharp'
 import { prisma } from '../../lib/prisma.js'
 import { visibleAuthor } from '../access/access.service.js'
+import { blobStorage, dropFile, fetchFile, keepFile } from './media.storage.js'
 
 // 013 · Медиа · Dev 3 · Daler
 // Порядок работы и общие функции: docs/backend.md
@@ -16,7 +18,10 @@ import { visibleAuthor } from '../access/access.service.js'
 // MEDIA_STORAGE_DIR задаёт другую готовую папку, например отдельную для теста.
 export const mediaFolder =
   resolve(
-    process.env.MEDIA_STORAGE_DIR || fileURLToPath(new URL('../../../uploads/', import.meta.url)),
+    process.env.MEDIA_STORAGE_DIR ||
+      (blobStorage
+        ? join(tmpdir(), 'uploads')
+        : fileURLToPath(new URL('../../../uploads/', import.meta.url))),
   ) + sep
 
 // Пределы из ТЗ, R-041. На самой границе файл допустим. 1 МБ — 1 000 000 байт.
@@ -72,7 +77,9 @@ const avatarMimeType = 'image/webp'
 function avatarStoragePath() {
   return resolve(
     process.env.AVATAR_STORAGE_DIR ||
-      fileURLToPath(new URL('../../../.media/avatars/', import.meta.url)),
+      (blobStorage
+        ? join(tmpdir(), 'avatars')
+        : fileURLToPath(new URL('../../../.media/avatars/', import.meta.url))),
   )
 }
 
@@ -115,6 +122,7 @@ async function saveAvatar(userId: string, file: Readable): Promise<UploadedMedia
   await mkdir(directory, { recursive: true, mode: 0o700 })
   await writeFile(path, image, { flag: 'wx', mode: 0o600 })
   try {
+    await keepFile('avatars/' + fileName, path)
     const media = await prisma.media.create({
       data: {
         ownerId: userId,
@@ -129,6 +137,7 @@ async function saveAvatar(userId: string, file: Readable): Promise<UploadedMedia
     return { mediaId: media.id, kind: 'IMAGE' }
   } catch (error) {
     await unlink(path)
+    await dropFile('avatars/' + fileName)
     throw error
   }
 }
@@ -145,6 +154,7 @@ export async function saveMedia(
 ): Promise<UploadedMedia | ErrorCode> {
   if (purpose === 'AVATAR') return saveAvatar(userId, file)
   const fileName = randomUUID()
+  if (blobStorage) await mkdir(mediaFolder, { recursive: true })
   const output = await open(mediaFolder + fileName, 'wx')
   let start = Buffer.alloc(0)
   let size = 0
@@ -168,6 +178,7 @@ export async function saveMedia(
       if (record.seconds > maxSeconds[purpose]) return 'FILE_TOO_LONG'
 
       const duration = Math.round(record.seconds * 1000)
+      await keepFile('media/' + fileName, mediaFolder + fileName)
       const media = await prisma.media.create({
         data: { ...data, kind: record.kind, mimeType: record.mimeType, duration },
         select,
@@ -178,12 +189,16 @@ export async function saveMedia(
 
     const mimeType = getPhotoType(start)
     if (!mimeType || purpose === 'REEL') return 'FILE_TYPE'
+    await keepFile('media/' + fileName, mediaFolder + fileName)
     const media = await prisma.media.create({ data: { ...data, kind: 'IMAGE', mimeType }, select })
     saved = true
     return { mediaId: media.id, kind: media.kind }
   } finally {
     await output.close()
-    if (!saved) await unlink(mediaFolder + fileName)
+    if (!saved) {
+      await unlink(mediaFolder + fileName)
+      await dropFile('media/' + fileName)
+    }
   }
 }
 
@@ -220,6 +235,7 @@ export async function getMediaFile(
     if (media.mimeType !== avatarMimeType || basename(media.fileName) !== media.fileName)
       return 'NOT_FOUND'
     const path = resolve(avatarStoragePath(), media.fileName)
+    await fetchFile('avatars/' + media.fileName, path)
     try {
       if (!(await stat(path)).isFile()) return 'NOT_FOUND'
     } catch (error) {
@@ -228,12 +244,14 @@ export async function getMediaFile(
     }
     return { path, mimeType: avatarMimeType }
   }
+  await fetchFile('media/' + media.fileName, mediaFolder + media.fileName)
   return { path: mediaFolder + media.fileName, mimeType: media.mimeType }
 }
 
 // Удаляет файл с диска. Вызывает 011 после удаления записи Media, 011-AC15.
 export async function deleteMediaFile(fileName: string) {
   await rm(mediaFolder + fileName, { force: true })
+  await dropFile('media/' + fileName)
 }
 
 // Вызывают 002, 006, 009 и 011 перед привязкой · 013-AC5, 013-AC7, 013-AC10
