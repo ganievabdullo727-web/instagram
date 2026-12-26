@@ -1,0 +1,3459 @@
+diff --git a/apps/frontend/src/app/archive/page.tsx b/apps/frontend/src/app/archive/page.tsx
+index a3837c6..4e5216d 100644
+--- a/apps/frontend/src/app/archive/page.tsx
++++ b/apps/frontend/src/app/archive/page.tsx
+@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
+ import { getCurrentUser } from '@/features/account/account.server'
+ import PostArchive from '@/features/posts/PostArchive'
+ import { getPostArchive } from '@/features/posts/posts.server'
++import T from '@/features/preferences/T'
+ 
+ export default async function PostArchivePage() {
+   const user = await getCurrentUser()
+@@ -11,8 +12,12 @@ export default async function PostArchivePage() {
+   return (
+     <main className="mx-auto flex w-full max-w-[935px] flex-col gap-4 py-4 md:py-8">
+       <header className="flex flex-col gap-1 px-4 md:px-0">
+-        <h1 className="text-xl font-semibold">Архив публикаций</h1>
+-        <p className="text-sm text-muted-foreground">Видно только вам</p>
++        <h1 className="text-xl font-semibold">
++          <T text="Архив публикаций" />
++        </h1>
++        <p className="text-sm text-muted-foreground">
++          <T text="Видно только вам" />
++        </p>
+       </header>
+       <PostArchive key={user.id} initialPage={page} />
+     </main>
+diff --git a/apps/frontend/src/app/archive/stories/page.tsx b/apps/frontend/src/app/archive/stories/page.tsx
+index 5711bc8..0eea5e7 100644
+--- a/apps/frontend/src/app/archive/stories/page.tsx
++++ b/apps/frontend/src/app/archive/stories/page.tsx
+@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
+ import { getCurrentUser } from '@/features/account/account.server'
+ import { getStoryArchive } from '@/features/stories-reels/stories-reels.server'
+ import StoryArchive from '@/features/stories-reels/StoryArchive'
++import T from '@/features/preferences/T'
+ 
+ export default async function StoryArchivePage() {
+   const user = await getCurrentUser()
+@@ -10,8 +11,12 @@ export default async function StoryArchivePage() {
+   return (
+     <main className="mx-auto flex w-full max-w-[935px] flex-col gap-4 py-4 md:py-8">
+       <header className="grid gap-1 px-4 md:px-0">
+-        <h1 className="text-xl font-semibold">Архив историй</h1>
+-        <p className="text-muted-foreground">Видно только вам</p>
++        <h1 className="text-xl font-semibold">
++          <T text="Архив историй" />
++        </h1>
++        <p className="text-muted-foreground">
++          <T text="Видно только вам" />
++        </p>
+       </header>
+       <StoryArchive key={user.id} initialPage={page} />
+     </main>
+diff --git a/apps/frontend/src/app/error.tsx b/apps/frontend/src/app/error.tsx
+index 1aa985c..9e3ee1d 100644
+--- a/apps/frontend/src/app/error.tsx
++++ b/apps/frontend/src/app/error.tsx
+@@ -1,19 +1,21 @@
+ 'use client'
+ 
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ 
+ interface PageErrorProps {
+   retry: () => void
+ }
+ 
+ export default function PageError({ retry }: PageErrorProps) {
++  const { t } = useText()
+   return (
+     <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
+       <div role="alert">
+-        <h1 className="text-xl font-semibold">Не удалось загрузить страницу</h1>
++        <h1 className="text-xl font-semibold">{t('Не удалось загрузить страницу')}</h1>
+       </div>
+       <Button type="button" variant="secondary" className="min-h-11" onClick={retry}>
+-        Повторить
++        {t('Повторить')}
+       </Button>
+     </main>
+   )
+diff --git a/apps/frontend/src/app/follow-requests/loading.tsx b/apps/frontend/src/app/follow-requests/loading.tsx
+index e2e5350..bd2c107 100644
+--- a/apps/frontend/src/app/follow-requests/loading.tsx
++++ b/apps/frontend/src/app/follow-requests/loading.tsx
+@@ -1,12 +1,12 @@
+ import { Skeleton } from '@/components/ui/skeleton'
++import T from '@/features/preferences/T'
+ 
+ export default function Loading() {
+   return (
+-    <div
+-      className="flex max-w-[500px] flex-col gap-4 p-4"
+-      role="status"
+-      aria-label="Загрузка запросов"
+-    >
++    <div className="flex max-w-[500px] flex-col gap-4 p-4" role="status">
++      <span className="sr-only">
++        <T text="Загрузка запросов" />
++      </span>
+       <Skeleton className="mx-auto h-6 w-48" />
+       <Skeleton className="h-11" />
+       <Skeleton className="h-11" />
+diff --git a/apps/frontend/src/app/not-found.tsx b/apps/frontend/src/app/not-found.tsx
+index f1c15fa..eab100a 100644
+--- a/apps/frontend/src/app/not-found.tsx
++++ b/apps/frontend/src/app/not-found.tsx
+@@ -1,12 +1,17 @@
+ import Link from 'next/link'
+ import { Button } from '@/components/ui/button'
++import T from '@/features/preferences/T'
+ 
+ export default function NotFound() {
+   return (
+     <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
+-      <h1 className="text-xl font-semibold">Страница не найдена</h1>
++      <h1 className="text-xl font-semibold">
++        <T text="Страница не найдена" />
++      </h1>
+       <Button asChild variant="secondary" className="min-h-11">
+-        <Link href="/">На главную</Link>
++        <Link href="/">
++          <T text="На главную" />
++        </Link>
+       </Button>
+     </main>
+   )
+diff --git a/apps/frontend/src/app/page.tsx b/apps/frontend/src/app/page.tsx
+index f0224e4..d74df06 100644
+--- a/apps/frontend/src/app/page.tsx
++++ b/apps/frontend/src/app/page.tsx
+@@ -2,6 +2,7 @@ import DiscoveryLayout from '@/features/interface/DiscoveryLayout'
+ import React, { Suspense } from 'react'
+ import { Skeleton } from '@/components/ui/skeleton'
+ import FeedScreen from '@/features/feed/FeedScreen'
++import T from '@/features/preferences/T'
+ 
+ export default function Home() {
+   return (
+@@ -9,11 +10,10 @@ export default function Home() {
+       <h1 className="sr-only">Instagram</h1>
+       <Suspense
+         fallback={
+-          <div
+-            role="status"
+-            aria-label="Загрузка ленты"
+-            className="grid gap-3 rounded-2xl border p-3"
+-          >
++          <div role="status" className="grid gap-3 rounded-2xl border p-3">
++            <span className="sr-only">
++              <T text="Загрузка ленты" />
++            </span>
+             <Skeleton className="h-9 w-40" />
+             <Skeleton className="aspect-4/3 w-full rounded-xl" />
+           </div>
+diff --git a/apps/frontend/src/app/profile/error.tsx b/apps/frontend/src/app/profile/error.tsx
+index de2eea2..4baf1cc 100644
+--- a/apps/frontend/src/app/profile/error.tsx
++++ b/apps/frontend/src/app/profile/error.tsx
+@@ -1,16 +1,18 @@
+ 'use client'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ interface ProfileErrorProps {
+   reset: () => void
+ }
+ export default function ProfileError({ reset }: ProfileErrorProps) {
++  const { t } = useText()
+   return (
+     <main className="flex flex-col items-center gap-3 p-6">
+       <p role="alert" className="text-destructive">
+-        Не удалось загрузить профиль.
++        {t('Не удалось загрузить профиль.')}
+       </p>
+       <Button type="button" variant="secondary" onClick={reset}>
+-        Повторить
++        {t('Повторить')}
+       </Button>
+     </main>
+   )
+diff --git a/apps/frontend/src/app/profile/not-found.tsx b/apps/frontend/src/app/profile/not-found.tsx
+index a0571b0..94b0c0d 100644
+--- a/apps/frontend/src/app/profile/not-found.tsx
++++ b/apps/frontend/src/app/profile/not-found.tsx
+@@ -1,7 +1,10 @@
++import T from '@/features/preferences/T'
+ export default function ProfileNotFound() {
+   return (
+     <main className="p-6 text-center">
+-      <h1 className="text-xl font-semibold">Профиль не найден</h1>
++      <h1 className="text-xl font-semibold">
++        <T text="Профиль не найден" />
++      </h1>
+     </main>
+   )
+ }
+diff --git a/apps/frontend/src/app/search/page.tsx b/apps/frontend/src/app/search/page.tsx
+index b8224fb..5c746dc 100644
+--- a/apps/frontend/src/app/search/page.tsx
++++ b/apps/frontend/src/app/search/page.tsx
+@@ -1,11 +1,14 @@
+ import SearchBox from '@/features/search/SearchBox'
+ import { getSearchHistory } from '@/features/search/search.server'
++import T from '@/features/preferences/T'
+ 
+ export default async function SearchPage() {
+   const initialHistory = await getSearchHistory()
+   return (
+     <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-6 md:px-6 md:py-10">
+-      <h1 className="text-xl font-semibold">Поиск</h1>
++      <h1 className="text-xl font-semibold">
++        <T text="Поиск" />
++      </h1>
+       <SearchBox initialHistory={initialHistory} />
+     </main>
+   )
+diff --git a/apps/frontend/src/app/settings/profile/page.tsx b/apps/frontend/src/app/settings/profile/page.tsx
+index 88d2efa..950699b 100644
+--- a/apps/frontend/src/app/settings/profile/page.tsx
++++ b/apps/frontend/src/app/settings/profile/page.tsx
+@@ -1,12 +1,13 @@
+ import { Suspense } from 'react'
+ import { Skeleton } from '@/components/ui/skeleton'
+ import EditProfileScreen from '@/features/profile/EditProfileScreen'
++import T from '@/features/preferences/T'
+ 
+ export default function ProfileSettingsPage() {
+   return (
+     <main className="mx-auto flex w-full max-w-[610px] flex-col gap-6 p-4 md:py-10">
+       <h1 className="text-center text-base font-semibold md:text-left md:text-xl">
+-        Редактирование профиля
++        <T text="Редактирование профиля" />
+       </h1>
+       <Suspense fallback={<Skeleton className="h-22 rounded-2xl" />}>
+         <EditProfileScreen />
+diff --git a/apps/frontend/src/app/stories/[username]/page.tsx b/apps/frontend/src/app/stories/[username]/page.tsx
+index 6cb748f..ecba9cd 100644
+--- a/apps/frontend/src/app/stories/[username]/page.tsx
++++ b/apps/frontend/src/app/stories/[username]/page.tsx
+@@ -1,4 +1,5 @@
+ import { notFound, redirect } from 'next/navigation'
++import T from '@/features/preferences/T'
+ import { errorMessages } from '@/lib/error-messages'
+ import { getCurrentUser } from '@/features/account/account.server'
+ import { getUserStories } from '@/features/stories-reels/stories-reels.server'
+@@ -17,7 +18,7 @@ export default async function StoryViewerPage({ params }: StoryViewerPageProps)
+     return (
+       <main className="p-4">
+         <p role="alert" className="text-destructive">
+-          {errorMessages.SERVER_ERROR}
++          <T text={errorMessages.SERVER_ERROR} />
+         </p>
+       </main>
+     )
+diff --git a/apps/frontend/src/features/access/DialogEndFollow.tsx b/apps/frontend/src/features/access/DialogEndFollow.tsx
+index 8650557..39d5ef6 100644
+--- a/apps/frontend/src/features/access/DialogEndFollow.tsx
++++ b/apps/frontend/src/features/access/DialogEndFollow.tsx
+@@ -14,6 +14,7 @@ import {
+   AlertDialogTrigger,
+ } from '@/components/ui/alert-dialog'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { cn } from '@/lib/utils'
+ import { removeFollower, toggleFollow } from './access.api'
+@@ -49,6 +50,7 @@ export default function DialogEndFollow({
+   action,
+   onRemove,
+ }: DialogEndFollowProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [open, setOpen] = useState(false)
+   const [saving, setSaving] = useState(false)
+@@ -80,25 +82,25 @@ export default function DialogEndFollow({
+           variant="secondary"
+           className={cn('min-h-11 font-semibold md:min-h-9', action !== 'remove' && 'w-full')}
+         >
+-          {label.trigger}
++          {t(label.trigger)}
+           {action === 'unfollow' && <ChevronDown aria-hidden />}
+         </Button>
+       </AlertDialogTrigger>
+       <AlertDialogContent className="max-w-[400px] rounded-2xl">
+         <AlertDialogHeader>
+           <AlertDialogTitle className="wrap-anywhere">
+-            {label.confirm} · @{username}?
++            {t(label.confirm)} · @{username}?
+           </AlertDialogTitle>
+-          <AlertDialogDescription>{label.description}</AlertDialogDescription>
++          <AlertDialogDescription>{t(label.description)}</AlertDialogDescription>
+         </AlertDialogHeader>
+         {error && (
+           <p className="text-sm text-destructive" role="alert">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+         <AlertDialogFooter>
+           <AlertDialogCancel disabled={saving} className="min-h-11">
+-            Отмена
++            {t('Отмена')}
+           </AlertDialogCancel>
+           <Button
+             type="button"
+@@ -107,7 +109,7 @@ export default function DialogEndFollow({
+             disabled={saving}
+             onClick={handleConfirm}
+           >
+-            {label.confirm}
++            {t(label.confirm)}
+           </Button>
+         </AlertDialogFooter>
+       </AlertDialogContent>
+diff --git a/apps/frontend/src/features/access/FollowButton.tsx b/apps/frontend/src/features/access/FollowButton.tsx
+index 20d6fe9..0f6327f 100644
+--- a/apps/frontend/src/features/access/FollowButton.tsx
++++ b/apps/frontend/src/features/access/FollowButton.tsx
+@@ -4,6 +4,7 @@ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
+ import type { FollowState } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import DialogEndFollow from './DialogEndFollow'
+ import { toggleFollow } from './access.api'
+@@ -21,6 +22,7 @@ export default function FollowButton({
+   followState,
+   followsMe,
+ }: FollowButtonProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [saving, setSaving] = useState(false)
+   const [error, setError] = useState('')
+@@ -48,11 +50,11 @@ export default function FollowButton({
+         onClick={handleFollow}
+         className="min-h-11 w-full text-sm font-semibold md:min-h-9"
+       >
+-        {followsMe ? 'Подписаться в ответ' : 'Подписаться'}
++        {followsMe ? t('Подписаться в ответ') : t('Подписаться')}
+       </Button>
+       {error && (
+         <p role="alert" className="text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+     </>
+diff --git a/apps/frontend/src/features/access/FollowRequestRow.tsx b/apps/frontend/src/features/access/FollowRequestRow.tsx
+index 0695103..494d5ec 100644
+--- a/apps/frontend/src/features/access/FollowRequestRow.tsx
++++ b/apps/frontend/src/features/access/FollowRequestRow.tsx
+@@ -5,6 +5,7 @@ import Link from 'next/link'
+ import type { FollowRequest } from '@instagram/shared'
+ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { answerFollowRequest } from './access.api'
+ 
+@@ -13,6 +14,7 @@ interface FollowRequestRowProps {
+   onAnswer: () => void
+ }
+ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRowProps) {
++  const { t } = useText()
+   const [saving, setSaving] = useState(false)
+   const [error, setError] = useState('')
+   const user = request.user
+@@ -47,7 +49,7 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
+           disabled={saving}
+           onClick={() => handleAnswer(false)}
+         >
+-          Подтвердить
++          {t('Подтвердить')}
+         </Button>
+         <Button
+           type="button"
+@@ -56,12 +58,12 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
+           disabled={saving}
+           onClick={() => handleAnswer(true)}
+         >
+-          Удалить
++          {t('Удалить')}
+         </Button>
+       </div>
+       {error && (
+         <p className="w-full text-destructive" role="alert">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+     </article>
+diff --git a/apps/frontend/src/features/access/FollowRequestsList.tsx b/apps/frontend/src/features/access/FollowRequestsList.tsx
+index a2a5076..9ddb94b 100644
+--- a/apps/frontend/src/features/access/FollowRequestsList.tsx
++++ b/apps/frontend/src/features/access/FollowRequestsList.tsx
+@@ -3,6 +3,7 @@
+ import { useState } from 'react'
+ import type { FollowRequestPage } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { getFollowRequestsPage } from './access.api'
+ import FollowRequestRow from './FollowRequestRow'
+ 
+@@ -10,6 +11,7 @@ interface FollowRequestsListProps {
+   initialPage: FollowRequestPage | null
+ }
+ export default function FollowRequestsList({ initialPage }: FollowRequestsListProps) {
++  const { t } = useText()
+   const [items, setItems] = useState(initialPage?.items ?? [])
+   const [cursor, setCursor] = useState(initialPage?.nextCursor)
+   const [saving, setSaving] = useState(false)
+@@ -37,12 +39,12 @@ export default function FollowRequestsList({ initialPage }: FollowRequestsListPr
+       ))}
+       {items.length === 0 && !cursor && !error && (
+         <p role="status" className="p-5 text-center">
+-          Нет запросов на подписку.
++          {t('Нет запросов на подписку.')}
+         </p>
+       )}
+       {error && (
+         <p role="alert" className="p-3 text-center text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       {(cursor || error) && (
+@@ -53,7 +55,7 @@ export default function FollowRequestsList({ initialPage }: FollowRequestsListPr
+           className="min-h-11"
+           onClick={handleLoadMore}
+         >
+-          {error ? 'Повторить' : 'Показать ещё'}
++          {error ? t('Повторить') : t('Показать ещё')}
+         </Button>
+       )}
+     </section>
+diff --git a/apps/frontend/src/features/access/FollowRequestsScreen.tsx b/apps/frontend/src/features/access/FollowRequestsScreen.tsx
+index 8752ed0..04ae6e4 100644
+--- a/apps/frontend/src/features/access/FollowRequestsScreen.tsx
++++ b/apps/frontend/src/features/access/FollowRequestsScreen.tsx
+@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
+ import { ChevronLeft } from 'lucide-react'
+ import { getCurrentUser } from '@/features/account/account.server'
+ import { Button } from '@/components/ui/button'
++import T from '@/features/preferences/T'
+ import { getFollowRequests } from './access.server'
+ import FollowRequestsList from './FollowRequestsList'
+ 
+@@ -15,11 +16,16 @@ export default async function FollowRequestsScreen() {
+       {/* Заголовок */}
+       <header className="relative flex h-12 items-center justify-center">
+         <Button variant="ghost" size="icon" className="absolute left-1 size-11" asChild>
+-          <Link href={'/profile/' + user.username} aria-label="Вернуться в профиль">
++          <Link href={'/profile/' + user.username}>
++            <span className="sr-only">
++              <T text="Вернуться в профиль" />
++            </span>
+             <ChevronLeft className="size-6" />
+           </Link>
+         </Button>
+-        <h1 className="font-semibold">Запросы на подписку</h1>
++        <h1 className="font-semibold">
++          <T text="Запросы на подписку" />
++        </h1>
+       </header>
+       {/* Входящие заявки */}
+       <FollowRequestsList initialPage={page} />
+diff --git a/apps/frontend/src/features/account/LoginScreen.tsx b/apps/frontend/src/features/account/LoginScreen.tsx
+index fa5dfbf..b08597d 100644
+--- a/apps/frontend/src/features/account/LoginScreen.tsx
++++ b/apps/frontend/src/features/account/LoginScreen.tsx
+@@ -8,6 +8,7 @@ import { z } from 'zod'
+ import { Button } from '@/components/ui/button'
+ import { Label } from '@/components/ui/label'
+ import { Input } from '@/components/ui/input'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import PasswordInput from './PasswordInput'
+ import { errorMessages } from '@/lib/error-messages'
+ import { login } from './account.api'
+@@ -18,6 +19,7 @@ const schema = z.object({
+ })
+ 
+ export default function LoginScreen() {
++  const { t } = useText()
+   const [error, setError] = useState('')
+   const {
+     register,
+@@ -35,9 +37,11 @@ export default function LoginScreen() {
+     <section className="mx-auto flex w-full max-w-[590px] flex-col gap-6 px-5 py-10 md:py-16">
+       {/* Заголовок */}
+       <header className="flex flex-col gap-2">
+-        <h1 className="text-2xl font-semibold">Войти в Instagram</h1>
++        <h1 className="text-2xl font-semibold">{t('Войти в Instagram')}</h1>
+         <p className="text-sm text-muted-foreground">
+-          Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.
++          {t(
++            'Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.',
++          )}
+         </p>
+       </header>
+       {/* Поля */}
+@@ -50,7 +54,7 @@ export default function LoginScreen() {
+         className="flex flex-col gap-4"
+       >
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="login">Имя пользователя или электронный адрес</Label>
++          <Label htmlFor="login">{t('Имя пользователя или электронный адрес')}</Label>
+           <Input
+             id="login"
+             type="text"
+@@ -63,12 +67,12 @@ export default function LoginScreen() {
+           />
+           {errors.login && (
+             <p id="login-error" role="alert" className="text-sm text-destructive">
+-              {errors.login.message}
++              {t(errors.login.message ?? '')}
+             </p>
+           )}
+         </div>
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="password">Пароль</Label>
++          <Label htmlFor="password">{t('Пароль')}</Label>
+           <PasswordInput
+             id="password"
+             autoComplete="current-password"
+@@ -80,14 +84,14 @@ export default function LoginScreen() {
+           />
+           {errors.password && (
+             <p id="password-error" role="alert" className="text-sm text-destructive">
+-              {errors.password.message}
++              {t(errors.password.message ?? '')}
+             </p>
+           )}
+         </div>
+         {/* Отправка */}
+         {error && (
+           <p role="alert" className="text-sm text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+ 
+@@ -96,11 +100,11 @@ export default function LoginScreen() {
+           className="h-11 rounded-full text-sm font-semibold"
+           disabled={isSubmitting}
+         >
+-          {isSubmitting ? 'Подождите…' : 'Войти'}
++          {isSubmitting ? t('Подождите…') : t('Войти')}
+         </Button>
+       </form>
+       <Button asChild variant="outline" className="h-11 rounded-full border-primary text-primary">
+-        <Link href="/register">Создать новый аккаунт</Link>
++        <Link href="/register">{t('Создать новый аккаунт')}</Link>
+       </Button>
+     </section>
+   )
+diff --git a/apps/frontend/src/features/account/LogoutButton.tsx b/apps/frontend/src/features/account/LogoutButton.tsx
+index c611e82..b96c984 100644
+--- a/apps/frontend/src/features/account/LogoutButton.tsx
++++ b/apps/frontend/src/features/account/LogoutButton.tsx
+@@ -3,10 +3,12 @@ import { useState } from 'react'
+ import { toast } from 'sonner'
+ import { Button } from '@/components/ui/button'
+ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { logout } from './account.api'
+ 
+ export default function LogoutButton({ menu = false }: { menu?: boolean }) {
++  const { t } = useText()
+   const [saving, setSaving] = useState(false)
+   const handleLogout = async () => {
+     if (saving) return
+@@ -14,7 +16,7 @@ export default function LogoutButton({ menu = false }: { menu?: boolean }) {
+     const code = await logout()
+     if (code && code !== 'UNAUTHORIZED') {
+       setSaving(false)
+-      toast.error(errorMessages[code])
++      toast.error(t(errorMessages[code]))
+       return
+     }
+     window.location.replace('/login')
+@@ -22,12 +24,12 @@ export default function LogoutButton({ menu = false }: { menu?: boolean }) {
+   if (menu)
+     return (
+       <DropdownMenuItem disabled={saving} onSelect={handleLogout}>
+-        Выйти
++        {t('Выйти')}
+       </DropdownMenuItem>
+     )
+   return (
+     <Button className="h-11" variant="outline" disabled={saving} onClick={handleLogout}>
+-      Выйти
++      {t('Выйти')}
+     </Button>
+   )
+ }
+diff --git a/apps/frontend/src/features/account/PasswordInput.tsx b/apps/frontend/src/features/account/PasswordInput.tsx
+index b5ed0bc..5b2a080 100644
+--- a/apps/frontend/src/features/account/PasswordInput.tsx
++++ b/apps/frontend/src/features/account/PasswordInput.tsx
+@@ -4,6 +4,7 @@ import { useState, type ComponentProps } from 'react'
+ import { Eye, EyeOff } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
+ import { Input } from '@/components/ui/input'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { cn } from '@/lib/utils'
+ 
+ interface PasswordInputProps extends Omit<ComponentProps<typeof Input>, 'type'> {
+@@ -15,8 +16,9 @@ export default function PasswordInput({
+   className,
+   ...props
+ }: PasswordInputProps) {
++  const { t } = useText()
+   const [visible, setVisible] = useState(false)
+-  const label = (visible ? 'Скрыть ' : 'Показать ') + passwordLabel
++  const label = t(visible ? 'Скрыть' : 'Показать') + ' ' + t(passwordLabel)
+   return (
+     <div className="relative">
+       <Input {...props} type={visible ? 'text' : 'password'} className={cn(className, 'pr-12')} />
+diff --git a/apps/frontend/src/features/account/PasswordScreen.tsx b/apps/frontend/src/features/account/PasswordScreen.tsx
+index 31cd4b2..7b4a20f 100644
+--- a/apps/frontend/src/features/account/PasswordScreen.tsx
++++ b/apps/frontend/src/features/account/PasswordScreen.tsx
+@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
+ import { z } from 'zod'
+ import { Button } from '@/components/ui/button'
+ import { Label } from '@/components/ui/label'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import PasswordInput from './PasswordInput'
+ import { errorMessages } from '@/lib/error-messages'
+ import { changePassword } from './account.api'
+@@ -25,6 +26,7 @@ const schema = z
+ type PasswordForm = z.infer<typeof schema>
+ 
+ export default function PasswordScreen() {
++  const { t } = useText()
+   const [saved, setSaved] = useState(false)
+   const [error, setError] = useState('')
+   const {
+@@ -48,9 +50,11 @@ export default function PasswordScreen() {
+     <section className="mx-auto flex w-full max-w-[590px] flex-col gap-6 px-5 py-10 md:py-16">
+       {/* Заголовок */}
+       <header className="flex flex-col gap-2">
+-        <h1 className="text-2xl font-semibold">Смена пароля</h1>
++        <h1 className="text-2xl font-semibold">{t('Смена пароля')}</h1>
+         <p className="text-sm text-muted-foreground">
+-          Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.
++          {t(
++            'Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.',
++          )}
+         </p>
+       </header>
+       {/* Поля */}
+@@ -64,10 +68,10 @@ export default function PasswordScreen() {
+         className="flex flex-col gap-4"
+       >
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="currentPassword">Текущий пароль</Label>
++          <Label htmlFor="currentPassword">{t('Текущий пароль')}</Label>
+           <PasswordInput
+             id="currentPassword"
+-            passwordLabel="текущий пароль"
++            passwordLabel={t('текущий пароль')}
+             autoComplete="current-password"
+             disabled={isSubmitting}
+             aria-invalid={errors.currentPassword !== undefined}
+@@ -77,15 +81,15 @@ export default function PasswordScreen() {
+           />
+           {errors.currentPassword && (
+             <p id="currentPassword-error" role="alert" className="text-sm text-destructive">
+-              {errors.currentPassword.message}
++              {t(errors.currentPassword.message ?? '')}
+             </p>
+           )}
+         </div>
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="newPassword">Новый пароль</Label>
++          <Label htmlFor="newPassword">{t('Новый пароль')}</Label>
+           <PasswordInput
+             id="newPassword"
+-            passwordLabel="новый пароль"
++            passwordLabel={t('новый пароль')}
+             autoComplete="new-password"
+             disabled={isSubmitting}
+             aria-invalid={errors.newPassword !== undefined}
+@@ -95,15 +99,15 @@ export default function PasswordScreen() {
+           />
+           {errors.newPassword && (
+             <p id="newPassword-error" role="alert" className="text-sm text-destructive">
+-              {errors.newPassword.message}
++              {t(errors.newPassword.message ?? '')}
+             </p>
+           )}
+         </div>
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="confirmPassword">Повторите новый пароль</Label>
++          <Label htmlFor="confirmPassword">{t('Повторите новый пароль')}</Label>
+           <PasswordInput
+             id="confirmPassword"
+-            passwordLabel="повторный ввод пароля"
++            passwordLabel={t('повторный ввод пароля')}
+             autoComplete="new-password"
+             disabled={isSubmitting}
+             aria-invalid={errors.confirmPassword !== undefined}
+@@ -113,23 +117,23 @@ export default function PasswordScreen() {
+           />
+           {errors.confirmPassword && (
+             <p id="confirmPassword-error" role="alert" className="text-sm text-destructive">
+-              {errors.confirmPassword.message}
++              {t(errors.confirmPassword.message ?? '')}
+             </p>
+           )}
+         </div>
+         {/* Отправка */}
+         {error && (
+           <p role="alert" className="text-sm text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+-        {saved && <p role="status">Пароль изменён.</p>}
++        {saved && <p role="status">{t('Пароль изменён.')}</p>}
+         <Button
+           type="submit"
+           className="h-11 rounded-full text-sm font-semibold"
+           disabled={isSubmitting}
+         >
+-          {isSubmitting ? 'Подождите…' : 'Изменить пароль'}
++          {isSubmitting ? t('Подождите…') : t('Изменить пароль')}
+         </Button>
+       </form>
+     </section>
+diff --git a/apps/frontend/src/features/account/RegisterScreen.tsx b/apps/frontend/src/features/account/RegisterScreen.tsx
+index 70f333c..4fd3af9 100644
+--- a/apps/frontend/src/features/account/RegisterScreen.tsx
++++ b/apps/frontend/src/features/account/RegisterScreen.tsx
+@@ -8,6 +8,7 @@ import { z } from 'zod'
+ import { Button } from '@/components/ui/button'
+ import { Label } from '@/components/ui/label'
+ import { Input } from '@/components/ui/input'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import PasswordInput from './PasswordInput'
+ import { errorMessages } from '@/lib/error-messages'
+ import { register as createAccount } from './account.api'
+@@ -28,6 +29,7 @@ const schema = z.object({
+ })
+ 
+ export default function RegisterScreen() {
++  const { t } = useText()
+   const [error, setError] = useState('')
+   const {
+     register,
+@@ -45,9 +47,11 @@ export default function RegisterScreen() {
+     <section className="mx-auto flex w-full max-w-[590px] flex-col gap-6 px-5 py-10 md:py-16">
+       {/* Заголовок */}
+       <header className="flex flex-col gap-2">
+-        <h1 className="text-2xl font-semibold">Создайте аккаунт Instagram</h1>
++        <h1 className="text-2xl font-semibold">{t('Создайте аккаунт Instagram')}</h1>
+         <p className="text-sm text-muted-foreground">
+-          Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.
++          {t(
++            'Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.',
++          )}
+         </p>
+       </header>
+       {/* Поля */}
+@@ -60,7 +64,7 @@ export default function RegisterScreen() {
+         className="flex flex-col gap-4"
+       >
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="email">Электронный адрес</Label>
++          <Label htmlFor="email">{t('Электронный адрес')}</Label>
+           <Input
+             id="email"
+             type="email"
+@@ -73,12 +77,12 @@ export default function RegisterScreen() {
+           />
+           {errors.email && (
+             <p id="email-error" role="alert" className="text-sm text-destructive">
+-              {errors.email.message}
++              {t(errors.email.message ?? '')}
+             </p>
+           )}
+         </div>
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="password">Пароль</Label>
++          <Label htmlFor="password">{t('Пароль')}</Label>
+           <PasswordInput
+             id="password"
+             autoComplete="new-password"
+@@ -90,12 +94,12 @@ export default function RegisterScreen() {
+           />
+           {errors.password && (
+             <p id="password-error" role="alert" className="text-sm text-destructive">
+-              {errors.password.message}
++              {t(errors.password.message ?? '')}
+             </p>
+           )}
+         </div>
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="fullName">Имя и фамилия</Label>
++          <Label htmlFor="fullName">{t('Имя и фамилия')}</Label>
+           <Input
+             id="fullName"
+             type="text"
+@@ -108,12 +112,12 @@ export default function RegisterScreen() {
+           />
+           {errors.fullName && (
+             <p id="fullName-error" role="alert" className="text-sm text-destructive">
+-              {errors.fullName.message}
++              {t(errors.fullName.message ?? '')}
+             </p>
+           )}
+         </div>
+         <div className="flex flex-col gap-2">
+-          <Label htmlFor="username">Имя пользователя</Label>
++          <Label htmlFor="username">{t('Имя пользователя')}</Label>
+           <Input
+             id="username"
+             type="text"
+@@ -126,14 +130,14 @@ export default function RegisterScreen() {
+           />
+           {errors.username && (
+             <p id="username-error" role="alert" className="text-sm text-destructive">
+-              {errors.username.message}
++              {t(errors.username.message ?? '')}
+             </p>
+           )}
+         </div>
+         {/* Отправка */}
+         {error && (
+           <p role="alert" className="text-sm text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+ 
+@@ -142,11 +146,11 @@ export default function RegisterScreen() {
+           className="h-11 rounded-full text-sm font-semibold"
+           disabled={isSubmitting}
+         >
+-          {isSubmitting ? 'Подождите…' : 'Создать'}
++          {isSubmitting ? t('Подождите…') : t('Создать')}
+         </Button>
+       </form>
+       <Button asChild variant="secondary" className="h-11 rounded-full">
+-        <Link href="/login">У меня уже есть аккаунт</Link>
++        <Link href="/login">{t('У меня уже есть аккаунт')}</Link>
+       </Button>
+     </section>
+   )
+diff --git a/apps/frontend/src/features/explore/BookmarkButton.tsx b/apps/frontend/src/features/explore/BookmarkButton.tsx
+index 2c787d8..90572f0 100644
+--- a/apps/frontend/src/features/explore/BookmarkButton.tsx
++++ b/apps/frontend/src/features/explore/BookmarkButton.tsx
+@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
+ import { Bookmark } from 'lucide-react'
+ import type { GridItem } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { cn } from '@/lib/utils'
+ import { errorMessages } from '@/lib/error-messages'
+ import { toggleSavedPost, toggleSavedReel } from './explore.api'
+@@ -22,6 +23,7 @@ export default function BookmarkButton({
+   initialSaved,
+   onUnavailable,
+ }: BookmarkButtonProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [saved, setSaved] = useState(initialSaved)
+   const [saving, setSaving] = useState(false)
+@@ -52,7 +54,7 @@ export default function BookmarkButton({
+         variant="ghost"
+         size="icon"
+         className="size-11 md:size-9"
+-        aria-label={saved ? 'Убрать из сохранённого' : 'Сохранить'}
++        aria-label={saved ? t('Убрать из сохранённого') : t('Сохранить')}
+         aria-pressed={saved}
+         disabled={saving}
+         onClick={handleSave}
+@@ -61,7 +63,7 @@ export default function BookmarkButton({
+       </Button>
+       {error && (
+         <p role="alert" className="text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+     </div>
+diff --git a/apps/frontend/src/features/explore/ExploreGrid.tsx b/apps/frontend/src/features/explore/ExploreGrid.tsx
+index 8291462..50266f6 100644
+--- a/apps/frontend/src/features/explore/ExploreGrid.tsx
++++ b/apps/frontend/src/features/explore/ExploreGrid.tsx
+@@ -5,6 +5,7 @@ import Link from 'next/link'
+ import { Bookmark, Copy, Play } from 'lucide-react'
+ import type { GridPage } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import MediaView from '@/features/media/MediaView'
+ import { cn } from '@/lib/utils'
+@@ -16,6 +17,7 @@ interface ExploreGridProps {
+ }
+ 
+ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
++  const { t } = useText()
+   const [ready, setReady] = useState(false)
+   const initial = { source: initialPage, page: initialPage, error: !initialPage }
+   const [loaded, setLoaded] = useState(initial)
+@@ -48,7 +50,7 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
+   return (
+     <section
+       ref={handleReady}
+-      aria-label={saved ? 'Все публикации' : 'Интересное'}
++      aria-label={saved ? t('Все публикации') : t('Интересное')}
+       className="flex flex-col gap-3"
+     >
+       {page?.items.length === 0 && (
+@@ -59,9 +61,13 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
+               strokeWidth={1.25}
+             />
+           )}
+-          <h2 className="text-xl font-semibold">{saved ? 'Сохранить' : 'Пока нет публикаций'}</h2>
++          <h2 className="text-xl font-semibold">
++            {saved ? t('Сохранить') : t('Пока нет публикаций')}
++          </h2>
+           {saved && (
+-            <p className="text-sm">Сохраняйте фото и видео, которые хотите посмотреть снова.</p>
++            <p className="text-sm">
++              {t('Сохраняйте фото и видео, которые хотите посмотреть снова.')}
++            </p>
+           )}
+         </div>
+       )}
+@@ -70,7 +76,7 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
+           <Link
+             key={el.type + el.id}
+             href={el.type === 'POST' ? '/p/' + el.id : '/reels/' + el.id}
+-            aria-label={(el.type === 'POST' ? 'Публикация ' : 'Reel ') + (index + 1)}
++            aria-label={(el.type === 'POST' ? t('Публикация') + ' ' : 'Reel ') + (index + 1)}
+             className={cn(
+               'relative overflow-hidden bg-muted hover:opacity-90 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
+               saved ? 'aspect-[3/4]' : 'aspect-square md:aspect-[3/4]',
+@@ -101,7 +107,7 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
+       </div>
+       {error && (
+         <p role="alert" className="text-center text-destructive">
+-          {errorMessages.SERVER_ERROR}
++          {t(errorMessages.SERVER_ERROR)}
+         </p>
+       )}
+       {(page?.nextCursor || error) && (
+@@ -112,8 +118,8 @@ export default function ExploreGrid({ initialPage, saved }: ExploreGridProps) {
+           disabled={saving}
+           onClick={handleLoadMore}
+         >
+-          {saving && 'Загрузка…'}
+-          {!saving && (error ? 'Повторить' : 'Показать ещё')}
++          {saving && t('Загрузка…')}
++          {!saving && (error ? t('Повторить') : t('Показать ещё'))}
+         </Button>
+       )}
+     </section>
+diff --git a/apps/frontend/src/features/explore/ExploreScreen.tsx b/apps/frontend/src/features/explore/ExploreScreen.tsx
+index 4503fff..e39af12 100644
+--- a/apps/frontend/src/features/explore/ExploreScreen.tsx
++++ b/apps/frontend/src/features/explore/ExploreScreen.tsx
+@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
+ import { Search } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
+ import { getCurrentUser } from '@/features/account/account.server'
++import T from '@/features/preferences/T'
+ import { getExplore, getSaved } from './explore.server'
+ import ExploreGrid from './ExploreGrid'
+ 
+@@ -19,12 +20,18 @@ export default async function ExploreScreen({ saved = false }: ExploreScreenProp
+     <main className="mx-auto flex w-full max-w-[1060px] flex-col gap-3 pt-3 pb-8 md:px-6 md:pt-6">
+       {saved ? (
+         <header className="space-y-1 px-4 md:px-0">
+-          <h1 className="text-xl font-semibold">Сохранённое</h1>
+-          <p className="text-sm text-muted-foreground">Видно только вам</p>
++          <h1 className="text-xl font-semibold">
++            <T text="Сохранённое" />
++          </h1>
++          <p className="text-sm text-muted-foreground">
++            <T text="Видно только вам" />
++          </p>
+         </header>
+       ) : (
+         <header className="mx-auto w-full max-w-xl px-4">
+-          <h1 className="sr-only">Интересное</h1>
++          <h1 className="sr-only">
++            <T text="Интересное" />
++          </h1>
+           <Button
+             asChild
+             variant="secondary"
+@@ -32,7 +39,7 @@ export default async function ExploreScreen({ saved = false }: ExploreScreenProp
+           >
+             <Link href="/search">
+               <Search />
+-              Поиск
++              <T text="Поиск" />
+             </Link>
+           </Button>
+         </header>
+diff --git a/apps/frontend/src/features/feed/CommentForm.tsx b/apps/frontend/src/features/feed/CommentForm.tsx
+index a043807..ec19ec1 100644
+--- a/apps/frontend/src/features/feed/CommentForm.tsx
++++ b/apps/frontend/src/features/feed/CommentForm.tsx
+@@ -8,6 +8,7 @@ import type { Comment, ErrorCode } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
+ import { Label } from '@/components/ui/label'
+ import { Textarea } from '@/components/ui/textarea'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { createComment } from './feed.api'
+ 
+@@ -31,6 +32,7 @@ export default function CommentForm({
+   onCreated,
+   onAccessError,
+ }: CommentFormProps) {
++  const { t } = useText()
+   const [error, setError] = useState('')
+   const {
+     register,
+@@ -42,7 +44,7 @@ export default function CommentForm({
+     defaultValues: { text: '' },
+   })
+   const fieldId = 'comment-' + (parentId ?? postId)
+-  const label = parentId ? 'Ваш ответ' : 'Добавьте комментарий'
++  const label = parentId ? t('Ваш ответ') : t('Добавьте комментарий')
+ 
+   const onSubmit = async (data: CommentInput) => {
+     if (isSubmitting || missing) return
+@@ -71,12 +73,12 @@ export default function CommentForm({
+       />
+       {errors.text && (
+         <p role="alert" className="text-destructive">
+-          {errors.text.message}
++          {t(errors.text.message ?? '')}
+         </p>
+       )}
+       {error && (
+         <p role="alert" className="text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       <Button
+@@ -85,7 +87,7 @@ export default function CommentForm({
+         disabled={isSubmitting || missing}
+         className="h-11 justify-self-end text-primary md:h-9"
+       >
+-        {isSubmitting ? 'Отправка…' : 'Опубликовать'}
++        {isSubmitting ? t('Отправка…') : t('Опубликовать')}
+       </Button>
+     </form>
+   )
+diff --git a/apps/frontend/src/features/feed/CommentList.tsx b/apps/frontend/src/features/feed/CommentList.tsx
+index 4811790..7ba81de 100644
+--- a/apps/frontend/src/features/feed/CommentList.tsx
++++ b/apps/frontend/src/features/feed/CommentList.tsx
+@@ -3,6 +3,7 @@
+ import { useState } from 'react'
+ import type { Comment, CommentPage, ErrorCode } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { cn } from '@/lib/utils'
+ import { getCommentsPage, getRepliesPage } from './feed.api'
+@@ -34,6 +35,7 @@ export default function CommentList({
+   onAccessError,
+   onRepliesChanged,
+ }: CommentListProps) {
++  const { t } = useText()
+   const [source, setSource] = useState(sourcePage)
+   const [items, setItems] = useState(initialPage?.items ?? [])
+   const [cursor, setCursor] = useState(initialPage?.nextCursor)
+@@ -114,7 +116,7 @@ export default function CommentList({
+             className="h-11 px-1 text-xs text-muted-foreground md:h-8"
+             onClick={() => setOpen(!open)}
+           >
+-            {open ? 'Отмена' : 'Ответить'}
++            {open ? t('Отмена') : t('Ответить')}
+           </Button>
+           {!missing && hasReplies && !error && (
+             <Button
+@@ -124,7 +126,7 @@ export default function CommentList({
+               disabled={loading}
+               onClick={handleLoadMore}
+             >
+-              {loading ? 'Загрузка…' : 'Показать ответы'}
++              {loading ? t('Загрузка…') : t('Показать ответы')}
+             </Button>
+           )}
+         </div>
+@@ -167,17 +169,17 @@ export default function CommentList({
+         )
+       })}
+       {!parent && !error && items.length === 0 && (
+-        <p className="text-sm text-muted-foreground">Пока нет комментариев.</p>
++        <p className="text-sm text-muted-foreground">{t('Пока нет комментариев.')}</p>
+       )}
+       {error && (
+         <p role="alert" className="text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       {(cursor || error) && (
+         <Button variant="ghost" disabled={loading} onClick={handleLoadMore}>
+-          {loading && 'Загрузка…'}
+-          {!loading && (error ? 'Повторить' : 'Показать ещё')}
++          {loading && t('Загрузка…')}
++          {!loading && (error ? t('Повторить') : t('Показать ещё'))}
+         </Button>
+       )}
+       {open && (
+diff --git a/apps/frontend/src/features/feed/CommentRow.tsx b/apps/frontend/src/features/feed/CommentRow.tsx
+index 5f9be85..251d72d 100644
+--- a/apps/frontend/src/features/feed/CommentRow.tsx
++++ b/apps/frontend/src/features/feed/CommentRow.tsx
+@@ -15,6 +15,7 @@ import {
+   AlertDialogTitle,
+ } from '@/components/ui/alert-dialog'
+ import { getMediaUrl } from '@/features/media/media.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { cn } from '@/lib/utils'
+ import { deleteComment, toggleCommentLike } from './feed.api'
+@@ -27,6 +28,7 @@ interface CommentRowProps {
+ }
+ 
+ export default function CommentRow({ comment, userId, onDelete, onAccessError }: CommentRowProps) {
++  const { t } = useText()
+   const [liked, setLiked] = useState(comment.liked)
+   const [likeCount, setLikeCount] = useState(comment.likeCount)
+   const [confirm, setConfirm] = useState(false)
+@@ -74,14 +76,18 @@ export default function CommentRow({ comment, userId, onDelete, onAccessError }:
+           <p className="wrap-anywhere whitespace-pre-wrap">
+             <strong>{comment.author.username}</strong> {comment.text}
+           </p>
+-          {likeCount > 0 && <p className="text-xs text-muted-foreground">Нравится · {likeCount}</p>}
++          {likeCount > 0 && (
++            <p className="text-xs text-muted-foreground">
++              {t('Нравится ·')} {likeCount}
++            </p>
++          )}
+         </div>
+         <Button
+           variant="ghost"
+           size="icon"
+           className="size-11 md:size-9"
+           disabled={saving}
+-          aria-label={liked ? 'Снять лайк с комментария' : 'Нравится комментарий'}
++          aria-label={liked ? t('Снять лайк с комментария') : t('Нравится комментарий')}
+           aria-pressed={liked}
+           onClick={handleLike}
+         >
+@@ -91,7 +97,7 @@ export default function CommentRow({ comment, userId, onDelete, onAccessError }:
+           <Button
+             variant="ghost"
+             size="icon"
+-            aria-label="Удалить комментарий"
++            aria-label={t('Удалить комментарий')}
+             className="size-11 md:size-9"
+             disabled={saving}
+             onClick={() => {
+@@ -105,24 +111,24 @@ export default function CommentRow({ comment, userId, onDelete, onAccessError }:
+       </div>
+       {!confirm && error && (
+         <p role="alert" className="text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       <AlertDialog open={confirm} onOpenChange={(open) => !saving && setConfirm(open)}>
+         <AlertDialogContent>
+           <AlertDialogHeader>
+-            <AlertDialogTitle>Удалить комментарий?</AlertDialogTitle>
+-            <AlertDialogDescription>Восстановить текст не получится.</AlertDialogDescription>
++            <AlertDialogTitle>{t('Удалить комментарий?')}</AlertDialogTitle>
++            <AlertDialogDescription>{t('Восстановить текст не получится.')}</AlertDialogDescription>
+           </AlertDialogHeader>
+           {error && (
+             <p role="alert" className="text-destructive">
+-              {error}
++              {t(error)}
+             </p>
+           )}
+           <AlertDialogFooter>
+-            <AlertDialogCancel disabled={saving}>Отмена</AlertDialogCancel>
++            <AlertDialogCancel disabled={saving}>{t('Отмена')}</AlertDialogCancel>
+             <Button variant="destructive" disabled={saving} onClick={handleDelete}>
+-              {saving ? 'Удаление…' : 'Удалить'}
++              {saving ? t('Удаление…') : t('Удалить')}
+             </Button>
+           </AlertDialogFooter>
+         </AlertDialogContent>
+diff --git a/apps/frontend/src/features/feed/FeedList.tsx b/apps/frontend/src/features/feed/FeedList.tsx
+index 235cd44..a7be8e9 100644
+--- a/apps/frontend/src/features/feed/FeedList.tsx
++++ b/apps/frontend/src/features/feed/FeedList.tsx
+@@ -3,6 +3,7 @@
+ import { useState } from 'react'
+ import type { FeedPage } from '@instagram/shared'
+ import { Image as ImageIcon } from 'lucide-react'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import FeedMore from './FeedMore'
+ import PostCard from '@/features/posts/PostCard'
+@@ -14,6 +15,7 @@ interface FeedListProps {
+ }
+ 
+ export default function FeedList({ userId, initialPage }: FeedListProps) {
++  const { t } = useText()
+   const initial = {
+     source: initialPage,
+     page: initialPage,
+@@ -41,11 +43,11 @@ export default function FeedList({ userId, initialPage }: FeedListProps) {
+   }
+ 
+   return (
+-    <section aria-label="Лента" className="flex min-w-0 flex-col gap-5">
++    <section aria-label={t('Лента')} className="flex min-w-0 flex-col gap-5">
+       {page?.items.length === 0 && (
+         <div className="flex flex-col items-center gap-3 rounded-2xl border px-4 py-14 text-center">
+           <ImageIcon aria-hidden="true" className="size-12 rounded-xl bg-muted p-3" />
+-          <h2 className="font-semibold">Пока нет публикаций</h2>
++          <h2 className="font-semibold">{t('Пока нет публикаций')}</h2>
+         </div>
+       )}
+       {page?.items.map((el) => (
+@@ -59,7 +61,7 @@ export default function FeedList({ userId, initialPage }: FeedListProps) {
+       ))}
+       {error && (
+         <p role="alert" className="px-3 text-center text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       {(page?.nextCursor || !page) && (
+diff --git a/apps/frontend/src/features/feed/FeedMore.tsx b/apps/frontend/src/features/feed/FeedMore.tsx
+index 763f71a..6434bc4 100644
+--- a/apps/frontend/src/features/feed/FeedMore.tsx
++++ b/apps/frontend/src/features/feed/FeedMore.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { useEffect, useRef } from 'react'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ 
+ interface FeedMoreProps {
+   saving: boolean
+@@ -10,6 +11,7 @@ interface FeedMoreProps {
+ }
+ 
+ export default function FeedMore({ saving, error, onLoadMore }: FeedMoreProps) {
++  const { t } = useText()
+   const more = useRef<HTMLButtonElement>(null)
+ 
+   useEffect(() => {
+@@ -29,8 +31,8 @@ export default function FeedMore({ saving, error, onLoadMore }: FeedMoreProps) {
+       disabled={saving}
+       onClick={onLoadMore}
+     >
+-      {saving && 'Загрузка…'}
+-      {!saving && (error ? 'Повторить' : 'Следующие публикации')}
++      {saving && t('Загрузка…')}
++      {!saving && (error ? t('Повторить') : t('Следующие публикации'))}
+     </Button>
+   )
+ }
+diff --git a/apps/frontend/src/features/feed/PostLikes.tsx b/apps/frontend/src/features/feed/PostLikes.tsx
+index e40775f..6c360c3 100644
+--- a/apps/frontend/src/features/feed/PostLikes.tsx
++++ b/apps/frontend/src/features/feed/PostLikes.tsx
+@@ -13,6 +13,7 @@ import {
+   DialogTitle,
+ } from '@/components/ui/dialog'
+ import { getMediaUrl } from '@/features/media/media.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { getPostLikesPage } from './feed.api'
+ 
+@@ -24,6 +25,7 @@ interface PostLikesProps {
+ }
+ 
+ export default function PostLikes({ postId, count, onUnavailable, onHidden }: PostLikesProps) {
++  const { t } = useText()
+   const [open, setOpen] = useState(false)
+   const [page, setPage] = useState<UserCardPage | null>(null)
+   const [loading, setLoading] = useState(false)
+@@ -58,7 +60,7 @@ export default function PostLikes({ postId, count, onUnavailable, onHidden }: Po
+         type="button"
+         variant="ghost"
+         className="h-11 px-1 font-semibold md:h-9"
+-        aria-label="Отметки «Нравится»"
++        aria-label={t('Отметки «Нравится»')}
+         onClick={() => handleLoad()}
+       >
+         {count}
+@@ -66,8 +68,10 @@ export default function PostLikes({ postId, count, onUnavailable, onHidden }: Po
+       <Dialog open={open} onOpenChange={setOpen}>
+         <DialogContent className="max-h-[85dvh] max-w-[calc(100%-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[400px]">
+           <DialogHeader className="border-b p-4">
+-            <DialogTitle className="text-center text-base">Отметки «Нравится»</DialogTitle>
+-            <DialogDescription className="sr-only">Кому понравилась публикация</DialogDescription>
++            <DialogTitle className="text-center text-base">{t('Отметки «Нравится»')}</DialogTitle>
++            <DialogDescription className="sr-only">
++              {t('Кому понравилась публикация')}
++            </DialogDescription>
+           </DialogHeader>
+           <div className="grid gap-3 p-4">
+             {page?.items.map((el) => (
+@@ -87,17 +91,19 @@ export default function PostLikes({ postId, count, onUnavailable, onHidden }: Po
+               </Link>
+             ))}
+             {page?.items.length === 0 && (
+-              <p className="text-center text-muted-foreground">Пока нет отметок «Нравится».</p>
++              <p className="text-center text-muted-foreground">
++                {t('Пока нет отметок «Нравится».')}
++              </p>
+             )}
+-            {loading && <p role="status">Загрузка…</p>}
++            {loading && <p role="status">{t('Загрузка…')}</p>}
+             {error && (
+               <p role="alert" className="text-destructive">
+-                {error}
++                {t(error)}
+               </p>
+             )}
+             {!loading && (error || page?.nextCursor) && (
+               <Button variant="ghost" onClick={() => handleLoad(page?.nextCursor ?? undefined)}>
+-                {error ? 'Повторить' : 'Показать ещё'}
++                {error ? t('Повторить') : t('Показать ещё')}
+               </Button>
+             )}
+           </div>
+diff --git a/apps/frontend/src/features/interface/BottomNav.tsx b/apps/frontend/src/features/interface/BottomNav.tsx
+index de0f916..6967acb 100644
+--- a/apps/frontend/src/features/interface/BottomNav.tsx
++++ b/apps/frontend/src/features/interface/BottomNav.tsx
+@@ -1,11 +1,13 @@
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { navItems } from './nav-items'
+ import NavItem from './NavItem'
+ 
+ export default function BottomNav({ username }: { username?: string }) {
++  const { t } = useText()
+   const items = navItems.filter((el) => el.bottom).sort((a, b) => (a.bottom ?? 0) - (b.bottom ?? 0))
+   return (
+     <nav
+-      aria-label="Главное меню"
++      aria-label={t('Главное меню')}
+       className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t bg-background pt-0.5 pb-[calc(3px+env(safe-area-inset-bottom))] md:hidden"
+     >
+       {items.map((el) => (
+diff --git a/apps/frontend/src/features/posts/CreatePostPage.tsx b/apps/frontend/src/features/posts/CreatePostPage.tsx
+index c2b769b..22b18af 100644
+--- a/apps/frontend/src/features/posts/CreatePostPage.tsx
++++ b/apps/frontend/src/features/posts/CreatePostPage.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { createPost } from './posts.api'
+ import { errorMessages } from '@/lib/error-messages'
+ import DialogDiscardPost from './DialogDiscardPost'
+@@ -29,6 +30,7 @@ type PostInput = z.infer<typeof schema>
+ type Step = 'select' | 'preview' | 'caption'
+ 
+ export default function CreatePostPage() {
++  const { t } = useText()
+   const router = useRouter()
+   const [open, setOpen] = useState(true)
+   const [confirm, setConfirm] = useState(false)
+@@ -97,7 +99,7 @@ export default function CreatePostPage() {
+     <main className="grid min-h-dvh place-items-center">
+       <Button className="h-11 md:h-9" onClick={() => setOpen(true)}>
+         <SquarePlus />
+-        Создать публикацию
++        {t('Создать публикацию')}
+       </Button>
+       {/* Создание публикации */}
+       <Dialog open={open} onOpenChange={handleClose}>
+@@ -114,7 +116,7 @@ export default function CreatePostPage() {
+               <Button
+                 variant="ghost"
+                 size="icon"
+-                aria-label="Назад"
++                aria-label={t('Назад')}
+                 className="absolute left-1 size-11"
+                 disabled={isSubmitting}
+                 onClick={handleBack}
+@@ -123,10 +125,10 @@ export default function CreatePostPage() {
+               </Button>
+             )}
+             <DialogTitle asChild className="text-center text-base font-semibold">
+-              <h1 aria-label="Создать публикацию">Создание публикации</h1>
++              <h1 aria-label={t('Создать публикацию')}>{t('Создание публикации')}</h1>
+             </DialogTitle>
+             <DialogDescription className="sr-only">
+-              Выберите фото или видео и добавьте описание
++              {t('Выберите фото или видео и добавьте описание')}
+             </DialogDescription>
+             {step === 'preview' && (
+               <Button
+@@ -135,14 +137,14 @@ export default function CreatePostPage() {
+                 disabled={items.length === 0 || isSubmitting}
+                 onClick={() => setStep('caption')}
+               >
+-                Далее
++                {t('Далее')}
+               </Button>
+             )}
+             {step !== 'preview' && (
+               <Button
+                 variant="ghost"
+                 size="icon"
+-                aria-label="Закрыть"
++                aria-label={t('Закрыть')}
+                 className="absolute right-1 size-11"
+                 disabled={isSubmitting}
+                 onClick={handleClose}
+@@ -154,7 +156,9 @@ export default function CreatePostPage() {
+           <div className="flex min-w-0 flex-col md:flex-row">
+             {/* Выбор файлов и порядок */}
+             <div className="min-w-0 flex-1">
+-              {items.length > 1 && <PostCarousel media={items} alt="Предпросмотр публикации" />}
++              {items.length > 1 && (
++                <PostCarousel media={items} alt={t('Предпросмотр публикации')} />
++              )}
+               {(!showCaption || items.length < 2) && (
+                 <MediaPicker
+                   key={pickerKey}
+@@ -170,11 +174,11 @@ export default function CreatePostPage() {
+                 onSubmit={handleSubmit(onSubmit)}
+                 className="flex flex-col gap-4 border-t p-5 md:w-80 md:border-t-0 md:border-l"
+               >
+-                <Label htmlFor="caption">Описание</Label>
++                <Label htmlFor="caption">{t('Описание')}</Label>
+                 <Textarea
+                   id="caption"
+                   readOnly={isSubmitting}
+-                  placeholder="Добавьте подпись..."
++                  placeholder={t('Добавьте подпись...')}
+                   className="min-h-28 resize-none text-base md:text-sm"
+                   aria-invalid={errors.caption !== undefined}
+                   {...register('caption', {
+@@ -183,7 +187,7 @@ export default function CreatePostPage() {
+                 />
+                 {errors.caption && (
+                   <p role="alert" className="text-sm text-destructive">
+-                    {errors.caption.message}
++                    {t(errors.caption.message ?? '')}
+                   </p>
+                 )}
+                 <Button
+@@ -191,14 +195,14 @@ export default function CreatePostPage() {
+                   disabled={items.length === 0 || isSubmitting}
+                   className="h-11 md:h-9"
+                 >
+-                  {isSubmitting ? 'Сохранение…' : 'Поделиться'}
++                  {isSubmitting ? t('Сохранение…') : t('Поделиться')}
+                 </Button>
+               </form>
+             )}
+           </div>
+           {error && (
+             <p role="alert" className="p-4 text-sm text-destructive">
+-              {error}
++              {t(error)}
+             </p>
+           )}
+         </DialogContent>
+diff --git a/apps/frontend/src/features/posts/DialogDeletePost.tsx b/apps/frontend/src/features/posts/DialogDeletePost.tsx
+index bb24fe8..9560611 100644
+--- a/apps/frontend/src/features/posts/DialogDeletePost.tsx
++++ b/apps/frontend/src/features/posts/DialogDeletePost.tsx
+@@ -13,6 +13,7 @@ import {
+   AlertDialogTitle,
+ } from '@/components/ui/alert-dialog'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { deletePost } from './posts.api'
+ 
+@@ -22,6 +23,7 @@ interface DialogDeletePostProps {
+ }
+ 
+ export default function DialogDeletePost({ post, onClose }: DialogDeletePostProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [saving, setSaving] = useState(false)
+   const [error, setError] = useState('')
+@@ -44,20 +46,21 @@ export default function DialogDeletePost({ post, onClose }: DialogDeletePostProp
+     <AlertDialog open onOpenChange={(open) => !open && !saving && onClose()}>
+       <AlertDialogContent>
+         <AlertDialogHeader>
+-          <AlertDialogTitle>Удалить публикацию?</AlertDialogTitle>
++          <AlertDialogTitle>{t('Удалить публикацию?')}</AlertDialogTitle>
+           <AlertDialogDescription>
+-            Публикация исчезнет вместе с отметками «Нравится» и комментариями. Восстановить её будет
+-            нельзя.
++            {t(
++              'Публикация исчезнет вместе с отметками «Нравится» и комментариями. Восстановить её будет нельзя.',
++            )}
+           </AlertDialogDescription>
+         </AlertDialogHeader>
+         {error && (
+           <p role="alert" className="text-sm text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+         <AlertDialogFooter>
+           <AlertDialogCancel disabled={saving} className="h-11 md:h-9">
+-            Отмена
++            {t('Отмена')}
+           </AlertDialogCancel>
+           <Button
+             type="button"
+@@ -66,7 +69,7 @@ export default function DialogDeletePost({ post, onClose }: DialogDeletePostProp
+             className="h-11 md:h-9"
+             onClick={handleDelete}
+           >
+-            {saving ? 'Удаление…' : 'Удалить'}
++            {saving ? t('Удаление…') : t('Удалить')}
+           </Button>
+         </AlertDialogFooter>
+       </AlertDialogContent>
+diff --git a/apps/frontend/src/features/posts/DialogDiscardPost.tsx b/apps/frontend/src/features/posts/DialogDiscardPost.tsx
+index fa44f73..7a55fcd 100644
+--- a/apps/frontend/src/features/posts/DialogDiscardPost.tsx
++++ b/apps/frontend/src/features/posts/DialogDiscardPost.tsx
+@@ -10,6 +10,7 @@ import {
+   AlertDialogFooter,
+   AlertDialogHeader,
+ } from '@/components/ui/alert-dialog'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ 
+ interface DialogDiscardPostProps {
+   open: boolean
+@@ -18,19 +19,20 @@ interface DialogDiscardPostProps {
+ }
+ 
+ export default function DialogDiscardPost({ open, onClose, onDiscard }: DialogDiscardPostProps) {
++  const { t } = useText()
+   return (
+     <AlertDialog open={open} onOpenChange={onClose}>
+       <AlertDialogContent>
+         <AlertDialogHeader>
+-          <AlertDialogTitle>Удалить черновик?</AlertDialogTitle>
++          <AlertDialogTitle>{t('Удалить черновик?')}</AlertDialogTitle>
+           <AlertDialogDescription>
+-            Выбранные файлы и описание будут убраны из формы.
++            {t('Выбранные файлы и описание будут убраны из формы.')}
+           </AlertDialogDescription>
+         </AlertDialogHeader>
+         <AlertDialogFooter>
+-          <AlertDialogCancel className="h-11 md:h-9">Отмена</AlertDialogCancel>
++          <AlertDialogCancel className="h-11 md:h-9">{t('Отмена')}</AlertDialogCancel>
+           <Button variant="destructive" className="h-11 md:h-9" onClick={onDiscard}>
+-            Удалить черновик
++            {t('Удалить черновик')}
+           </Button>
+         </AlertDialogFooter>
+       </AlertDialogContent>
+diff --git a/apps/frontend/src/features/posts/DialogEditCaption.tsx b/apps/frontend/src/features/posts/DialogEditCaption.tsx
+index d678d76..aeab8c2 100644
+--- a/apps/frontend/src/features/posts/DialogEditCaption.tsx
++++ b/apps/frontend/src/features/posts/DialogEditCaption.tsx
+@@ -18,6 +18,7 @@ import {
+ } from '@/components/ui/dialog'
+ import MediaView from '@/features/media/MediaView'
+ import { getMediaUrl } from '@/features/media/media.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ 
+ const schema = z.object({
+@@ -33,6 +34,7 @@ interface DialogEditCaptionProps {
+ }
+ 
+ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditCaptionProps) {
++  const { t } = useText()
+   const [error, setError] = useState('')
+   const {
+     register,
+@@ -73,10 +75,10 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
+                 disabled={isSubmitting}
+                 onClick={handleClose}
+               >
+-                Отмена
++                {t('Отмена')}
+               </Button>
+               <DialogTitle className="text-center text-sm font-semibold md:text-base">
+-                Редактирование информации
++                {t('Редактирование информации')}
+               </DialogTitle>
+               <Button
+                 type="submit"
+@@ -84,10 +86,12 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
+                 className="h-11 px-2 font-semibold text-primary"
+                 disabled={isSubmitting}
+               >
+-                {isSubmitting ? 'Сохранение…' : 'Готово'}
++                {isSubmitting ? t('Сохранение…') : t('Готово')}
+               </Button>
+             </div>
+-            <DialogDescription className="sr-only">Изменить описание публикации</DialogDescription>
++            <DialogDescription className="sr-only">
++              {t('Изменить описание публикации')}
++            </DialogDescription>
+           </DialogHeader>
+           <div className="flex min-w-0 flex-col md:flex-row">
+             {/* Исходные файлы */}
+@@ -100,7 +104,7 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
+                   <MediaView
+                     mediaId={el.mediaId}
+                     kind={el.kind}
+-                    alt={post.caption || 'Публикация ' + post.author.username}
++                    alt={post.caption || t('Публикация') + ' ' + post.author.username}
+                   />
+                 </div>
+               ))}
+@@ -119,11 +123,11 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
+                 </span>
+               </div>
+               <Label htmlFor="caption" className="sr-only">
+-                Описание
++                {t('Описание')}
+               </Label>
+               <Textarea
+                 id="caption"
+-                placeholder="Добавьте подпись..."
++                placeholder={t('Добавьте подпись...')}
+                 aria-invalid={errors.caption !== undefined}
+                 className="max-h-48 min-h-28 resize-none border-0 px-1 text-base shadow-none md:min-h-44 md:text-sm"
+                 readOnly={isSubmitting}
+@@ -131,12 +135,12 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
+               />
+               {errors.caption && (
+                 <p role="alert" className="text-sm text-destructive">
+-                  {errors.caption.message}
++                  {t(errors.caption.message ?? '')}
+                 </p>
+               )}
+               {error && (
+                 <p role="alert" className="text-sm text-destructive">
+-                  {error}
++                  {t(error)}
+                 </p>
+               )}
+             </div>
+diff --git a/apps/frontend/src/features/posts/DialogSharePost.tsx b/apps/frontend/src/features/posts/DialogSharePost.tsx
+index 7954fda..dc91469 100644
+--- a/apps/frontend/src/features/posts/DialogSharePost.tsx
++++ b/apps/frontend/src/features/posts/DialogSharePost.tsx
+@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
+ import { getConversationsPage, openConversation, sendMessage } from '@/features/direct/direct.api'
+ import { getMediaUrl } from '@/features/media/media.api'
+ import { searchUsers } from '@/features/search/search.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { cn } from '@/lib/utils'
+ 
+@@ -31,11 +32,11 @@ interface DialogSharePostProps {
+ 
+ type Recipient = { user: UserCard; conversationId?: string; canSend: boolean }
+ 
+-export async function copyPostLink(postId: string) {
++export async function copyPostLink(postId: string, message = 'Ссылка скопирована') {
+   const link = window.location.origin + '/p/' + postId
+   try {
+     await navigator.clipboard.writeText(link)
+-    toast.success('Ссылка скопирована')
++    toast.success(message)
+   } catch {
+     return link
+   }
+@@ -47,6 +48,7 @@ export default function DialogSharePost({
+   initialLink,
+   onClose,
+ }: DialogSharePostProps) {
++  const { t } = useText()
+   const [query, setQuery] = useState('')
+   const [manualLink, setManualLink] = useState(initialLink)
+   const [items, setItems] = useState<Recipient[]>([])
+@@ -105,7 +107,7 @@ export default function DialogSharePost({
+     if (saving) return
+     setSaving(true)
+     setError('')
+-    const link = await copyPostLink(postId)
++    const link = await copyPostLink(postId, t('Ссылка скопирована'))
+     setSaving(false)
+     if (link) return setManualLink(link)
+     onClose()
+@@ -130,7 +132,7 @@ export default function DialogSharePost({
+       setSaving(false)
+       return setError(errorMessages[result])
+     }
+-    toast.success('Публикация отправлена')
++    toast.success(t('Публикация отправлена'))
+     onClose()
+   }
+ 
+@@ -149,21 +151,21 @@ export default function DialogSharePost({
+               size="icon"
+               className="absolute left-3 size-11"
+               disabled={saving}
+-              aria-label="Закрыть"
++              aria-label={t('Закрыть')}
+             >
+               <X className="size-6" />
+             </Button>
+           </DialogClose>
+-          <DialogTitle>Поделиться</DialogTitle>
++          <DialogTitle>{t('Поделиться')}</DialogTitle>
+           <DialogDescription className="sr-only">
+-            Выберите получателя или скопируйте ссылку.
++            {t('Выберите получателя или скопируйте ссылку.')}
+           </DialogDescription>
+         </div>
+         <div className="relative mx-4">
+           <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
+           <Input
+-            aria-label="Поиск"
+-            placeholder="Поиск"
++            aria-label={t('Поиск')}
++            placeholder={t('Поиск')}
+             className="h-10 border-0 bg-secondary pl-10"
+             disabled={saving}
+             value={query}
+@@ -175,12 +177,12 @@ export default function DialogSharePost({
+           {loading && <Skeleton className="h-24 w-full" />}
+           {listError && (
+             <p role="alert" className="text-center text-destructive">
+-              {listError}
++              {t(listError)}
+             </p>
+           )}
+           {!loading && !listError && items.length === 0 && (
+             <p className="text-center text-muted-foreground">
+-              {query.trim() ? 'Никого не найдено.' : 'Пока нет диалогов.'}
++              {query.trim() ? t('Никого не найдено.') : t('Пока нет диалогов.')}
+             </p>
+           )}
+           <div className="grid grid-cols-2 gap-y-3 sm:grid-cols-4">
+@@ -218,17 +220,17 @@ export default function DialogSharePost({
+         {manualLink && (
+           <div className="grid gap-2 px-4">
+             <p role="alert" className="text-sm">
+-              Не удалось скопировать автоматически. Скопируйте ссылку вручную.
++              {t('Не удалось скопировать автоматически. Скопируйте ссылку вручную.')}
+             </p>
+             <Label htmlFor="post-link" className="sr-only">
+-              Ссылка на публикацию
++              {t('Ссылка на публикацию')}
+             </Label>
+             <Input id="post-link" className="select-all" value={manualLink} readOnly />
+           </div>
+         )}
+         {error && (
+           <p role="alert" className="px-4 text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+         <div className="flex items-center justify-between gap-4 border-t p-4">
+@@ -242,11 +244,11 @@ export default function DialogSharePost({
+             <span className="grid size-12 place-items-center rounded-full bg-secondary">
+               <LinkIcon className="size-5" />
+             </span>
+-            Копировать ссылку
++            {t('Копировать ссылку')}
+           </Button>
+           {selected && (
+             <Button type="button" className="h-11" disabled={saving} onClick={handleSend}>
+-              Отправить
++              {t('Отправить')}
+             </Button>
+           )}
+         </div>
+diff --git a/apps/frontend/src/features/posts/PostArchive.tsx b/apps/frontend/src/features/posts/PostArchive.tsx
+index e3bf1cd..189dd47 100644
+--- a/apps/frontend/src/features/posts/PostArchive.tsx
++++ b/apps/frontend/src/features/posts/PostArchive.tsx
+@@ -7,6 +7,7 @@ import { Archive, Copy, Play } from 'lucide-react'
+ import type { GridPage } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { getMediaUrl } from '@/features/media/media.api'
+ import { getPostArchivePage } from './posts.api'
+@@ -16,6 +17,7 @@ interface PostArchiveProps {
+ }
+ 
+ export default function PostArchive({ initialPage }: PostArchiveProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const initial = {
+     source: initialPage,
+@@ -53,10 +55,10 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
+       {/* Разделы архива */}
+       <TabsList variant="line" className="h-11 w-full border-b">
+         <TabsTrigger value="posts" className="md:max-w-40">
+-          Публикации
++          {t('Публикации')}
+         </TabsTrigger>
+         <TabsTrigger value="stories" className="md:max-w-40">
+-          Истории
++          {t('Истории')}
+         </TabsTrigger>
+       </TabsList>
+       <TabsContent value="posts" className="flex flex-col gap-3">
+@@ -66,7 +68,7 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
+             <Link
+               key={el.id}
+               href={'/p/' + el.id}
+-              aria-label="Публикация"
++              aria-label={t('Публикация')}
+               className="relative aspect-square overflow-hidden bg-muted hover:opacity-80 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring"
+             >
+               {el.mediaKind === 'VIDEO' ? (
+@@ -106,12 +108,12 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
+         {items.length === 0 && !error && !saving && (
+           <div className="flex flex-col items-center gap-4 py-12">
+             <Archive className="size-12" aria-hidden />
+-            <p>В архиве пока нет публикаций.</p>
++            <p>{t('В архиве пока нет публикаций.')}</p>
+           </div>
+         )}
+         {error && (
+           <p role="alert" className="text-center text-destructive">
+-            {errorMessages.SERVER_ERROR}
++            {t(errorMessages.SERVER_ERROR)}
+           </p>
+         )}
+         {(cursor || error) && (
+@@ -122,8 +124,8 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
+             disabled={saving}
+             onClick={handleLoadMore}
+           >
+-            {saving && 'Загрузка…'}
+-            {!saving && (error ? 'Повторить' : 'Показать ещё')}
++            {saving && t('Загрузка…')}
++            {!saving && (error ? t('Повторить') : t('Показать ещё'))}
+           </Button>
+         )}
+       </TabsContent>
+diff --git a/apps/frontend/src/features/posts/PostCard.tsx b/apps/frontend/src/features/posts/PostCard.tsx
+index 7713e77..4bc54c0 100644
+--- a/apps/frontend/src/features/posts/PostCard.tsx
++++ b/apps/frontend/src/features/posts/PostCard.tsx
+@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
+ import { Card, CardContent, CardHeader } from '@/components/ui/card'
+ import { Skeleton } from '@/components/ui/skeleton'
+ import type { CommentPage, ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { getCommentsPage, togglePostLike } from '@/features/feed/feed.api'
+ import BookmarkButton from '@/features/explore/BookmarkButton'
+@@ -36,6 +37,7 @@ export default function PostCard({
+   userId,
+   initialComments,
+ }: PostCardProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [ready, setReady] = useState(false)
+   const [sharing, setSharing] = useState<{ link?: string } | null>(null)
+@@ -116,7 +118,7 @@ export default function PostCard({
+   if (unavailable)
+     return (
+       <p role="alert" className="p-4 text-destructive">
+-        {errorMessages.NOT_FOUND}
++        {t(errorMessages.NOT_FOUND)}
+       </p>
+     )
+ 
+@@ -153,7 +155,7 @@ export default function PostCard({
+         )}
+         {!single && (
+           <Button asChild size="icon" variant="ghost" className="size-11 shrink-0 md:size-9">
+-            <Link href={'/p/' + post.id} aria-label="Открыть пост">
++            <Link href={'/p/' + post.id} aria-label={t('Открыть пост')}>
+               <ArrowUpRight aria-hidden="true" className="size-5" />
+             </Link>
+           </Button>
+@@ -172,7 +174,7 @@ export default function PostCard({
+         {ready ? (
+           <PostCarousel
+             media={post.media}
+-            alt={caption || 'Публикация ' + post.author.username}
++            alt={caption || t('Публикация') + ' ' + post.author.username}
+             onDoubleLike={post.archived ? undefined : () => handleLike(true)}
+             inFeed={!single}
+           />
+@@ -202,7 +204,7 @@ export default function PostCard({
+             variant="ghost"
+             size="icon"
+             className="size-11 md:size-9"
+-            aria-label={liked ? 'Больше не нравится' : 'Нравится'}
++            aria-label={liked ? t('Больше не нравится') : t('Нравится')}
+             aria-pressed={liked}
+             disabled={saving || post.archived}
+             onClick={() => handleLike()}
+@@ -223,7 +225,7 @@ export default function PostCard({
+         </div>
+         {!commentsDisabled && !post.archived && (
+           <Button asChild variant="ghost" className="h-11 gap-2 px-1 md:h-9">
+-            <Link href={'/p/' + post.id + '#comments'} aria-label="Комментарии">
++            <Link href={'/p/' + post.id + '#comments'} aria-label={t('Комментарии')}>
+               <MessageCircle className="size-6" />
+               {commentCount}
+             </Link>
+@@ -231,7 +233,7 @@ export default function PostCard({
+         )}
+         <Button
+           type="button"
+-          aria-label="Поделиться"
++          aria-label={t('Поделиться')}
+           variant="ghost"
+           size="icon"
+           className="size-11 md:size-9"
+@@ -263,11 +265,11 @@ export default function PostCard({
+           {caption && <p className="wrap-anywhere whitespace-pre-wrap">{caption}</p>}
+           {error && (
+             <p role="alert" className="text-destructive">
+-              {error}
++              {t(error)}
+             </p>
+           )}
+           {single && userId && !post.archived && !commentsDisabled && (
+-            <section id="comments" aria-label="Комментарии" className="scroll-mt-14">
++            <section id="comments" aria-label={t('Комментарии')} className="scroll-mt-14">
+               {initialComments === undefined ? (
+                 <Skeleton className="h-12 w-full" />
+               ) : (
+diff --git a/apps/frontend/src/features/posts/PostCarousel.tsx b/apps/frontend/src/features/posts/PostCarousel.tsx
+index b16369d..c65224e 100644
+--- a/apps/frontend/src/features/posts/PostCarousel.tsx
++++ b/apps/frontend/src/features/posts/PostCarousel.tsx
+@@ -6,6 +6,7 @@ import type { UploadedMedia } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
+ import { Skeleton } from '@/components/ui/skeleton'
+ import MediaView from '@/features/media/MediaView'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { cn } from '@/lib/utils'
+ 
+ interface PostCarouselProps {
+@@ -34,6 +35,7 @@ export default function PostCarousel({
+   inFeed = false,
+   onDoubleLike,
+ }: PostCarouselProps) {
++  const { t } = useText()
+   const carousel = useRef<HTMLDivElement>(null)
+   const [activeId, setActiveId] = useState(media[0]?.mediaId)
+   const [press, setPress] = useState<Tap | null>(null)
+@@ -105,7 +107,7 @@ export default function PostCarousel({
+         ref={carousel}
+         onScroll={handleScroll}
+         role="group"
+-        aria-label="Файлы публикации"
++        aria-label={t('Файлы публикации')}
+         className={cn(
+           'flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]',
+           inFeed
+@@ -145,7 +147,7 @@ export default function PostCarousel({
+                 variant="outline"
+                 size="icon"
+                 className="absolute left-2 size-11 rounded-full bg-background/90 md:size-9"
+-                aria-label="Предыдущий файл"
++                aria-label={t('Предыдущий файл')}
+                 onClick={() => handleMove(index - 1)}
+               >
+                 <ChevronLeft className="size-6" />
+@@ -157,7 +159,7 @@ export default function PostCarousel({
+                 variant="outline"
+                 size="icon"
+                 className="absolute right-2 size-11 rounded-full bg-background/90 md:size-9"
+-                aria-label="Следующий файл"
++                aria-label={t('Следующий файл')}
+                 onClick={() => handleMove(index + 1)}
+               >
+                 <ChevronRight className="size-6" />
+@@ -168,14 +170,14 @@ export default function PostCarousel({
+       </div>
+       {/* Выбор файла в карусели */}
+       {media.length > 1 && (
+-        <div role="group" aria-label="Выбор файла" className="flex justify-center">
++        <div role="group" aria-label={t('Выбор файла')} className="flex justify-center">
+           {media.map((el, index) => (
+             <Button
+               key={el.mediaId}
+               type="button"
+               variant="ghost"
+               size="icon"
+-              aria-label={'Файл ' + (index + 1) + ' из ' + media.length}
++              aria-label={t('Файл {number} из {total}', { number: index + 1, total: media.length })}
+               aria-current={activeId === el.mediaId}
+               className="size-11 shrink focus-visible:ring-inset md:size-9"
+               onClick={() => handleMove(index)}
+diff --git a/apps/frontend/src/features/posts/PostList.tsx b/apps/frontend/src/features/posts/PostList.tsx
+index 1c11d7a..727b682 100644
+--- a/apps/frontend/src/features/posts/PostList.tsx
++++ b/apps/frontend/src/features/posts/PostList.tsx
+@@ -1,6 +1,7 @@
+ import Link from 'next/link'
+ import { ChevronLeft, SquarePlus, Image as ImageIcon } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
++import T from '@/features/preferences/T'
+ import { errorMessages } from '@/lib/error-messages'
+ import { cn } from '@/lib/utils'
+ import type { CommentPage, Post } from '@instagram/shared'
+@@ -33,28 +34,32 @@ export default function PostList({
+           <Button asChild variant="ghost" className="h-11 md:h-9">
+             <Link href={archived ? '/archive' : '/'}>
+               <ChevronLeft />
+-              {archived ? 'Архив публикаций' : 'Лента'}
++              <T text={archived ? 'Архив публикаций' : 'Лента'} />
+             </Link>
+           </Button>
+         ) : (
+-          <h1 className="text-xl font-semibold">Лента</h1>
++          <h1 className="text-xl font-semibold">
++            <T text="Лента" />
++          </h1>
+         )}
+         <Button asChild className="h-11 md:h-9">
+           <Link href="/create">
+             <SquarePlus />
+-            Создать
++            <T text="Создать" />
+           </Link>
+         </Button>
+       </header>
+       {!posts && (
+         <p role="alert" className="px-3 text-destructive">
+-          {errorMessages.SERVER_ERROR}
++          <T text={errorMessages.SERVER_ERROR} />
+         </p>
+       )}
+       {posts?.length === 0 && (
+         <section className="flex flex-col items-center gap-4 py-16">
+           <ImageIcon aria-hidden="true" className="size-12" strokeWidth={1.2} />
+-          <h2>Пока нет публикаций</h2>
++          <h2>
++            <T text="Пока нет публикаций" />
++          </h2>
+         </section>
+       )}
+       {/* Публикации */}
+diff --git a/apps/frontend/src/features/posts/PostMenu.tsx b/apps/frontend/src/features/posts/PostMenu.tsx
+index 36a896f..62a4559 100644
+--- a/apps/frontend/src/features/posts/PostMenu.tsx
++++ b/apps/frontend/src/features/posts/PostMenu.tsx
+@@ -4,6 +4,7 @@ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
+ import { Ellipsis } from 'lucide-react'
+ import type { ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { cn } from '@/lib/utils'
+ import { Button } from '@/components/ui/button'
+@@ -35,6 +36,7 @@ interface PostMenuProps {
+ }
+ 
+ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [menu, setMenu] = useState<Menu>(null)
+   const [error, setError] = useState('')
+@@ -56,7 +58,7 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+     setError('')
+     setMenu(menu === 'mobile' ? 'savingMobile' : 'savingDesktop')
+     if (input === 'copy') {
+-      const link = await copyPostLink(post.id)
++      const link = await copyPostLink(post.id, t('Ссылка скопирована'))
+       setMenu(null)
+       if (link) onShare(link)
+       return
+@@ -79,12 +81,12 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+     <>
+       {saving && (
+         <p role="status" className="p-3 text-sm">
+-          Сохранение…
++          {t('Сохранение…')}
+         </p>
+       )}
+       {error && (
+         <p role="alert" className="p-3 text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+     </>
+@@ -93,34 +95,34 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+   const actions = [
+     {
+       id: 'delete',
+-      label: 'Удалить',
++      label: t('Удалить'),
+       onSelect: () => setMenu('delete'),
+     },
+     {
+       id: 'archive',
+-      label: post.archived ? 'Восстановить' : 'Архивировать',
++      label: post.archived ? t('Восстановить') : t('Архивировать'),
+       onSelect: () => handleSave('archive'),
+     },
+     {
+       id: 'edit',
+-      label: 'Редактировать',
++      label: t('Редактировать'),
+       onSelect: () => setMenu('edit'),
+     },
+     {
+       id: 'likes',
+       label: post.hideLikes
+-        ? 'Показывать число отметок «Нравится»'
+-        : 'Скрыть число отметок «Нравится» от других',
++        ? t('Показывать число отметок «Нравится»')
++        : t('Скрыть число отметок «Нравится» от других'),
+       onSelect: () => handleSave({ hideLikes: !post.hideLikes }),
+     },
+     {
+       id: 'comments',
+-      label: post.commentsDisabled ? 'Включить комментарии' : 'Выключить комментарии',
++      label: post.commentsDisabled ? t('Включить комментарии') : t('Выключить комментарии'),
+       onSelect: () => handleSave({ commentsDisabled: !post.commentsDisabled }),
+     },
+     {
+       id: 'share',
+-      label: 'Поделиться…',
++      label: t('Поделиться…'),
+       onSelect: () => {
+         setMenu(null)
+         onShare()
+@@ -128,7 +130,7 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+     },
+     {
+       id: 'copy',
+-      label: 'Копировать ссылку',
++      label: t('Копировать ссылку'),
+       onSelect: () => handleSave('copy'),
+     },
+   ]
+@@ -146,7 +148,7 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+             variant="ghost"
+             size="icon"
+             className="size-11 md:hidden"
+-            aria-label="Меню публикации"
++            aria-label={t('Меню публикации')}
+             disabled={saving}
+           >
+             <Ellipsis className="size-6" />
+@@ -179,7 +181,7 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+             variant="ghost"
+             size="icon"
+             className="hidden md:inline-flex md:size-9"
+-            aria-label="Меню публикации"
++            aria-label={t('Меню публикации')}
+             disabled={saving}
+           >
+             <Ellipsis className="size-6" />
+@@ -189,8 +191,8 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+           showCloseButton={false}
+           className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[420px]"
+         >
+-          <DialogTitle className="sr-only">Меню публикации</DialogTitle>
+-          <DialogDescription className="sr-only">Действия автора</DialogDescription>
++          <DialogTitle className="sr-only">{t('Меню публикации')}</DialogTitle>
++          <DialogDescription className="sr-only">{t('Действия автора')}</DialogDescription>
+           <div className="flex flex-col">
+             {actions.map((el) => (
+               <Button
+@@ -215,7 +217,7 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+                 disabled={saving}
+                 className="h-12 rounded-none border-0 text-sm font-normal focus-visible:ring-inset"
+               >
+-                Отмена
++                {t('Отмена')}
+               </Button>
+             </DialogClose>
+           </div>
+diff --git a/apps/frontend/src/features/profile/CopyProfileLink.tsx b/apps/frontend/src/features/profile/CopyProfileLink.tsx
+index 517a2ce..c538689 100644
+--- a/apps/frontend/src/features/profile/CopyProfileLink.tsx
++++ b/apps/frontend/src/features/profile/CopyProfileLink.tsx
+@@ -4,12 +4,14 @@ import { useState } from 'react'
+ import { Copy } from 'lucide-react'
+ import { toast } from 'sonner'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ 
+ interface CopyProfileLinkProps {
+   username: string
+ }
+ 
+ export default function CopyProfileLink({ username }: CopyProfileLinkProps) {
++  const { t } = useText()
+   const [saving, setSaving] = useState(false)
+   const [error, setError] = useState('')
+   const handleCopy = async () => {
+@@ -17,7 +19,7 @@ export default function CopyProfileLink({ username }: CopyProfileLinkProps) {
+     setError('')
+     try {
+       await navigator.clipboard.writeText(window.location.origin + '/profile/' + username)
+-      toast.success('Ссылка скопирована')
++      toast.success(t('Ссылка скопирована'))
+     } catch {
+       setError('Не удалось скопировать ссылку.')
+     }
+@@ -32,14 +34,14 @@ export default function CopyProfileLink({ username }: CopyProfileLinkProps) {
+         className="size-11 shrink-0 md:size-9"
+         disabled={saving}
+         onClick={handleCopy}
+-        aria-label="Скопировать ссылку на профиль"
+-        title="Скопировать ссылку на профиль"
++        aria-label={t('Скопировать ссылку на профиль')}
++        title={t('Скопировать ссылку на профиль')}
+       >
+         <Copy className="size-5" />
+       </Button>
+       {error && (
+         <p role="alert" className="w-full text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+     </>
+diff --git a/apps/frontend/src/features/profile/DialogFollowList.tsx b/apps/frontend/src/features/profile/DialogFollowList.tsx
+index 4457b7c..dc04c48 100644
+--- a/apps/frontend/src/features/profile/DialogFollowList.tsx
++++ b/apps/frontend/src/features/profile/DialogFollowList.tsx
+@@ -9,6 +9,7 @@ import type { UserCardPage } from '@instagram/shared'
+ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+ import { Button } from '@/components/ui/button'
+ import { Dialog, DialogContent, DialogTitle, DialogClose } from '@/components/ui/dialog'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { getFollowersPage, getFollowingPage } from './profile.api'
+ 
+ interface DialogFollowListProps {
+@@ -25,6 +26,7 @@ export default function DialogFollowList({
+   initialPage,
+   tab,
+ }: DialogFollowListProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [items, setItems] = useState(initialPage?.items ?? [])
+   const [cursor, setCursor] = useState(initialPage?.nextCursor)
+@@ -62,17 +64,17 @@ export default function DialogFollowList({
+         {/* Заголовок */}
+         <DialogTitle asChild>
+           <h1
+-            aria-label={(followers ? 'Подписчики ' : 'Подписки ') + username}
++            aria-label={(followers ? t('Подписчики') + ' ' : t('Подписки') + ' ') + username}
+             className="flex h-12 shrink-0 items-center justify-center border-b font-semibold"
+           >
+-            {followers ? 'Подписчики' : 'Подписки'}
++            {followers ? t('Подписчики') : t('Подписки')}
+           </h1>
+         </DialogTitle>
+         <DialogClose asChild>
+           <Button
+             variant="ghost"
+             size="icon"
+-            aria-label="Закрыть"
++            aria-label={t('Закрыть')}
+             className="absolute top-0.5 left-2 size-11"
+           >
+             <ChevronLeft className="size-6 md:hidden" />
+@@ -108,12 +110,12 @@ export default function DialogFollowList({
+           ))}
+           {items.length === 0 && !cursor && !error && (
+             <p className="p-5 text-center">
+-              {followers ? 'Пока нет подписчиков.' : 'Пока нет подписок.'}
++              {followers ? t('Пока нет подписчиков.') : t('Пока нет подписок.')}
+             </p>
+           )}
+           {error && (
+             <p role="alert" className="p-3 text-center text-destructive">
+-              {error}
++              {t(error)}
+             </p>
+           )}
+           {(cursor || error) && (
+@@ -124,7 +126,7 @@ export default function DialogFollowList({
+               onClick={handleLoadMore}
+               disabled={saving}
+             >
+-              {error ? 'Повторить' : 'Показать ещё'}
++              {error ? t('Повторить') : t('Показать ещё')}
+             </Button>
+           )}
+         </div>
+diff --git a/apps/frontend/src/features/profile/EditProfileForm.tsx b/apps/frontend/src/features/profile/EditProfileForm.tsx
+index 503bef6..1dd6bbd 100644
+--- a/apps/frontend/src/features/profile/EditProfileForm.tsx
++++ b/apps/frontend/src/features/profile/EditProfileForm.tsx
+@@ -21,6 +21,7 @@ import { Progress } from '@/components/ui/progress'
+ import { Switch } from '@/components/ui/switch'
+ import { Textarea } from '@/components/ui/textarea'
+ import { getMediaUrl, uploadMedia } from '@/features/media/media.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { updateProfile } from './profile.api'
+ 
+@@ -51,6 +52,7 @@ interface EditProfileFormProps {
+ }
+ 
+ export default function EditProfileForm({ settings }: EditProfileFormProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [gender, setGender] = useState(settings.gender)
+   const [isPrivate, setIsPrivate] = useState(settings.isPrivate)
+@@ -95,7 +97,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+     if (selectedPhoto && !selectedPhoto.uploadedId) {
+       const media = await uploadMedia(selectedPhoto.file, 'AVATAR')
+       if (typeof media === 'string') {
+-        setError('Фото не загружено. ' + errorMessages[media])
++        setError(t('Фото не загружено.') + ' ' + t(errorMessages[media]))
+         return
+       }
+       nextAvatarId = media.mediaId
+@@ -105,7 +107,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+     if (code === 'USERNAME_TAKEN')
+       return setFieldError('username', { message: errorMessages[code] }, { shouldFocus: true })
+     if (code) return setError(errorMessages[code])
+-    toast.success('Сохранено')
++    toast.success(t('Сохранено'))
+     router.replace('/profile/' + data.username.toLowerCase())
+     router.refresh()
+   }
+@@ -122,7 +124,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+           {(previewUrl || avatarId) && (
+             <AvatarImage
+               src={previewUrl || (avatarId ? getMediaUrl(avatarId) : undefined)}
+-              alt={previewUrl ? 'Предпросмотр фото' : 'Фото профиля'}
++              alt={previewUrl ? t('Предпросмотр фото') : t('Фото профиля')}
+               className="object-cover"
+             />
+           )}
+@@ -149,7 +151,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+             htmlFor="avatar"
+             className="min-h-11 cursor-pointer rounded-lg text-sm font-semibold text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring md:min-h-9 md:bg-primary md:px-4 md:text-primary-foreground"
+           >
+-            Новое фото
++            {t('Новое фото')}
+           </Label>
+         </div>
+       </div>
+@@ -158,7 +160,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+           <div className="min-w-0 flex-1">
+             <p className="truncate">{selectedPhoto.file.name}</p>
+             <p className="text-xs text-muted-foreground">
+-              Фото применится после сохранения профиля.
++              {t('Фото применится после сохранения профиля.')}
+             </p>
+           </div>
+           <Button
+@@ -170,14 +172,14 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+               setError('')
+             }}
+           >
+-            Отмена
++            {t('Отмена')}
+           </Button>
+         </div>
+       )}
+-      {selectedPhoto && isSubmitting && <Progress aria-label="Загрузка фото" value={null} />}
++      {selectedPhoto && isSubmitting && <Progress aria-label={t('Загрузка фото')} value={null} />}
+       {/* Поля профиля */}
+       <div className="flex flex-col gap-2">
+-        <Label htmlFor="username">Имя пользователя</Label>
++        <Label htmlFor="username">{t('Имя пользователя')}</Label>
+         <Input
+           id="username"
+           className="h-12 rounded-xl px-4"
+@@ -188,12 +190,12 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+         />
+         {errors.username && (
+           <p id="username-error" role="alert" className="text-sm text-destructive">
+-            {errors.username.message}
++            {t(errors.username.message ?? '')}
+           </p>
+         )}
+       </div>
+       <div className="flex flex-col gap-2">
+-        <Label htmlFor="fullName">Имя и фамилия</Label>
++        <Label htmlFor="fullName">{t('Имя и фамилия')}</Label>
+         <Input
+           id="fullName"
+           className="h-12 rounded-xl px-4"
+@@ -204,12 +206,12 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+         />
+         {errors.fullName && (
+           <p id="name-error" role="alert" className="text-sm text-destructive">
+-            {errors.fullName.message}
++            {t(errors.fullName.message ?? '')}
+           </p>
+         )}
+       </div>
+       <div className="flex flex-col gap-2">
+-        <Label htmlFor="website">Сайт</Label>
++        <Label htmlFor="website">{t('Сайт')}</Label>
+         <Input
+           id="website"
+           type="url"
+@@ -221,12 +223,12 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+         />
+         {errors.website && (
+           <p id="website-error" role="alert" className="text-sm text-destructive">
+-            {errors.website.message}
++            {t(errors.website.message ?? '')}
+           </p>
+         )}
+       </div>
+       <div className="flex flex-col gap-2">
+-        <Label htmlFor="bio">О себе</Label>
++        <Label htmlFor="bio">{t('О себе')}</Label>
+         <Textarea
+           id="bio"
+           maxLength={150}
+@@ -237,13 +239,13 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+         />
+         {errors.bio && (
+           <p role="alert" className="text-sm text-destructive">
+-            {errors.bio.message}
++            {t(errors.bio.message ?? '')}
+           </p>
+         )}
+       </div>
+       {/* Приватность и пол */}
+       <div className="flex items-center justify-between rounded-2xl border p-4">
+-        <Label htmlFor="private">Закрытый аккаунт</Label>
++        <Label htmlFor="private">{t('Закрытый аккаунт')}</Label>
+         <Switch
+           id="private"
+           checked={isPrivate}
+@@ -254,7 +256,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+         />
+       </div>
+       <div className="flex flex-col gap-2">
+-        <Label htmlFor="gender">Пол</Label>
++        <Label htmlFor="gender">{t('Пол')}</Label>
+         <DropdownMenu>
+           <DropdownMenuTrigger asChild>
+             <Button
+@@ -264,7 +266,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+               className="h-12 justify-between rounded-xl px-4"
+               disabled={isSubmitting}
+             >
+-              {genders.find((el) => el.id === gender)?.label}
++              {t(genders.find((el) => el.id === gender)?.label ?? '')}
+               <ChevronDown />
+             </Button>
+           </DropdownMenuTrigger>
+@@ -277,19 +279,19 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+                   setGender(el.id)
+                 }}
+               >
+-                {el.label}
++                {t(el.label)}
+               </DropdownMenuItem>
+             ))}
+           </DropdownMenuContent>
+         </DropdownMenu>
+         <p className="text-xs text-muted-foreground">
+-          Эта информация не будет показываться в вашем общедоступном профиле.
++          {t('Эта информация не будет показываться в вашем общедоступном профиле.')}
+         </p>
+       </div>
+       {/* Сохранение */}
+       {error && (
+         <p role="alert" className="text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       <Button
+@@ -297,7 +299,7 @@ export default function EditProfileForm({ settings }: EditProfileFormProps) {
+         className="h-11 rounded-full text-sm font-semibold md:w-56 md:self-end"
+         disabled={isSubmitting}
+       >
+-        {isSubmitting ? 'Сохранение…' : 'Сохранить'}
++        {isSubmitting ? t('Сохранение…') : t('Сохранить')}
+       </Button>
+     </form>
+   )
+diff --git a/apps/frontend/src/features/profile/ProfileHeader.tsx b/apps/frontend/src/features/profile/ProfileHeader.tsx
+index 42d6e6e..e450686 100644
+--- a/apps/frontend/src/features/profile/ProfileHeader.tsx
++++ b/apps/frontend/src/features/profile/ProfileHeader.tsx
+@@ -1,4 +1,5 @@
+ import FollowButton from '@/features/access/FollowButton'
++import T from '@/features/preferences/T'
+ import CopyProfileLink from './CopyProfileLink'
+ import Link from 'next/link'
+ import type { Profile } from '@instagram/shared'
+@@ -40,7 +41,10 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
+             className="hidden shrink-0 md:inline-flex md:size-9"
+             asChild
+           >
+-            <Link href="/settings" aria-label="Настройки профиля">
++            <Link href="/settings">
++              <span className="sr-only">
++                <T text="Настройки профиля" />
++              </span>
+               <Settings className="size-6" />
+             </Link>
+           </Button>
+@@ -54,7 +58,7 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
+               <Badge variant="outline" className="border-0 px-0 text-sm font-semibold">
+                 {el.count}
+               </Badge>{' '}
+-              {el.label}
++              <T text={el.label} />
+             </>
+           )
+           const className =
+@@ -94,17 +98,24 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
+             className="min-h-11 flex-1 font-semibold whitespace-normal"
+             asChild
+           >
+-            <Link href="/settings/profile">Редактировать профиль</Link>
++            <Link href="/settings/profile">
++              <T text="Редактировать профиль" />
++            </Link>
+           </Button>
+           <Button
+             variant="secondary"
+             className="min-h-11 flex-1 font-semibold whitespace-normal"
+             asChild
+           >
+-            <Link href="/archive">Посмотреть архив</Link>
++            <Link href="/archive">
++              <T text="Посмотреть архив" />
++            </Link>
+           </Button>
+           <Button variant="secondary" size="icon" className="size-11 shrink-0" asChild>
+-            <Link href="/saved" aria-label="Сохранённое">
++            <Link href="/saved">
++              <span className="sr-only">
++                <T text="Сохранённое" />
++              </span>
+               <Bookmark className="size-5" />
+             </Link>
+           </Button>
+@@ -112,7 +123,9 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
+       )}
+       {profile.isOwner && profile.isPrivate && (
+         <Button asChild variant="ghost" className="col-span-2 min-h-11">
+-          <Link href="/follow-requests">Запросы на подписку</Link>
++          <Link href="/follow-requests">
++            <T text="Запросы на подписку" />
++          </Link>
+         </Button>
+       )}
+       {/* Подписка */}
+diff --git a/apps/frontend/src/features/profile/ProfileScreen.tsx b/apps/frontend/src/features/profile/ProfileScreen.tsx
+index a6c5f25..f69b678 100644
+--- a/apps/frontend/src/features/profile/ProfileScreen.tsx
++++ b/apps/frontend/src/features/profile/ProfileScreen.tsx
+@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
+ import { Lock } from 'lucide-react'
+ import Link from 'next/link'
+ import { Button } from '@/components/ui/button'
++import T from '@/features/preferences/T'
+ import DialogFollowList from './DialogFollowList'
+ import ProfileTabs from './ProfileTabs'
+ import {
+@@ -58,9 +59,11 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
+             aria-hidden
+           />
+           <div>
+-            <h2 className="font-semibold">Это закрытый профиль</h2>
++            <h2 className="font-semibold">
++              <T text="Это закрытый профиль" />
++            </h2>
+             <p className="text-muted-foreground">
+-              Подпишитесь на этого пользователя, чтобы видеть его фото и видео.
++              <T text="Подпишитесь на этого пользователя, чтобы видеть его фото и видео." />
+             </p>
+             {list && (
+               <Button asChild variant="outline" className="mt-3 min-h-11">
+@@ -69,7 +72,7 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
+                     '/profile/' + profile.username + (activeTab === 'reels' ? '?tab=reels' : '')
+                   }
+                 >
+-                  Вернуться к профилю
++                  <T text="Вернуться к профилю" />
+                 </Link>
+               </Button>
+             )}
+diff --git a/apps/frontend/src/features/profile/ProfileTabs.tsx b/apps/frontend/src/features/profile/ProfileTabs.tsx
+index 47ceb1a..5f6679e 100644
+--- a/apps/frontend/src/features/profile/ProfileTabs.tsx
++++ b/apps/frontend/src/features/profile/ProfileTabs.tsx
+@@ -7,6 +7,7 @@ import { Grid3x3, Clapperboard, Copy, Play, Image as ImageIcon } from 'lucide-re
+ import type { GridPage } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
+ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { getProfilePostsPage, getProfileReelsPage } from './profile.api'
+ 
+ interface ProfileTabsProps {
+@@ -16,6 +17,7 @@ interface ProfileTabsProps {
+ }
+ 
+ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [items, setItems] = useState(initialPage?.items ?? [])
+   const [cursor, setCursor] = useState(initialPage?.nextCursor)
+@@ -48,10 +50,10 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
+       {/* Вкладки */}
+       <TabsList
+         variant="line"
+-        aria-label="Материалы профиля"
++        aria-label={t('Материалы профиля')}
+         className="w-full border-b group-data-horizontal/tabs:h-13"
+       >
+-        <TabsTrigger value="posts" aria-label="Публикации" className="md:max-w-40">
++        <TabsTrigger value="posts" aria-label={t('Публикации')} className="md:max-w-40">
+           <Grid3x3 className="size-6" />
+         </TabsTrigger>
+         <TabsTrigger value="reels" aria-label="Reels" className="md:max-w-40">
+@@ -66,7 +68,7 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
+               <Link
+                 key={el.id}
+                 href={(reels ? '/reels/' : '/p/') + el.id}
+-                aria-label={reels ? 'Reel' : 'Публикация'}
++                aria-label={reels ? 'Reel' : t('Публикация')}
+                 className="relative aspect-square overflow-hidden bg-muted hover:opacity-80 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring"
+               >
+                 {el.mediaKind === 'VIDEO' ? (
+@@ -111,13 +113,13 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
+               <ImageIcon className="size-16 rounded-full border p-4" />
+             )}
+             <p className="text-xl font-bold">
+-              {reels ? 'Пока нет Reels.' : 'Пока нет публикаций.'}
++              {reels ? t('Пока нет Reels.') : t('Пока нет публикаций.')}
+             </p>
+           </div>
+         )}
+         {error && (
+           <p role="alert" className="pt-5 text-center text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+         {(cursor || error) && (
+@@ -128,7 +130,7 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
+             disabled={saving}
+             onClick={handleLoadMore}
+           >
+-            {error ? 'Повторить' : 'Показать ещё'}
++            {error ? t('Повторить') : t('Показать ещё')}
+           </Button>
+         )}
+       </TabsContent>
+diff --git a/apps/frontend/src/features/search/SearchBox.tsx b/apps/frontend/src/features/search/SearchBox.tsx
+index b785680..9cdc884 100644
+--- a/apps/frontend/src/features/search/SearchBox.tsx
++++ b/apps/frontend/src/features/search/SearchBox.tsx
+@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
+ import { Label } from '@/components/ui/label'
+ import { Skeleton } from '@/components/ui/skeleton'
+ import { getMediaUrl } from '@/features/media/media.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import SearchHistory from './SearchHistory'
+ import { searchUsers } from './search.api'
+ 
+@@ -23,6 +24,7 @@ interface SearchBoxProps {
+ }
+ 
+ export default function SearchBox({ initialHistory }: SearchBoxProps) {
++  const { t } = useText()
+   const input = useRef<HTMLInputElement>(null)
+   const [initialItems, setInitialItems] = useState(initialHistory)
+   const [query, setQuery] = useState('')
+@@ -78,16 +80,16 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
+   }
+ 
+   return (
+-    <section role="search" aria-label="Поиск по аккаунтам" className="grid min-w-0 gap-4">
++    <section role="search" aria-label={t('Поиск по аккаунтам')} className="grid min-w-0 gap-4">
+       <form className="relative flex items-center" onSubmit={handleSubmit}>
+         <Label htmlFor="search-users" className="sr-only">
+-          Поиск пользователей
++          {t('Поиск пользователей')}
+         </Label>
+         <Button
+           type="submit"
+           variant="ghost"
+           size="icon"
+-          aria-label="Найти"
++          aria-label={t('Найти')}
+           disabled={!text || saving}
+           className="absolute left-1 size-11 text-muted-foreground"
+         >
+@@ -98,7 +100,7 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
+           type="search"
+           id="search-users"
+           aria-invalid={currentResult?.users === null}
+-          placeholder="Имя или имя пользователя"
++          placeholder={t('Имя или имя пользователя')}
+           autoComplete="off"
+           enterKeyHint="search"
+           maxLength={100}
+@@ -111,7 +113,7 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
+             type="button"
+             variant="ghost"
+             size="icon"
+-            aria-label="Очистить запрос"
++            aria-label={t('Очистить запрос')}
+             className="absolute right-1 size-11 text-muted-foreground"
+             onClick={() => handleSelect('')}
+           >
+@@ -121,18 +123,18 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
+       </form>
+       {saveFailed && (
+         <p role="alert" className="text-sm text-destructive">
+-          Не удалось сохранить запрос в историю.
++          {t('Не удалось сохранить запрос в историю.')}
+         </p>
+       )}
+       {!text && saving && (
+         <p role="status" className="text-sm text-muted-foreground">
+-          Обновляем историю…
++          {t('Обновляем историю…')}
+         </p>
+       )}
+       {!text && !saving && <SearchHistory initialItems={initialItems} onSelect={handleSelect} />}
+       {text && !currentResult && (
+         <div role="status" className="flex items-center gap-3 rounded-lg border p-3">
+-          <span className="sr-only">Ищем пользователей…</span>
++          <span className="sr-only">{t('Ищем пользователей…')}</span>
+           <Skeleton
+             aria-hidden="true"
+             className="size-10 rounded-full motion-reduce:animate-none"
+@@ -143,10 +145,10 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
+       {currentResult?.users === null && (
+         <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+           <p role="alert" className="flex-1 text-sm text-destructive">
+-            Не удалось выполнить поиск.
++            {t('Не удалось выполнить поиск.')}
+           </p>
+           <Button type="button" variant="outline" className="min-h-11" onClick={handleRetry}>
+-            Повторить поиск
++            {t('Повторить поиск')}
+           </Button>
+         </div>
+       )}
+@@ -155,11 +157,11 @@ export default function SearchBox({ initialHistory }: SearchBoxProps) {
+           role="status"
+           className="rounded-lg border border-dashed px-3 py-5 text-center text-sm text-muted-foreground"
+         >
+-          Ничего не найдено.
++          {t('Ничего не найдено.')}
+         </p>
+       )}
+       {currentResult?.users && currentResult.users.length > 0 && (
+-        <ul aria-label="Результаты поиска" className="divide-y rounded-xl border px-3">
++        <ul aria-label={t('Результаты поиска')} className="divide-y rounded-xl border px-3">
+           {currentResult.users.map((el) => (
+             <li key={el.id}>
+               <Link
+diff --git a/apps/frontend/src/features/search/SearchHistory.tsx b/apps/frontend/src/features/search/SearchHistory.tsx
+index 4aa5606..c8d4cd9 100644
+--- a/apps/frontend/src/features/search/SearchHistory.tsx
++++ b/apps/frontend/src/features/search/SearchHistory.tsx
+@@ -14,6 +14,7 @@ import {
+ } from '@/components/ui/alert-dialog'
+ import { Button } from '@/components/ui/button'
+ import { Skeleton } from '@/components/ui/skeleton'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { clearSearchHistory, deleteSearch, getSearchHistory } from './search.api'
+ 
+@@ -23,6 +24,7 @@ interface SearchHistoryProps {
+ }
+ 
+ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryProps) {
++  const { t } = useText()
+   const heading = useRef<HTMLHeadingElement>(null)
+   const trigger = useRef<HTMLButtonElement>(null)
+   const [items, setItems] = useState(initialItems)
+@@ -88,7 +90,7 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
+     <section aria-labelledby="search-history-heading" className="min-w-0 rounded-xl border p-3">
+       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-2">
+         <h2 id="search-history-heading" ref={heading} tabIndex={-1} className="font-semibold">
+-          История поиска
++          {t('История поиска')}
+         </h2>
+         {items && items.length > 0 && (
+           <Button
+@@ -98,13 +100,13 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
+             disabled={pendingIds.length > 0}
+             onClick={(event) => handleOpenClear(event.currentTarget)}
+           >
+-            Очистить всё
++            {t('Очистить всё')}
+           </Button>
+         )}
+       </div>
+       {items === undefined && (
+         <div role="status" className="flex items-center gap-3 px-2 py-3">
+-          <span className="sr-only">Загружаем историю…</span>
++          <span className="sr-only">{t('Загружаем историю…')}</span>
+           <Skeleton aria-hidden="true" className="size-5 rounded-full motion-reduce:animate-none" />
+           <Skeleton aria-hidden="true" className="h-4 w-32 motion-reduce:animate-none" />
+         </div>
+@@ -112,23 +114,23 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
+       {items === null && (
+         <div className="flex flex-wrap items-center gap-2 px-2 py-2">
+           <p role="alert" className="text-sm text-destructive">
+-            Не удалось загрузить историю.
++            {t('Не удалось загрузить историю.')}
+           </p>
+           <Button type="button" variant="outline" className="min-h-11" onClick={handleRetry}>
+-            Повторить
++            {t('Повторить')}
+           </Button>
+         </div>
+       )}
+       {!open && error && (
+         <p role="alert" className="px-2 py-2 text-sm text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+       {items?.length === 0 && (
+-        <p className="px-2 py-3 text-sm text-muted-foreground">История поиска пуста.</p>
++        <p className="px-2 py-3 text-sm text-muted-foreground">{t('История поиска пуста.')}</p>
+       )}
+       {items && items.length > 0 && (
+-        <ul aria-label="Недавние запросы" className="divide-y">
++        <ul aria-label={t('Недавние запросы')} className="divide-y">
+           {items.map((el) => (
+             <li key={el.id} className="flex min-w-0 items-center gap-2 py-1">
+               <Button
+@@ -144,7 +146,7 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
+                 type="button"
+                 variant="ghost"
+                 size="icon"
+-                aria-label={'Удалить запрос «' + el.query + '»'}
++                aria-label={t('Удалить запрос «{query}»', { query: el.query })}
+                 aria-disabled={pendingIds.includes(el.id)}
+                 className="size-11 shrink-0 text-muted-foreground aria-disabled:opacity-50"
+                 onClick={(event) => handleRemove(el.id, event.currentTarget)}
+@@ -173,17 +175,19 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
+           }}
+         >
+           <AlertDialogHeader>
+-            <AlertDialogTitle>Очистить историю поиска?</AlertDialogTitle>
+-            <AlertDialogDescription>Все недавние запросы будут удалены.</AlertDialogDescription>
++            <AlertDialogTitle>{t('Очистить историю поиска?')}</AlertDialogTitle>
++            <AlertDialogDescription>
++              {t('Все недавние запросы будут удалены.')}
++            </AlertDialogDescription>
+           </AlertDialogHeader>
+           {error && (
+             <p role="alert" className="text-sm text-destructive">
+-              {error}
++              {t(error)}
+             </p>
+           )}
+           <AlertDialogFooter>
+             <AlertDialogCancel disabled={saving} className="min-h-11">
+-              Отмена
++              {t('Отмена')}
+             </AlertDialogCancel>
+             <Button
+               type="button"
+@@ -192,7 +196,7 @@ export default function SearchHistory({ initialItems, onSelect }: SearchHistoryP
+               disabled={saving}
+               onClick={handleClear}
+             >
+-              {saving ? 'Сохраняем…' : 'Очистить'}
++              {saving ? t('Сохраняем…') : t('Очистить')}
+             </Button>
+           </AlertDialogFooter>
+         </AlertDialogContent>
+diff --git a/apps/frontend/src/features/stories-reels/CreateStoryReel.tsx b/apps/frontend/src/features/stories-reels/CreateStoryReel.tsx
+index f0136e6..e45ac70 100644
+--- a/apps/frontend/src/features/stories-reels/CreateStoryReel.tsx
++++ b/apps/frontend/src/features/stories-reels/CreateStoryReel.tsx
+@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
+ import { Textarea } from '@/components/ui/textarea'
+ import MediaPicker from '@/features/media/MediaPicker'
+ import DialogDiscardPost from '@/features/posts/DialogDiscardPost'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { createReel, createStory } from './stories-reels.api'
+ 
+@@ -30,6 +31,7 @@ interface CreateStoryReelProps {
+ }
+ 
+ export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [file, setFile] = useState<UploadedMedia>()
+   const [confirm, setConfirm] = useState(false)
+@@ -74,18 +76,18 @@ export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
+         >
+           <DialogHeader className="flex h-12 flex-row items-center justify-center border-b">
+             <DialogTitle asChild className="text-base">
+-              <h1 aria-label={isStory ? 'Создать историю' : 'Создать Reel'}>
+-                {isStory ? 'Создание истории' : 'Создание Reel'}
++              <h1 aria-label={isStory ? t('Создать историю') : t('Создать Reel')}>
++                {isStory ? t('Создание истории') : t('Создание Reel')}
+               </h1>
+             </DialogTitle>
+             <DialogDescription className="sr-only">
+-              {isStory ? 'Фото или видео до 60 секунд' : 'Видео до 90 секунд'}
++              {isStory ? t('Фото или видео до 60 секунд') : t('Видео до 90 секунд')}
+             </DialogDescription>
+             <Button
+               variant="ghost"
+               size="icon"
+               className="absolute right-1 size-11"
+-              aria-label="Закрыть"
++              aria-label={t('Закрыть')}
+               onClick={handleClose}
+               disabled={isSubmitting}
+             >
+@@ -109,23 +111,23 @@ export default function CreateStoryReel({ purpose }: CreateStoryReelProps) {
+             </div>
+             {file && !isStory && (
+               <>
+-                <Label htmlFor="caption">Подпись</Label>
++                <Label htmlFor="caption">{t('Подпись')}</Label>
+                 <Textarea id="caption" readOnly={isSubmitting} {...register('caption')} />
+                 {errors.caption && (
+                   <p role="alert" className="text-destructive">
+-                    {errors.caption.message}
++                    {t(errors.caption.message ?? '')}
+                   </p>
+                 )}
+               </>
+             )}
+             {error && (
+               <p role="alert" className="text-destructive">
+-                {error}
++                {t(error)}
+               </p>
+             )}
+             {file && (
+               <Button type="submit" disabled={isSubmitting} className="h-11 font-semibold md:h-9">
+-                {isSubmitting ? 'Публикация…' : 'Поделиться'}
++                {isSubmitting ? t('Публикация…') : t('Поделиться')}
+               </Button>
+             )}
+           </form>
+diff --git a/apps/frontend/src/features/stories-reels/DeleteDialog.tsx b/apps/frontend/src/features/stories-reels/DeleteDialog.tsx
+index adabfbd..280927b 100644
+--- a/apps/frontend/src/features/stories-reels/DeleteDialog.tsx
++++ b/apps/frontend/src/features/stories-reels/DeleteDialog.tsx
+@@ -13,6 +13,7 @@ import {
+   AlertDialogTrigger,
+ } from '@/components/ui/alert-dialog'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { deleteReel, deleteStory } from './stories-reels.api'
+ 
+@@ -24,6 +25,7 @@ interface DeleteDialogProps {
+ }
+ 
+ export default function DeleteDialog({ id, type, onDeleted, onPause }: DeleteDialogProps) {
++  const { t } = useText()
+   const [open, setOpen] = useState(false)
+   const [saving, setSaving] = useState(false)
+   const [error, setError] = useState('')
+@@ -48,25 +50,27 @@ export default function DeleteDialog({ id, type, onDeleted, onPause }: DeleteDia
+   return (
+     <AlertDialog open={open} onOpenChange={handleOpen}>
+       <AlertDialogTrigger asChild>
+-        <Button variant="ghost" size="icon" aria-label="Ещё" className="size-11">
++        <Button variant="ghost" size="icon" aria-label={t('Ещё')} className="size-11">
+           <Ellipsis className="size-6" />
+         </Button>
+       </AlertDialogTrigger>
+       <AlertDialogContent>
+         <AlertDialogHeader>
+           <AlertDialogTitle>
+-            {type === 'STORY' ? 'Удалить историю?' : 'Удалить Reel?'}
++            {type === 'STORY' ? t('Удалить историю?') : t('Удалить Reel?')}
+           </AlertDialogTitle>
+-          <AlertDialogDescription>Восстановить публикацию будет нельзя.</AlertDialogDescription>
++          <AlertDialogDescription>
++            {t('Восстановить публикацию будет нельзя.')}
++          </AlertDialogDescription>
+         </AlertDialogHeader>
+         {error && (
+           <p role="alert" className="text-destructive">
+-            {error}
++            {t(error)}
+           </p>
+         )}
+         <AlertDialogFooter>
+           <AlertDialogCancel disabled={saving} className="h-11 md:h-9">
+-            Отмена
++            {t('Отмена')}
+           </AlertDialogCancel>
+           <Button
+             variant="destructive"
+@@ -74,7 +78,7 @@ export default function DeleteDialog({ id, type, onDeleted, onPause }: DeleteDia
+             disabled={saving}
+             onClick={handleDelete}
+           >
+-            {saving ? 'Удаление…' : 'Удалить'}
++            {saving ? t('Удаление…') : t('Удалить')}
+           </Button>
+         </AlertDialogFooter>
+       </AlertDialogContent>
+diff --git a/apps/frontend/src/features/stories-reels/LikeButton.tsx b/apps/frontend/src/features/stories-reels/LikeButton.tsx
+index cfd9d14..0f84dea 100644
+--- a/apps/frontend/src/features/stories-reels/LikeButton.tsx
++++ b/apps/frontend/src/features/stories-reels/LikeButton.tsx
+@@ -4,6 +4,7 @@ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
+ import { Heart } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { cn } from '@/lib/utils'
+ import { errorMessages } from '@/lib/error-messages'
+ import { toggleReelLike, toggleStoryLike } from './stories-reels.api'
+@@ -23,6 +24,7 @@ export default function LikeButton({
+   likeCount,
+   onUnavailable,
+ }: LikeButtonProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [liked, setLiked] = useState(initialLiked)
+   const [saving, setSaving] = useState(false)
+@@ -55,7 +57,7 @@ export default function LikeButton({
+         size="icon"
+         className="size-11"
+         aria-pressed={liked}
+-        aria-label={liked ? 'Убрать отметку «Нравится»' : 'Нравится'}
++        aria-label={liked ? t('Убрать отметку «Нравится»') : t('Нравится')}
+         disabled={saving}
+         onClick={handleLike}
+       >
+@@ -64,7 +66,7 @@ export default function LikeButton({
+       {count !== undefined && <span className="text-xs">{count}</span>}
+       {error && (
+         <p role="alert" className="text-destructive">
+-          {error}
++          {t(error)}
+         </p>
+       )}
+     </div>
+diff --git a/apps/frontend/src/features/stories-reels/StoryArchive.tsx b/apps/frontend/src/features/stories-reels/StoryArchive.tsx
+index eace977..069a2b1 100644
+--- a/apps/frontend/src/features/stories-reels/StoryArchive.tsx
++++ b/apps/frontend/src/features/stories-reels/StoryArchive.tsx
+@@ -3,6 +3,7 @@
+ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
+ import type { StoryPage } from '@instagram/shared'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { Button } from '@/components/ui/button'
+ import {
+@@ -24,6 +25,7 @@ interface StoryArchiveProps {
+ }
+ 
+ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const [ready, setReady] = useState(false)
+   const initial = {
+@@ -79,10 +81,10 @@ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
+     >
+       <TabsList variant="line" className="h-11 w-full border-b">
+         <TabsTrigger value="posts" className="md:max-w-40">
+-          Публикации
++          {t('Публикации')}
+         </TabsTrigger>
+         <TabsTrigger value="stories" className="md:max-w-40">
+-          Истории
++          {t('Истории')}
+         </TabsTrigger>
+       </TabsList>
+       <TabsContent value="stories" className="grid gap-3">
+@@ -91,7 +93,7 @@ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
+             <Button
+               key={el.id}
+               variant="ghost"
+-              aria-label="Открыть историю"
++              aria-label={t('Открыть историю')}
+               className="relative aspect-[9/16] h-auto w-full overflow-hidden rounded-none bg-black p-0 hover:bg-black"
+               onClick={() => setSelected(el.id)}
+             >
+@@ -126,31 +128,31 @@ export default function StoryArchive({ initialPage }: StoryArchiveProps) {
+           ))}
+         </div>
+         {!error && items.length === 0 && (
+-          <p className="py-12 text-center">В архиве пока нет историй.</p>
++          <p className="py-12 text-center">{t('В архиве пока нет историй.')}</p>
+         )}
+         {error && (
+           <p role="alert" className="text-destructive">
+-            {errorMessages.SERVER_ERROR}
++            {t(errorMessages.SERVER_ERROR)}
+           </p>
+         )}
+         {(cursor || error) && (
+           <Button variant="ghost" disabled={loading} onClick={handleLoadMore}>
+-            {loading && 'Загрузка…'}
+-            {!loading && (error ? 'Повторить' : 'Показать ещё')}
++            {loading && t('Загрузка…')}
++            {!loading && (error ? t('Повторить') : t('Показать ещё'))}
+           </Button>
+         )}
+         {story && (
+           <Dialog open onOpenChange={(open) => !open && setSelected('')}>
+             <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[430px] [&_video]:max-h-[65dvh]">
+               <DialogHeader>
+-                <DialogTitle>История</DialogTitle>
++                <DialogTitle>{t('История')}</DialogTitle>
+                 <DialogDescription>
+                   {new Date(story.createdAt).toLocaleDateString(
+                     document.documentElement.lang || undefined,
+                   )}
+                 </DialogDescription>
+               </DialogHeader>
+-              <MediaView mediaId={story.mediaId} kind={story.mediaKind} alt="История" />
++              <MediaView mediaId={story.mediaId} kind={story.mediaKind} alt={t('История')} />
+               <div className="flex justify-between">
+                 <StoryViewers storyId={story.id} />
+                 <DeleteDialog id={story.id} type="STORY" onDeleted={handleDelete} />
+diff --git a/apps/frontend/src/features/stories-reels/StoryViewer.tsx b/apps/frontend/src/features/stories-reels/StoryViewer.tsx
+index d3ad9a5..c6378c1 100644
+--- a/apps/frontend/src/features/stories-reels/StoryViewer.tsx
++++ b/apps/frontend/src/features/stories-reels/StoryViewer.tsx
+@@ -8,6 +8,7 @@ import type { Story } from '@instagram/shared'
+ import { Button } from '@/components/ui/button'
+ import { Progress } from '@/components/ui/progress'
+ import { getMediaUrl } from '@/features/media/media.api'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import DeleteDialog from './DeleteDialog'
+ import LikeButton from './LikeButton'
+@@ -21,6 +22,7 @@ interface StoryViewerProps {
+ }
+ 
+ export default function StoryViewer({ stories, isOwner }: StoryViewerProps) {
++  const { t } = useText()
+   const [mounted, setMounted] = useState(false)
+   const [current, setCurrent] = useState(stories.find((el) => !el.seen)?.id ?? stories[0].id)
+   const story = stories.find((el) => el.id === current) ?? stories[0]
+@@ -33,7 +35,9 @@ export default function StoryViewer({ stories, isOwner }: StoryViewerProps) {
+       ref={handleMount}
+       className="grid h-dvh place-items-center dark bg-black text-foreground md:bg-popover"
+     >
+-      <h1 className="sr-only">Истории {story.author.username}</h1>
++      <h1 className="sr-only">
++        {t('Истории')} {story.author.username}
++      </h1>
+       {mounted && (
+         <StoryPlayer
+           key={story.id}
+@@ -53,6 +57,7 @@ interface StoryPlayerProps extends StoryViewerProps {
+ }
+ 
+ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
++  const { t } = useText()
+   const router = useRouter()
+   const video = useRef<HTMLVideoElement>(null)
+   const [progress, setProgress] = useState(0)
+@@ -138,7 +143,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+             src={src}
+             muted={muted}
+             playsInline
+-            aria-label="История"
++            aria-label={t('История')}
+             className="size-full object-contain"
+             onPlaying={handleReady}
+             onEnded={handleNext}
+@@ -153,7 +158,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+           <picture className="size-full">
+             <img
+               src={src}
+-              alt="История"
++              alt={t('История')}
+               draggable={false}
+               onLoad={handleReady}
+               onError={() => setError('Файл недоступен.')}
+@@ -172,7 +177,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+                 key={el.id}
+                 value={value}
+                 aria-valuenow={value}
+-                aria-label={'История ' + (position + 1)}
++                aria-label={t('История') + ' ' + (position + 1)}
+                 className="h-0.5 bg-primary-foreground/40 [&>div]:bg-primary-foreground"
+               />
+             )
+@@ -191,7 +196,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+               variant="ghost"
+               size="icon"
+               className="size-11"
+-              aria-label={muted ? 'Включить звук' : 'Выключить звук'}
++              aria-label={muted ? t('Включить звук') : t('Выключить звук')}
+               onClick={() => setMuted(!muted)}
+             >
+               {muted ? <VolumeX /> : <Volume2 />}
+@@ -201,7 +206,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+             variant="ghost"
+             size="icon"
+             className="size-11"
+-            aria-label={paused ? 'Продолжить' : 'Пауза'}
++            aria-label={paused ? t('Продолжить') : t('Пауза')}
+             onClick={() => setStopped(!stopped)}
+           >
+             {paused ? <Play /> : <Pause />}
+@@ -210,7 +215,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+             <DeleteDialog id={story.id} type="STORY" onPause={setDialog} onDeleted={handleClose} />
+           )}
+           <Button asChild variant="ghost" size="icon" className="size-11">
+-            <Link href="/" aria-label="Закрыть" prefetch={false}>
++            <Link href="/" aria-label={t('Закрыть')} prefetch={false}>
+               <X className="size-6" />
+             </Link>
+           </Button>
+@@ -221,7 +226,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+           className="absolute top-1/2 left-0 size-11"
+           variant="ghost"
+           size="icon"
+-          aria-label="Предыдущая история"
++          aria-label={t('Предыдущая история')}
+           onClick={() => onChange(previous.id)}
+         >
+           <ChevronLeft />
+@@ -232,7 +237,7 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+           className="absolute top-1/2 right-0 size-11"
+           variant="ghost"
+           size="icon"
+-          aria-label="Следующая история"
++          aria-label={t('Следующая история')}
+           onClick={handleNext}
+         >
+           <ChevronRight />
+@@ -240,8 +245,8 @@ function StoryPlayer({ story, stories, isOwner, onChange }: StoryPlayerProps) {
+       )}
+       <footer className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/40 p-2">
+         {isOwner && <StoryViewers storyId={story.id} onPause={setDialog} />}
+-        {!ready && !error && <p role="status">Загрузка…</p>}
+-        {error && <p role="alert">{error}</p>}
++        {!ready && !error && <p role="status">{t('Загрузка…')}</p>}
++        {error && <p role="alert">{t(error)}</p>}
+         <div className="ml-auto">
+           <LikeButton id={story.id} type="STORY" initialLiked={story.liked} />
+         </div>
+diff --git a/apps/frontend/src/features/stories-reels/StoryViewers.tsx b/apps/frontend/src/features/stories-reels/StoryViewers.tsx
+index ef58924..2843dd5 100644
+--- a/apps/frontend/src/features/stories-reels/StoryViewers.tsx
++++ b/apps/frontend/src/features/stories-reels/StoryViewers.tsx
+@@ -4,6 +4,7 @@ import { useState } from 'react'
+ import Link from 'next/link'
+ import { Users } from 'lucide-react'
+ import type { UserCardPage } from '@instagram/shared'
++import { useText } from '@/features/preferences/PreferencesProvider'
+ import { errorMessages } from '@/lib/error-messages'
+ import { Button } from '@/components/ui/button'
+ import {
+@@ -22,6 +23,7 @@ interface StoryViewersProps {
+ }
+ 
+ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
++  const { t } = useText()
+   const [open, setOpen] = useState(false)
+   const [page, setPage] = useState<UserCardPage | null>(null)
+   const [loading, setLoading] = useState(false)
+@@ -47,7 +49,7 @@ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
+   return (
+     <>
+       <Button variant="ghost" className="h-11" disabled={loading} onClick={() => handleLoad()}>
+-        <Users /> Кто посмотрел
++        <Users /> {t('Кто посмотрел')}
+       </Button>
+       <Dialog
+         open={open}
+@@ -58,8 +60,8 @@ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
+       >
+         <DialogContent className="max-h-[75dvh] overflow-y-auto sm:max-w-[400px]">
+           <DialogHeader>
+-            <DialogTitle className="text-center">Кто посмотрел</DialogTitle>
+-            <DialogDescription className="sr-only">Зрители вашей истории</DialogDescription>
++            <DialogTitle className="text-center">{t('Кто посмотрел')}</DialogTitle>
++            <DialogDescription className="sr-only">{t('Зрители вашей истории')}</DialogDescription>
+           </DialogHeader>
+           {page?.items.map((el) => (
+             <Link key={el.id} href={'/profile/' + el.username} className="flex items-center gap-3">
+@@ -67,11 +69,11 @@ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
+               <span className="min-w-0 truncate font-semibold">{el.username}</span>
+             </Link>
+           ))}
+-          {page?.items.length === 0 && <p>Пока нет просмотров.</p>}
+-          {loading && <p role="status">Загрузка…</p>}
++          {page?.items.length === 0 && <p>{t('Пока нет просмотров.')}</p>}
++          {loading && <p role="status">{t('Загрузка…')}</p>}
+           {error && (
+             <p role="alert" className="text-destructive">
+-              {errorMessages.SERVER_ERROR}
++              {t(errorMessages.SERVER_ERROR)}
+             </p>
+           )}
+           {(error || page?.nextCursor) && (
+@@ -80,7 +82,7 @@ export default function StoryViewers({ storyId, onPause }: StoryViewersProps) {
+               disabled={loading}
+               onClick={() => handleLoad(page?.nextCursor ?? undefined)}
+             >
+-              {error ? 'Повторить' : 'Показать ещё'}
++              {error ? t('Повторить') : t('Показать ещё')}
+             </Button>
+           )}
+         </DialogContent>
+diff --git a/e2e/translation.spec.ts b/e2e/translation.spec.ts
+new file mode 100644
+index 0000000..b537faa
+--- /dev/null
++++ b/e2e/translation.spec.ts
+@@ -0,0 +1,125 @@
++import { expect, test, type Page } from '@playwright/test'
++import { registerForTest } from './session.js'
++
++const png = Buffer.from(
++  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
++  'base64',
++)
++
++// Всё, что видит человек или читает программа экранного доступа.
++function getRussianTexts(page: Page) {
++  return page.evaluate(() => {
++    let found: string[] = []
++    for (const el of document.body.querySelectorAll('*')) {
++      if (el.closest('script, style')) continue
++      const own = [...el.childNodes].filter((item) => item.nodeType === Node.TEXT_NODE)
++      const texts = [
++        ...own.map((item) => item.textContent ?? ''),
++        ...['aria-label', 'placeholder', 'title', 'alt'].map((item) => el.getAttribute(item) ?? ''),
++      ]
++      found = [...found, ...texts.filter((item) => /[А-Яа-яЁё]/.test(item))]
++    }
++    // Названия языков в настройках не переводятся.
++    return [...new Set(found.map((el) => el.trim()))].filter((el) => el !== 'Русский')
++  })
++}
++
++test('[015-AC3] в английском интерфейсе не остаётся русских подписей', async ({
++  page,
++  browser,
++  baseURL,
++}) => {
++  test.setTimeout(180_000)
++  const owner = await registerForTest(page.request)
++  const friend = await browser.newContext({ baseURL })
++  const guest = await browser.newContext({ baseURL })
++  const cookie = [{ name: 'language', value: 'en', url: baseURL }]
++  await page.context().addCookies(cookie)
++  await guest.addCookies(cookie)
++  const left: Record<string, string[]> = {}
++  // Подписи чужих постов не переводятся, их список даёт сервер.
++  let captions: string[] = []
++  const check = async (name: string, target = page) => {
++    await target.waitForLoadState('networkidle')
++    const texts = (await getRussianTexts(target)).filter((el) => !captions.includes(el))
++    if (texts.length > 0) left[name] = texts
++  }
++  try {
++    const name = await registerForTest(friend.request)
++    const upload = async (purpose: string) => {
++      const result = await page.request.post('/api/media?purpose=' + purpose, {
++        data: png,
++        headers: { 'content-type': 'image/png' },
++      })
++      expect(result.status()).toBe(201)
++      return (await result.json()).mediaId as string
++    }
++    const mediaIds = [await upload('POST'), await upload('POST')]
++    const created = await page.request.post('/api/posts', { data: { mediaIds, caption: 'Hi' } })
++    const post = await created.json()
++    await page.request.post('/api/posts/' + post.id + '/comments', { data: { text: 'Nice' } })
++    const story = await page.request.post('/api/stories', {
++      data: { mediaId: await upload('STORY') },
++    })
++    expect(story.ok()).toBe(true)
++    const { id } = await (await friend.request.get('/api/profiles/' + owner)).json()
++    await friend.request.put('/api/follows/' + id)
++    await friend.request.put('/api/posts/' + post.id + '/like')
++
++    const feed = await (await page.request.get('/api/feed')).json()
++    captions = feed.items.map((el: { caption: string }) => el.caption)
++
++    for (const path of [
++      '/',
++      '/search',
++      '/explore',
++      '/saved',
++      '/reels',
++      '/create',
++      '/create/story',
++      '/create/reel',
++      '/archive',
++      '/archive/stories',
++      '/notifications',
++      '/direct',
++      '/settings',
++      '/settings/profile',
++      '/settings/password',
++      '/settings/preferences',
++      '/follow-requests',
++      '/p/' + post.id,
++      '/profile/' + owner,
++      '/profile/' + owner + '/followers',
++      '/profile/' + owner + '/following',
++      '/profile/' + owner + '?tab=reels',
++      '/profile/' + name,
++      '/stories/' + owner,
++      '/unknown-page',
++    ]) {
++      await page.goto(path)
++      await check(path)
++    }
++
++    // Ошибки форм и меню открываются действием.
++    await page.goto('/settings/password')
++    await page.waitForLoadState('networkidle')
++    await page.locator('form button[type="submit"]').click()
++    await check('ошибки пароля')
++    await page.goto('/p/' + post.id)
++    await page.waitForLoadState('networkidle')
++    await page.getByRole('button', { name: 'Post menu' }).locator('visible=true').first().click()
++    await check('меню поста')
++
++    const guestPage = await guest.newPage()
++    for (const path of ['/login', '/register']) {
++      await guestPage.goto(path)
++      await guestPage.waitForLoadState('networkidle')
++      await guestPage.locator('form button[type="submit"]').click()
++      await check(path, guestPage)
++    }
++    expect(left).toEqual({})
++  } finally {
++    await friend.close()
++    await guest.close()
++  }
++})
