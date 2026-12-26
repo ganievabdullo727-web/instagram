@@ -29,13 +29,13 @@
 - [x] 10. Админка `/admin` (жалобы, люди, статистика)
 - [x] 11. Своя функция: капсула времени в чате
 - [x] 12. Файлы больше 180 строк разделены, весь интерфейс переведён через `t()`, словарь по темам
-- [ ] 13. Проверка: check, e2e (213 зелёных), ПК и телефон готовы. Осталось push, Vercel, ключи Supabase
-- [ ] 14. Отчёт: чей код был нечистым, что добавлено, изменено, удалено, починено
+- [x] 13. check, e2e, ПК и телефон, push, Vercel. На сайте проверены чат, звонок, эфир, Reels
+- [x] 14. Отчёт: чей код был нечистым, что добавлено, изменено, удалено, починено
 
 ## Состояние
 
 - Код серверной и клиентской части написан. Юнит-тесты: сервер 280, клиент 114, зелёные.
-- Supabase: шеф должен принять условия на Vercel, потом `vercel install supabase --name instagram-auth --billing-plan free --prefix AUTH`. VAPID уже в Vercel.
+- Осталось: Supabase. Шеф принимает условия на Vercel, потом `vercel install supabase --name instagram-auth --billing-plan free --prefix AUTH` и имена переменных в `account/supabase.ts`. VAPID уже в Vercel. Админ ещё не выбран.
 - Env для Vercel: SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, DATABASE_URL_UNPOOLED.
 - Админ: `npm run make-admin -w @instagram/backend -- username`.
 
@@ -56,5 +56,5 @@ Dev 1: profile.service 238, access.service 222, ProfileHighlights 405, EditProfi
 
 ## Открытые вопросы
 
-- Видеозвонок после STUN: первая проверка не прошла, две следующие прошли. Причина не найдена.
+- Realtime на Vercel исправлен (0ec69b7): спящие серверы не отвечали. Между разными сетями без TURN звонок не проверен.
 - В рабочей базе остались тестовые аккаунты `smoke…`. Удалять только после ответа шефа.
