@@ -18,7 +18,7 @@ import {
 
 export { findUserId } from './sessions.js'
 
-function hashPassword(password: string) {
+export function hashPassword(password: string) {
   return argon2.hash(password, { type: argon2.argon2id })
 }
 

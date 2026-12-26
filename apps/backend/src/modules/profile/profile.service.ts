@@ -1,7 +1,7 @@
 import type { ErrorCode, Profile, ProfileSettings } from '@instagram/shared'
 import { prisma } from '../../lib/prisma.js'
 import { userCard } from '../../lib/user-card.js'
-import { canSeeContent, changePrivacy, notBlocked } from '../access/access.service.js'
+import { canSeeContent, changePrivacy, notAdmin, notBlocked } from '../access/access.service.js'
 import { checkMedia } from '../media/media.service.js'
 
 const settingsFields = {
@@ -86,7 +86,12 @@ export async function profileAccess(userId: string, username: string) {
 export async function getProfile(userId: string, username: string): Promise<Profile | ErrorCode> {
   // Ӯ маро блок кардааст — NOT_FOUND. Ман ӯро — профил бо тугмаи «Разблокировать».
   const owner = await prisma.user.findFirst({
-    where: { username, bannedAt: null, blocks: { none: { blockedId: userId } } },
+    where: {
+      username,
+      bannedAt: null,
+      blocks: { none: { blockedId: userId } },
+      ...notAdmin(userId),
+    },
     select: {
       ...userCard,
       blockedBy: { where: { blockerId: userId }, select: { blockerId: true } },

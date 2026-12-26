@@ -1,6 +1,12 @@
 // 001 · Аккаунт ва сеанс · Dev 1 · Abdullo
 // Дархостҳо аз браузер: даромадан, регистрация, парол ва баромадан.
-import type { ErrorCode, LoginInput, PasswordInput, RegisterInput } from '@instagram/shared'
+import type {
+  CurrentUser,
+  ErrorCode,
+  LoginInput,
+  PasswordInput,
+  RegisterInput,
+} from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
 export async function register(input: RegisterInput): Promise<ErrorCode | undefined> {
@@ -11,9 +17,10 @@ export async function register(input: RegisterInput): Promise<ErrorCode | undefi
   }
 }
 
-export async function login(input: LoginInput): Promise<ErrorCode | undefined> {
+export async function login(input: LoginInput): Promise<CurrentUser | ErrorCode> {
   try {
-    await api.post('/auth/login', input)
+    const { data } = await api.post<CurrentUser>('/auth/login', input)
+    return data
   } catch (error) {
     return getErrorCode(error)
   }

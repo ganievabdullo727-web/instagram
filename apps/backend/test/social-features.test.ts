@@ -172,3 +172,24 @@ it('эфир: обуначӣ хабар мегирад, танҳо соҳиб м
   await anna.agent.delete('/api/lives/' + live.id).expect(204)
   await boris.agent.get(path).expect(404)
 })
+
+it('админ дар байни одамон намоён нест: ҷустуҷӯ, профил, обуна, чат ва бинандагони Story', async () => {
+  const reader = await person('reader')
+  const { body: found } = await reader.agent
+    .get('/api/search/users')
+    .query({ q: admin.username })
+    .expect(200)
+  expect(found).toEqual([])
+  await reader.agent.get('/api/profiles/' + admin.username).expect(404)
+  await reader.agent.put('/api/follows/' + admin.id).expect(404)
+  await reader.agent.post('/api/direct').send({ userId: admin.id }).expect(403)
+
+  const story = await prisma.story.create({
+    data: { authorId: reader.id, mediaId: await addMedia(reader.id, 'STORY') },
+  })
+  await admin.agent.put(`/api/stories/${story.id}/view`).expect(204)
+  expect(await prisma.storyView.count({ where: { storyId: story.id } })).toBe(0)
+
+  // Худаш профили худро мебинад.
+  await admin.agent.get('/api/profiles/' + admin.username).expect(200)
+})

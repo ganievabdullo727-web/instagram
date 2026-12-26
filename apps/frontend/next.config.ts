@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source:
-          '/:path((?!api(?:/|$)|_next(?:/|$)|login/?$|register/?$|sw\\.js$|manifest\\.webmanifest$|icon-\\d+\\.png$|favicon\\.ico$).*)',
+          '/:path((?!api(?:/|$)|_next(?:/|$)|login/?$|register/?$|sw\\.js$|manifest\\.webmanifest$|icon-\\d+\\.png$|login-background\\.(?:mp4|jpg)$|favicon\\.ico$).*)',
         missing: [{ type: 'cookie' as const, key: 'session' }],
         destination: '/login',
         permanent: false,

@@ -1,8 +1,10 @@
+import GuestBackground from '@/features/account/GuestBackground'
 import RegisterScreen from '@/features/account/RegisterScreen'
+
 export default function RegisterPage() {
   return (
-    <main>
+    <GuestBackground>
       <RegisterScreen />
-    </main>
+    </GuestBackground>
   )
 }

@@ -30,9 +30,9 @@ export default function LoginScreen() {
 
   const onSubmit = async (data: LoginInput) => {
     setError('')
-    const code = await login(data)
-    if (code) return setError(errorMessages[code])
-    window.location.replace('/')
+    const result = await login(data)
+    if (typeof result === 'string') return setError(errorMessages[result])
+    window.location.replace(result.role === 'ADMIN' ? '/admin' : '/')
   }
 
   return (

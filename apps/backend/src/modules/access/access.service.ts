@@ -8,10 +8,16 @@ export function participants(a: string, b: string) {
   return a < b ? { firstUserId: a, secondUserId: b } : { firstUserId: b, secondUserId: a }
 }
 
-// Мо якдигарро блок накардаем ва админ ин одамро набастааст.
+// Админ танҳо барои админка аст: дар байни одамон намебарояд. Худаш худро мебинад.
+export function notAdmin(userId: string) {
+  return { OR: [{ role: 'USER' }, { id: userId }] } satisfies Prisma.UserWhereInput
+}
+
+// Мо якдигарро блок накардаем, админ ин одамро набастааст ва худаш админ нест.
 export function notBlocked(userId: string) {
   return {
     bannedAt: null,
+    AND: [notAdmin(userId)],
     blocks: { none: { blockedId: userId } },
     blockedBy: { none: { blockerId: userId } },
   } satisfies Prisma.UserWhereInput
