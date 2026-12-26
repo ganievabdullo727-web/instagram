@@ -12,7 +12,8 @@ import { makeCursor, olderThan, readCursor } from '../../lib/cursor.js'
 import { prisma } from '../../lib/prisma.js'
 import { canSendMessage, visibleAuthor } from '../access/access.service.js'
 import { checkMedia, deleteMediaFile } from '../media/media.service.js'
-import { isOnline, sendEvent } from '../notifications/notifications.events.js'
+import { isOnline, sendEvent, sendToUser } from '../notifications/notifications.events.js'
+import { deleteNote, getNotes, saveNote } from '../preview/preview.service.js'
 
 // 011 · Direct · Dev 3 · Daler
 // Имена, аргументы и ответ связаны с router и фронтендом.
@@ -321,4 +322,33 @@ export async function removeReaction(
   if (!message) return 'NOT_FOUND'
   const { count } = await prisma.messageReaction.deleteMany({ where: { messageId, userId } })
   if (count > 0) sendMessageEvent('REACTION', userId, message.partnerId, message.conversationId)
+}
+
+// Заметки хранит модуль preview · Dev 1. Direct добавляет к ним сигнал открытым страницам.
+export { getNotes }
+
+// Круг тех, кто видит заметку: подписка одобрена в обе стороны, как в getNotes.
+async function sendNoteEvent(userId: string) {
+  const friends = await prisma.user.findMany({
+    where: {
+      followers: { some: { status: 'ACCEPTED', followerId: userId } },
+      following: { some: { status: 'ACCEPTED', ownerId: userId } },
+    },
+    select: { id: true },
+  })
+  for (const el of friends) sendToUser(el.id, 'note', { userId })
+}
+
+// PUT /api/direct/notes
+// Новая заметка заменяет прежнюю и живёт 24 часа.
+export async function saveMyNote(userId: string, text: string) {
+  const note = await saveNote(userId, text)
+  await sendNoteEvent(userId)
+  return note
+}
+
+// DELETE /api/direct/notes
+export async function deleteMyNote(userId: string) {
+  await deleteNote(userId)
+  await sendNoteEvent(userId)
 }

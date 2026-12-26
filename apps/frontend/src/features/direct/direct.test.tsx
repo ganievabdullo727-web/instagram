@@ -6,8 +6,10 @@ import {
   getConversationById,
   getConversationsPage,
   getMessagesPage,
+  getNotes,
   getSharedPost,
   readMessages,
+  saveNote,
   sendMessage,
 } from './direct.api'
 import { listenEvents, socket } from '@/features/notifications/live-events'
@@ -68,6 +70,7 @@ function setVisibility(state: 'visible' | 'hidden') {
 }
 
 beforeEach(() => {
+  vi.mocked(getNotes).mockResolvedValue({ own: null, items: [] })
   vi.mocked(getSharedPost).mockResolvedValue('NOT_READY')
   Element.prototype.scrollTo = vi.fn()
   vi.mocked(listenEvents).mockReturnValue(() => {})
@@ -177,4 +180,24 @@ test('[011-AC12] запоздавший ответ не возвращает «�
   }
   await act(async () => answer({ ...conversation, online: true }))
   expect(screen.queryByText(/В сети/)).toBeNull()
+})
+
+test('[011] отказ сохраняет текст заметки, успех показывает её над чатами', async () => {
+  open([])
+  fireEvent.click(await screen.findByRole('button', { name: 'Добавить заметку' }))
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Текст заметки' })
+  const share = screen.getByRole<HTMLButtonElement>('button', { name: 'Поделиться' })
+  expect(share.disabled).toBe(true)
+  fireEvent.change(input, { target: { value: 'Утро в горах' } })
+  vi.mocked(saveNote).mockResolvedValueOnce('SERVER_ERROR')
+  fireEvent.click(share)
+  expect((await screen.findByRole('alert')).textContent).toContain('Что-то пошло не так')
+  expect(input.value).toBe('Утро в горах')
+
+  const expiresAt = new Date(Date.now() + 60_000).toISOString()
+  vi.mocked(saveNote).mockResolvedValueOnce({ user: partner, text: 'Утро в горах', expiresAt })
+  fireEvent.click(share)
+  const mine = await screen.findByRole('button', { name: 'Изменить заметку' })
+  expect(mine.textContent).toContain('Утро в горах')
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

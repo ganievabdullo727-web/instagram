@@ -36,7 +36,6 @@ function getPreview(message: Message, userId: string, t: TranslateText) {
 
 interface ConversationsListProps {
   initialPage: ConversationPage | null
-  showNotes?: boolean
   user: CurrentUser
   activeId?: string
   version: number
@@ -44,7 +43,6 @@ interface ConversationsListProps {
 
 export default function ConversationsList({
   initialPage,
-  showNotes = false,
   user,
   activeId,
   version,
@@ -125,8 +123,9 @@ export default function ConversationsList({
           </Button>
         </DialogNewChat>
       </header>
-      <Title className="border-b px-4 py-2 text-sm font-semibold">{t('Сообщения')}</Title>
-      {showNotes && <DirectNotes key={user.id} user={user} />}
+      {/* Заметки */}
+      <DirectNotes key={user.id} user={user} />
+      <Title className="px-4 py-2 text-base font-semibold">{t('Сообщения')}</Title>
       {/* Диалоги */}
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {items.map((el) => (

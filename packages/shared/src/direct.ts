@@ -41,3 +41,7 @@ export type TypingEvent = { conversationId: string; userId: string }
 
 // Хотя бы одно поле должно быть заполнено.
 export type SendMessageInput = { text?: string; mediaId?: string; postId?: string }
+
+// Короткая заметка над списком чатов. Живёт 24 часа, видна взаимным подпискам.
+export type Note = { user: UserCard; text: string; expiresAt: string }
+export type NoteList = { own: Note | null; items: Note[] }

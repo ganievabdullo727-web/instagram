@@ -7,12 +7,15 @@ import { sendError } from '../../lib/send-error.js'
 import { cursorQuery, getField } from '../../lib/validation.js'
 import {
   deleteMessage,
+  deleteMyNote,
   getConversation,
   getConversations,
   getMessages,
   openConversation,
+  getNotes,
   readMessages,
   removeReaction,
+  saveMyNote,
   sendMessage,
   setReaction,
 } from './direct.service.js'
@@ -32,7 +35,26 @@ const emojiPattern =
   /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*$/u
 const reactionBody = z.object({ emoji: z.string().max(16).regex(emojiPattern) })
 
+const noteBody = z.object({ text: z.string().trim().min(1).max(60) })
+
 export const directRouter = Router()
+
+// Заметки стоят раньше /direct/:conversationId, иначе слово notes считалось бы номером диалога.
+directRouter.get('/direct/notes', async (_request, response) => {
+  response.json(await getNotes(getUserId(response)))
+})
+
+directRouter.put('/direct/notes', async (request, response) => {
+  const body = noteBody.safeParse(request.body)
+  if (!body.success) return sendError(response, 'VALIDATION', getField(body.error))
+
+  response.json(await saveMyNote(getUserId(response), body.data.text))
+})
+
+directRouter.delete('/direct/notes', async (_request, response) => {
+  await deleteMyNote(getUserId(response))
+  response.status(204).end()
+})
 
 directRouter.get('/direct', async (request, response) => {
   const query = cursorQuery.safeParse(request.query)

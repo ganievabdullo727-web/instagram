@@ -6,6 +6,8 @@ import type {
   ErrorCode,
   Message,
   MessagePage,
+  Note,
+  NoteList,
   Post,
   SendMessageInput,
   UserCard,
@@ -117,6 +119,33 @@ export async function setReaction(
 export async function removeReaction(messageId: string): Promise<ErrorCode | undefined> {
   try {
     await api.delete(`/messages/${messageId}/reaction`)
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
+export async function getNotes() {
+  try {
+    const { data } = await api.get<NoteList>('/direct/notes')
+    return data
+  } catch {
+    return null
+  }
+}
+
+// Строка — код ошибки, объект — готовая запись.
+export async function saveNote(text: string): Promise<Note | ErrorCode> {
+  try {
+    const { data } = await api.put<Note>('/direct/notes', { text })
+    return data
+  } catch (error) {
+    return getErrorCode(error)
+  }
+}
+
+export async function deleteNote(): Promise<ErrorCode | undefined> {
+  try {
+    await api.delete('/direct/notes')
   } catch (error) {
     return getErrorCode(error)
   }

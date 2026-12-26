@@ -13,7 +13,6 @@ import DialogNewChat from './DialogNewChat'
 interface DirectViewProps {
   user: CurrentUser
   initialPage: ConversationPage | null
-  showNotes?: boolean
   conversation?: Conversation
   initialMessages?: MessagePage | null
 }
@@ -21,7 +20,6 @@ interface DirectViewProps {
 export default function DirectView({
   user,
   initialPage,
-  showNotes = false,
   conversation,
   initialMessages = null,
 }: DirectViewProps) {
@@ -41,7 +39,6 @@ export default function DirectView({
       >
         <ConversationsList
           initialPage={initialPage}
-          showNotes={showNotes}
           user={user}
           activeId={conversation?.id}
           version={version}

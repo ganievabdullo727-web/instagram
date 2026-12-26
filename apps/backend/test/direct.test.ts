@@ -478,4 +478,51 @@ describe('011 direct', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(page.typing).toHaveLength(1)
   })
+
+  it('[011] заметку 24 часа видят только взаимные подписки, без обновления страницы', async () => {
+    const [olga, pavel, oneWay] = [
+      await person('note1'),
+      await person('note2'),
+      await person('note3'),
+    ]
+    await pavel.agent.put('/api/follows/' + olga.id).expect(204)
+    await olga.agent.put('/api/follows/' + pavel.id).expect(204)
+    await oneWay.agent.put('/api/follows/' + olga.id).expect(204)
+    const page = await openTab(pavel)
+    const other = await openTab(oneWay)
+    let signals = 0
+    page.socket.on('note', () => (signals += 1))
+    other.socket.on('note', () => (signals += 100))
+
+    await request(app).get('/api/direct/notes').expect(401)
+    for (const text of ['', '   ', 'а'.repeat(61)]) {
+      await olga.agent.put('/api/direct/notes').send({ text }).expect(400)
+    }
+    await olga.agent.put('/api/direct/notes').send({ text: 'Первая' }).expect(200)
+    const { body: note } = await olga.agent
+      .put('/api/direct/notes')
+      .send({ text: ' Утро в горах 🏔️ ' })
+      .expect(200)
+    expect(note).toMatchObject({ text: 'Утро в горах 🏔️', user: { id: olga.id } })
+    const life = Date.parse(note.expiresAt) - Date.now()
+    expect(life).toBeGreaterThan(23 * 60 * 60 * 1000)
+    expect(life).toBeLessThanOrEqual(24 * 60 * 60 * 1000)
+    await vi.waitFor(() => expect(signals).toBe(2), 5000)
+
+    const getNotes = async (el: Person) =>
+      (await el.agent.get('/api/direct/notes').expect(200)).body
+    expect(await getNotes(olga)).toEqual({ own: note, items: [] })
+    expect(await getNotes(pavel)).toEqual({ own: null, items: [note] })
+    expect(await getNotes(oneWay)).toEqual({ own: null, items: [] })
+
+    await prisma.previewNote.update({
+      where: { userId: olga.id },
+      data: { expiresAt: new Date(Date.now() - 1) },
+    })
+    expect(await getNotes(pavel)).toEqual({ own: null, items: [] })
+    await olga.agent.put('/api/direct/notes').send({ text: 'Снова' }).expect(200)
+    await olga.agent.delete('/api/direct/notes').expect(204)
+    expect(await getNotes(olga)).toEqual({ own: null, items: [] })
+    await vi.waitFor(() => expect(signals).toBe(4), 5000)
+  })
 })

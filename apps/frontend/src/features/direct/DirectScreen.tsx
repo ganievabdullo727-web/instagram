@@ -14,11 +14,10 @@ export default async function DirectScreen({ conversationId }: DirectScreenProps
   if (!user) redirect('/login')
   const language = await getLanguage()
   const page = await getConversations()
-  const showNotes = process.env.TEAM_PREVIEW_DEMO === '1'
   if (!conversationId) {
     return (
       <PreferencesProvider language={language}>
-        <DirectView user={user} initialPage={page} showNotes={showNotes} />
+        <DirectView user={user} initialPage={page} />
       </PreferencesProvider>
     )
   }
@@ -31,7 +30,7 @@ export default async function DirectScreen({ conversationId }: DirectScreenProps
       <DirectView
         user={user}
         initialPage={page}
-        showNotes={showNotes}
+
         conversation={conversation}
         initialMessages={messages}
       />

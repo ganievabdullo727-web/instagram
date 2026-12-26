@@ -272,3 +272,40 @@ test('[011-AC3] [011-AC7] [011-AC9] отписка закрывает ввод �
     await stranger.page.context().close()
   }
 })
+
+test('[011] заметка появляется у друга сразу и ведёт в чат', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000)
+  const owner = await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  try {
+    await page.request.put('/api/follows/' + (await getProfileId(page, username)))
+    await friend.request.put('/api/follows/' + (await getProfileId(friend, owner)))
+    await friend.goto('/direct')
+    await friend.waitForLoadState('networkidle')
+    await expect(friend.getByRole('button', { name: /^Заметка от/ })).toHaveCount(0)
+
+    await page.goto('/direct')
+    await page.getByRole('button', { name: 'Добавить заметку' }).click()
+    await page.getByRole('textbox', { name: 'Текст заметки' }).fill('Утро в горах 🏔️')
+    await page.getByRole('button', { name: 'Поделиться' }).click()
+    await expect(page.getByRole('button', { name: 'Изменить заметку' })).toContainText('Утро')
+    const note = friend.getByRole('button', { name: /^Заметка от/ })
+    await expect(note).toContainText('Утро в горах 🏔️', { timeout: 5000 })
+    for (const el of [page, friend]) {
+      const width = await el.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      expect(width).toBeLessThanOrEqual(0)
+    }
+    await note.click()
+    await friend.getByRole('button', { name: 'Ответить в чате' }).click()
+    await expect(friend.getByRole('heading', { name: 'Чат ' + owner })).toBeVisible()
+
+    await friend.goto('/direct')
+    await expect(note).toBeVisible()
+    await page.getByRole('button', { name: 'Изменить заметку' }).click()
+    await page.getByRole('button', { name: 'Удалить заметку' }).click()
+    await expect(page.getByRole('button', { name: 'Добавить заметку' })).toBeVisible()
+    await expect(note).toHaveCount(0, { timeout: 5000 })
+  } finally {
+    await friend.context().close()
+  }
+})

@@ -370,6 +370,14 @@ export const dictionaryEn: Record<string, string> = {
   'Публикация недоступна.': 'This post is unavailable.',
   'Публикация {name}': 'Post by {name}',
 
+  'Ваши мысли…': 'Your thoughts…',
+  'Поделитесь мыслью…': 'Share a thought…',
+  'Удалить заметку': 'Delete note',
+  'Предыдущие заметки': 'Previous notes',
+  'Следующие заметки': 'More notes',
+  'исчезнет через {count} ч.': 'disappears in {count}h',
+  'Ответить в чате': 'Reply in chat',
+
   // Уведомления, 012
   'поставил(-а) «Нравится» вашей публикации.': 'liked your post.',
   'поставил(-а) «Нравится» вашему комментарию.': 'liked your comment.',
