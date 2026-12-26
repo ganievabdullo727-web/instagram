@@ -9,7 +9,7 @@ import { errorMessages } from '@/lib/error-messages'
 import { deleteAccount } from './account.api'
 import FormField from './FormField'
 
-// Аккаунт барои ҳамеша нест мешавад, барои ҳамин парол ё номро мепурсем.
+// Аккаунт барои ҳамеша нест мешавад, барои ҳамин паролро мепурсем.
 export default function DeleteScreen() {
   const { t } = useText()
   const [value, setValue] = useState('')
@@ -49,9 +49,6 @@ export default function DeleteScreen() {
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <p className="text-sm text-muted-foreground">
-          {t('Входите через Google или SMS и пароля нет? Введите своё имя пользователя.')}
-        </p>
         <Button
           type="submit"
           variant="destructive"

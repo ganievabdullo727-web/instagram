@@ -10,7 +10,7 @@
 
 ## Решения шефа (26.12.2026)
 
-- Supabase Free создаёт ассистент через Vercel. Ключи Google и провайдера СМС шеф вносит сам в панели Supabase.
+- Supabase, вход через Google и СМС и восстановление пароля убраны по решению шефа (27.12.2026).
 - Согласования AW убираем из хука и CI. Остаются lint, TypeScript, тесты, сборка, e2e.
 - Всё идёт в `main`, лишних веток на GitHub нет. Без `--force` и `--no-verify`.
 - Новые библиотеки и непонятный код без нужды не добавлять. Методы только из CODE-STYLE.md.
@@ -25,7 +25,7 @@
 - [x] 6. Хештеги (`/tags/…`, поиск `#`) и @упоминания
 - [x] 7. Блок, жалоба, близкие друзья (меню профиля, `/settings/blocked`, `/settings/close-friends`)
 - [x] 8. Группы, push (`public/sw.js`, `/settings/notifications`), эфир (`/live`)
-- [x] 9. Аккаунт: удаление, Google, СМС, восстановление пароля (код; ключей Supabase ещё нет)
+- [x] 9. Аккаунт: удаление с паролем
 - [x] 10. Админка `/admin` (жалобы, люди, статистика)
 - [x] 11. Своя функция: капсула времени в чате
 - [x] 12. Файлы больше 180 строк разделены, весь интерфейс переведён через `t()`, словарь по темам
@@ -35,8 +35,8 @@
 ## Состояние
 
 - Код серверной и клиентской части написан. Юнит-тесты: сервер 280, клиент 114, зелёные.
-- Осталось: Supabase. Шеф принимает условия на Vercel, потом `vercel install supabase --name instagram-auth --billing-plan free --prefix AUTH` и имена переменных в `account/supabase.ts`. VAPID уже в Vercel. Админ ещё не выбран.
-- Env для Vercel: SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, DATABASE_URL_UNPOOLED.
+- VAPID уже в Vercel. Админ ещё не выбран.
+- Env для Vercel: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, DATABASE_URL_UNPOOLED.
 - Админ: `npm run make-admin -w @instagram/backend -- username`.
 
 ## Чей код был нечистым (для отчёта)

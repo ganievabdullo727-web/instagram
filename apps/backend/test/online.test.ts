@@ -12,7 +12,9 @@ function saveTime(onlineAt: Date | null) {
 
 beforeEach(async () => {
   await prisma.user.deleteMany({ where: { id } })
-  await prisma.user.create({ data: { id, username, fullName: 'Demo' } })
+  await prisma.user.create({
+    data: { id, username, email: username + '@example.test', passwordHash: 'x', fullName: 'Demo' },
+  })
 })
 
 afterAll(async () => {

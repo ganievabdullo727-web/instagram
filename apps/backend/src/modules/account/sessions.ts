@@ -24,10 +24,9 @@ export function newToken() {
   return { token, expiresAt, tokenHash: hashToken(token) }
 }
 
-// Сеанси нав. resetUntil — то кадом вақт пароли навро бе пароли кӯҳна гузоштан мумкин.
-export async function createSession(user: CurrentUser, resetUntil?: Date): Promise<NewSession> {
+export async function createSession(user: CurrentUser): Promise<NewSession> {
   const { token, tokenHash, expiresAt } = newToken()
-  await prisma.session.create({ data: { userId: user.id, tokenHash, expiresAt, resetUntil } })
+  await prisma.session.create({ data: { userId: user.id, tokenHash, expiresAt } })
   return { user, token, expiresAt }
 }
 
@@ -41,8 +40,8 @@ export async function findUserId(token: string): Promise<string | null> {
   return session?.userId ?? null
 }
 
-// Чанд бор дар 15 дақиқа кӯшиш карданд. Пароль ва СМС-ро аз интихоби бисёр муҳофизат мекунад.
-export async function tooManyAttempts(login: string, address: string, limit = 10) {
+// Чанд бор дар 15 дақиқа кӯшиш карданд. Паролро аз интихоби бисёр муҳофизат мекунад.
+export async function tooManyAttempts(login: string, address: string) {
   const createdAt = { gt: new Date(Date.now() - 15 * 60 * 1000) }
-  return (await prisma.loginAttempt.count({ where: { login, address, createdAt } })) >= limit
+  return (await prisma.loginAttempt.count({ where: { login, address, createdAt } })) >= 10
 }

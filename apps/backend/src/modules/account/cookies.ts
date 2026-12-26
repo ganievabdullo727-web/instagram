@@ -2,7 +2,7 @@ import type { Response } from 'express'
 import { sessionCookie } from '../../lib/require-user.js'
 
 // httpOnly: JavaScript-и саҳифа cookie-ро хонда наметавонад.
-export const cookieOptions = {
+const cookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
   path: '/',

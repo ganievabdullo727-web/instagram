@@ -9,7 +9,7 @@ import TopBar from './TopBar'
 import BottomNav from './BottomNav'
 
 // Ин саҳифаҳо бе меню ва бе вход кушодаанд.
-const guestPages = ['/login', '/login/phone', '/register', '/forgot-password', '/reset-password']
+const guestPages = ['/login', '/register']
 
 export default function AppShell({
   children,

@@ -10,7 +10,6 @@ import AccountLayout from './AccountLayout'
 import { changePassword } from './account.api'
 import FormField from './FormField'
 import FormSubmit from './FormSubmit'
-import { newPasswordFields, samePassword, samePasswordError } from './password-schema'
 
 const schema = z
   .object({
@@ -18,9 +17,13 @@ const schema = z
       .string()
       .min(1, 'Введите текущий пароль.')
       .max(200, 'Не больше 200 символов.'),
-    ...newPasswordFields,
+    newPassword: z.string().min(8, 'Минимум 8 символов.').max(200, 'Не больше 200 символов.'),
+    confirmPassword: z.string().min(1, 'Повторите новый пароль.'),
   })
-  .refine(samePassword, samePasswordError)
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Пароли не совпадают.',
+  })
 type PasswordForm = z.infer<typeof schema>
 
 export default function PasswordScreen() {

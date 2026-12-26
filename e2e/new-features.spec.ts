@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { CurrentUser, UploadedMedia } from '@instagram/shared'
 import { prisma } from '../apps/backend/src/lib/prisma.js'
@@ -233,7 +234,7 @@ test('прямой эфир: зритель видит видео, коммен�
 })
 
 test('страницы входа и настроек открываются, аккаунт удаляется', async ({ page }) => {
-  for (const path of ['/login', '/login/phone', '/forgot-password', '/register']) {
+  for (const path of ['/login', '/register']) {
     await page.goto(path)
     await expect(page).toHaveURL(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -242,7 +243,10 @@ test('страницы входа и настроек открываются, а
   for (const path of ['/sw.js', '/manifest.webmanifest', '/icon-192.png'])
     expect((await page.request.get(path, { maxRedirects: 0 })).status(), path).toBe(200)
 
-  const username = await registerForTest(page.request)
+  const username = 'qa' + randomUUID().replaceAll('-', '').slice(0, 18)
+  const password = randomUUID()
+  const data = { username, email: username + '@example.test', fullName: 'Demo', password }
+  expect((await page.request.post('/api/auth/register', { data })).status()).toBe(201)
   for (const path of ['', '/blocked', '/close-friends', '/notifications', '/delete']) {
     await page.goto('/settings' + path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -251,9 +255,7 @@ test('страницы входа и настроек открываются, а
   await page.getByLabel('Ваш пароль').fill('не тот пароль')
   await page.getByRole('button', { name: 'Удалить аккаунт навсегда' }).click()
   await expect(page.getByRole('alert').first()).toBeVisible()
-  // Бе парол (вход бо Google ё SMS) ба ҷояш номро менависанд.
-  await prisma.user.update({ where: { username }, data: { passwordHash: null } })
-  await page.getByLabel('Ваш пароль').fill(username)
+  await page.getByLabel('Ваш пароль').fill(password)
   await page.getByRole('button', { name: 'Удалить аккаунт навсегда' }).click()
   await expect(page).toHaveURL('/login')
   expect(await prisma.user.count({ where: { username } })).toBe(0)

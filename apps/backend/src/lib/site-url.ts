@@ -10,7 +10,3 @@ export function allowedOrigins() {
   if (hosts.length > 0) return hosts.map((el) => 'https://' + el)
   return ['http://127.0.0.1:3000', 'http://localhost:3000', 'http://127.0.0.1:3100']
 }
-
-export function siteUrl() {
-  return allowedOrigins()[0]
-}

@@ -89,9 +89,6 @@ export const common: Record<string, string> = {
   'Загрузка файла…': 'Loading file…',
 
   'Аккаунт заблокирован администратором.': 'This account was blocked by an administrator.',
-  'Неверный или устаревший код.': 'The code is wrong or has expired.',
-  'Не удалось отправить SMS. Проверьте номер.': 'Couldn’t send the SMS. Check the number.',
-  'Не удалось войти. Попробуйте ещё раз.': 'Couldn’t log in. Try again.',
   'Прямой эфир': 'Live video',
   'Другие действия': 'More actions',
   'Другие приложения': 'Other apps',

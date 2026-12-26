@@ -132,35 +132,11 @@ export const account: Record<string, string> = {
   'Все недавние запросы будут удалены.': 'All recent searches will be deleted.',
   Очистить: 'Clear',
 
-  // Google, SMS, пароль и удаление
-  'Забыли пароль?': 'Forgot password?',
-  'Войти через Google': 'Continue with Google',
-  'Войти по SMS': 'Log in with SMS',
-  'Войти по паролю': 'Log in with password',
-  'Введите код из SMS. Он действует несколько минут.':
-    'Enter the code from the SMS. It works for a few minutes.',
-  'Введите номер с кодом страны, например +992 900 00 00 00.':
-    'Enter your number with the country code, for example +992 900 00 00 00.',
-  'Номер телефона': 'Phone number',
-  'Код из SMS': 'SMS code',
-  'Получить код': 'Get code',
-  'Изменить номер': 'Change number',
-  'Восстановление пароля': 'Reset password',
-  'Пришлём на почту ссылку. Откройте её в этом же браузере и придумайте новый пароль.':
-    'We’ll email you a link. Open it in this browser and choose a new password.',
-  'Прислать ссылку': 'Send link',
-  'Если такой аккаунт есть, письмо уже в пути. Проверьте и папку «Спам».':
-    'If this account exists, the email is on its way. Check your spam folder too.',
-  'Вернуться ко входу': 'Back to login',
-  'Ссылка устарела. Запросите новую.': 'The link has expired. Request a new one.',
-  'Ссылка действует 15 минут.': 'The link works for 15 minutes.',
-  'Сохранить пароль': 'Save password',
+  // Удаление аккаунта
   'Удаление аккаунта': 'Delete account',
   'Публикации, Reels, истории, сообщения и подписки исчезнут навсегда. Вернуть их нельзя.':
     'Your posts, reels, stories, messages and follows will be gone forever. This can’t be undone.',
   'Ваш пароль': 'Your password',
-  'Входите через Google или SMS и пароля нет? Введите своё имя пользователя.':
-    'No password because you use Google or SMS? Enter your username instead.',
   'Удалить аккаунт навсегда': 'Delete account forever',
 
   // Хештеги

@@ -13,13 +13,9 @@ export type PasswordInput = { currentPassword: string; newPassword: string }
 
 export type CurrentUser = {
   id: string
-  // null — одам бо рақами телефон даромадааст.
-  email: string | null
+  email: string
   username: string
   fullName: string
   avatarId: string | null
   role: 'USER' | 'ADMIN'
 }
-
-// Кадом роҳи даромадан дар ин сервер фаъол аст.
-export type AuthMethods = { google: boolean; sms: boolean; recovery: boolean }

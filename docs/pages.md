@@ -71,8 +71,6 @@
 
 | Адрес                                    | Папка экрана       | Что делает                                   |
 | ---------------------------------------- | ------------------ | -------------------------------------------- |
-| `/login/phone`                           | `features/account` | Вход по коду из СМС                          |
-| `/forgot-password`, `/reset-password`    | `features/account` | Восстановление пароля через письмо           |
 | `/settings/delete`                       | `features/account` | Удаление аккаунта                            |
 | `/settings/blocked`                      | `features/safety`  | Кого вы заблокировали                        |
 | `/settings/close-friends`                | `features/safety`  | Близкие друзья для историй                   |

@@ -53,7 +53,7 @@ export async function login(input: LoginInput, address: string): Promise<NewSess
     where: { OR: [{ email: input.login }, { username: input.login }] },
     select: { ...userFields, passwordHash: true, bannedAt: true },
   })
-  if (!found?.passwordHash) return 'WRONG_LOGIN'
+  if (!found) return 'WRONG_LOGIN'
   const { passwordHash, bannedAt, ...user } = found
   if (await tooManyAttempts(user.id, address)) return 'TOO_MANY_ATTEMPTS'
   if (!(await argon2.verify(passwordHash, input.password))) {
@@ -82,7 +82,7 @@ export async function changePassword(
     where: { id: userId },
     select: { passwordHash: true },
   })
-  if (!user?.passwordHash) return 'WRONG_PASSWORD'
+  if (!user) return 'WRONG_PASSWORD'
   if (!(await argon2.verify(user.passwordHash, input.currentPassword))) return 'WRONG_PASSWORD'
   if (input.currentPassword === input.newPassword) return 'VALIDATION'
   const passwordHash = await hashPassword(input.newPassword)
@@ -92,25 +92,4 @@ export async function changePassword(
     data: { passwordHash },
   })
   if (!changed.count) return 'WRONG_PASSWORD'
-}
-
-// Одам линки email-ро кушод: 15 дақиқа пароли навро бе пароли кӯҳна гузошта метавонад.
-// Баъд ҳамаи браузерҳои дигар аз аккаунт мебароянд.
-export async function resetPassword(
-  token: string,
-  newPassword: string,
-): Promise<ErrorCode | undefined> {
-  const tokenHash = hashToken(token)
-  const session = await prisma.session.findFirst({
-    where: { tokenHash, resetUntil: { gt: new Date() } },
-    select: { userId: true },
-  })
-  if (!session) return 'FORBIDDEN'
-  const { userId } = session
-  const passwordHash = await hashPassword(newPassword)
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
-    prisma.session.deleteMany({ where: { userId, tokenHash: { not: tokenHash } } }),
-    prisma.session.update({ where: { tokenHash }, data: { resetUntil: null } }),
-  ])
 }

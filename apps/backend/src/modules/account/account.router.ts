@@ -3,14 +3,7 @@ import { z } from 'zod'
 import { getSessionToken, getUserId } from '../../lib/require-user.js'
 import { sendError } from '../../lib/send-error.js'
 import { getField, password, username } from '../../lib/validation.js'
-import {
-  changePassword,
-  getCurrentUser,
-  login,
-  logout,
-  register,
-  resetPassword,
-} from './account.service.js'
+import { changePassword, getCurrentUser, login, logout, register } from './account.service.js'
 import { clearSessionCookie, setSessionCookie } from './cookies.js'
 import { deleteAccount } from './delete-account.service.js'
 
@@ -28,10 +21,7 @@ const passwordBody = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: password,
 })
-const deleteBody = z.object({
-  password: z.string().max(200).optional(),
-  username: z.string().trim().max(30).optional(),
-})
+const deleteBody = z.object({ password: z.string().min(1).max(200) })
 
 // Бе даромадан кушода.
 export const authRouter = Router()
@@ -80,22 +70,11 @@ accountRouter.patch('/auth/password', async (request, response) => {
   response.status(204).end()
 })
 
-// Пароли нав баъди линки почта.
-accountRouter.put('/auth/password', async (request, response) => {
-  const body = z.object({ newPassword: password }).safeParse(request.body)
-  if (!body.success) return sendError(response, 'VALIDATION', getField(body.error))
-
-  const token = getSessionToken(request.headers.cookie) ?? ''
-  const code = await resetPassword(token, body.data.newPassword)
-  if (code) return sendError(response, code)
-  response.status(204).end()
-})
-
 accountRouter.delete('/me', async (request, response) => {
   const body = deleteBody.safeParse(request.body)
   if (!body.success) return sendError(response, 'VALIDATION', getField(body.error))
 
-  const code = await deleteAccount(getUserId(response), body.data)
+  const code = await deleteAccount(getUserId(response), body.data.password)
   if (code) return sendError(response, code)
   clearSessionCookie(response)
   response.status(204).end()

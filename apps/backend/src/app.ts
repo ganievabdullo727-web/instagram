@@ -5,7 +5,6 @@ import { sendError } from './lib/send-error.js'
 import { allowedOrigins } from './lib/site-url.js'
 import { accessRouter } from './modules/access/access.router.js'
 import { accountRouter, authRouter } from './modules/account/account.router.js'
-import { socialRouter } from './modules/account/social.router.js'
 import { adminRouter } from './modules/admin/admin.router.js'
 import { commentsRouter } from './modules/comments/comments.router.js'
 import { directRouter } from './modules/direct/direct.router.js'
@@ -48,7 +47,7 @@ app.get('/health', (_request, response) => {
 })
 
 // Бе даромадан танҳо регистратсия ва вход кушода аст.
-app.use('/api', authRouter, socialRouter)
+app.use('/api', authRouter)
 app.use('/api', requireUser)
 
 app.use('/api/preview', previewRouter)

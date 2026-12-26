@@ -17,9 +17,6 @@ export const errorMessages: Record<ErrorCode, string> = {
   FILE_TOO_LARGE: 'Файл слишком большой.',
   FILE_TOO_LONG: 'Запись слишком длинная.',
   BANNED: 'Аккаунт заблокирован администратором.',
-  WRONG_CODE: 'Неверный или устаревший код.',
-  SMS_FAILED: 'Не удалось отправить SMS. Проверьте номер.',
-  SOCIAL_FAILED: 'Не удалось войти. Попробуйте ещё раз.',
   NOT_READY: 'Эта функция ещё не готова.',
   SERVER_ERROR: 'Что-то пошло не так. Повторите попытку.',
 }

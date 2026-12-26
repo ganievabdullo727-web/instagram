@@ -27,18 +27,16 @@ export async function removeUser(userId: string) {
   for (const el of files) await removeStoredFile(el)
 }
 
-// Худи одам аккаунташро нест мекунад. Парол дорад — парол, надорад — номашро менависад.
+// Худи одам аккаунташро нест мекунад, барои ҳамин паролашро мепурсем.
 export async function deleteAccount(
   userId: string,
-  input: { password?: string; username?: string },
+  password: string,
 ): Promise<ErrorCode | undefined> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { passwordHash: true, username: true },
+    select: { passwordHash: true },
   })
   if (!user) return 'NOT_FOUND'
-  if (user.passwordHash) {
-    if (!(await argon2.verify(user.passwordHash, input.password ?? ''))) return 'WRONG_PASSWORD'
-  } else if (input.username !== user.username) return 'VALIDATION'
+  if (!(await argon2.verify(user.passwordHash, password))) return 'WRONG_PASSWORD'
   await removeUser(userId)
 }
