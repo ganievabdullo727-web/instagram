@@ -9,7 +9,7 @@ export function getSessionToken(cookies = '') {
   return cookie?.slice(sessionCookie.length + 1)
 }
 
-// Стоит перед всеми закрытыми маршрутами. Без сеанса дальше никто не проходит.
+// Пеш аз ҳамаи роҳҳои пӯшида меистад. Бе сеанс касе намегузарад.
 export async function requireUser(request: Request, response: Response, next: NextFunction) {
   const token = getSessionToken(request.headers.cookie)
   if (!token) return sendError(response, 'UNAUTHORIZED')

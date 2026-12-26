@@ -1,5 +1,4 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
-import { isNotReady } from './lib/not-ready.js'
 import { requireUser } from './lib/require-user.js'
 import { sendError } from './lib/send-error.js'
 import { allowedOrigins } from './lib/site-url.js'
@@ -62,7 +61,6 @@ app.use((_request, response) => sendError(response, 'NOT_FOUND'))
 
 app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
   if (response.headersSent) return next(error)
-  if (isNotReady(error)) return sendError(response, 'NOT_READY')
   if (error instanceof SyntaxError) return sendError(response, 'VALIDATION')
   console.error(error)
   sendError(response, 'SERVER_ERROR')

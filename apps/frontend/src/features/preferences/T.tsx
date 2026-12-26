@@ -6,7 +6,7 @@ interface TProps {
   text: string
 }
 
-// Перевод подписи внутри серверного компонента: <T text="Настройки" />
+// Тарҷума дар server component: <T text="Настройки" />
 export default function T({ text }: TProps) {
   const { t } = useText()
   return t(text)

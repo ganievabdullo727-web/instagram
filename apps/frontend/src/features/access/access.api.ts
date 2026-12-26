@@ -1,9 +1,9 @@
-// 003 · Подписки и доступ · Dev 1 · Abdullo
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 003 · Обуна ва дастрасӣ · Dev 1 · Abdullo
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { ErrorCode, FollowRequestPage } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
-// followed — состояние до нажатия.
+// followed — ҳолат пеш аз пахш.
 export async function toggleFollow(
   userId: string,
   followed: boolean,
@@ -25,7 +25,7 @@ export async function getFollowRequestsPage(cursor?: string) {
   }
 }
 
-// rejected: true — отклонить, false — одобрить.
+// rejected: true — рад, false — қабул.
 export async function answerFollowRequest(
   requestId: string,
   rejected: boolean,

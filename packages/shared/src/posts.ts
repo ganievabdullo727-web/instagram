@@ -6,7 +6,7 @@ export type PostMedia = {
   kind: 'IMAGE' | 'VIDEO'
 }
 
-// Один вид карточки для ленты, страницы поста и архива.
+// Як намуд барои лента, саҳифаи пост ва архив.
 export type Post = {
   id: string
   author: UserCard
@@ -15,19 +15,19 @@ export type Post = {
   media: PostMedia[]
   liked: boolean
   saved: boolean
-  // null — автор скрыл число, а смотрит не он.
+  // null — муаллиф шумораро пинҳон кардааст.
   likeCount: number | null
   commentCount: number
   commentsDisabled: boolean
-  // Настройка автора. Зрителю всегда false.
+  // Танзими муаллиф. Ба бинанда ҳамеша false.
   hideLikes: boolean
   archived: boolean
 }
 
-// mediaIds в порядке выбора, от 1 до 10.
+// mediaIds бо тартиби интихоб, аз 1 то 10.
 export type CreatePostInput = { mediaIds: string[]; caption?: string }
 
-// Состава файлов здесь нет: менять его после публикации нельзя, 006-AC7.
+// Файлҳо ин ҷо нестанд: баъди пост иваз кардан мумкин не, 006-AC7.
 export type UpdatePostInput = {
   caption?: string
   hideLikes?: boolean

@@ -1,4 +1,4 @@
-// Только типы. Строку сюда добавляет Dev 1 · Abdullo, сам файл функции меняет её владелец.
+// Танҳо type-ҳо, коди иҷрошаванда нест.
 export type HealthResponse = { status: 'ok' }
 
 export type * from './errors.js'

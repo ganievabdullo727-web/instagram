@@ -10,7 +10,7 @@ beforeEach(() => {
 test('[011-AC12][012-AC7] обновление экрана не рвёт соединение, уход со страницы закрывает его', () => {
   const stopList = listenEvents(vi.fn())
   const stopChat = listenEvents(vi.fn())
-  // React сначала снимает все старые подписки и сразу ставит новые.
+  // React аввал ҳамаи обунаҳои кӯҳнаро мегирад ва дарҳол навашро мемонад.
   stopList()
   stopChat()
   const stopNext = listenEvents(vi.fn())

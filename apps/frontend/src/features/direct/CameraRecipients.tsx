@@ -14,7 +14,7 @@ interface CameraRecipientsProps {
   onChange: (ids: string[]) => void
 }
 
-// Кому отправить снимок, сделанный из списка чатов. Можно выбрать нескольких.
+// Суратро ба кӣ мефиристем. Якчанд касро интихоб кардан мумкин.
 export default function CameraRecipients({
   chats,
   selectedIds,

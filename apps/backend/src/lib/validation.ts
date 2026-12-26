@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { readCursor } from './cursor.js'
 
-// Общие проверки входа для всех router.
+// Санҷишҳои умумӣ барои ҳамаи router.
 export const cursorQuery = z.object({
   cursor: z
     .string()
@@ -16,7 +16,7 @@ export const username = z
   .refine((name) => name !== '.' && name !== '..')
 export const password = z.string().min(8).max(200)
 
-// Первое поле с ошибкой: его подсветит форма.
+// Майдони аввали хатодор, форма онро нишон медиҳад.
 export function getField(error: z.ZodError) {
   return error.issues[0]?.path[0]?.toString()
 }

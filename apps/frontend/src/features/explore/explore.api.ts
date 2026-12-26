@@ -1,5 +1,5 @@
-// 008 · Explore и сохранённое · Dev 2 · Murod
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 008 · Explore ва нигоҳдошта · Dev 2 · Murod
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { ErrorCode, GridPage } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
@@ -21,7 +21,7 @@ export async function getSavedPage(cursor?: string) {
   }
 }
 
-// saved — состояние до нажатия.
+// saved — ҳолат пеш аз пахш.
 export async function toggleSavedPost(
   postId: string,
   saved: boolean,
@@ -34,7 +34,7 @@ export async function toggleSavedPost(
   }
 }
 
-// saved — состояние до нажатия.
+// saved — ҳолат пеш аз пахш.
 export async function toggleSavedReel(
   reelId: string,
   saved: boolean,

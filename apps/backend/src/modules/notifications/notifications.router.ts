@@ -1,5 +1,4 @@
-// 012 · Уведомления · Dev 3 · Daler
-// Адреса и проверка входа готовы. Логику пишите в notifications.service.ts.
+// 012 · Хабарҳо · Dev 3 · Daler
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'

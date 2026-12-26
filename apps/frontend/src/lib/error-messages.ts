@@ -1,6 +1,6 @@
 import type { ErrorCode } from '@instagram/shared'
 
-// Русский текст для кода с сервера. После 015 тексты берутся из словарей RU и EN.
+// Матн барои рамзи хато. Тарҷумааш дар dictionary.
 export const errorMessages: Record<ErrorCode, string> = {
   UNAUTHORIZED: 'Войдите в аккаунт.',
   FORBIDDEN: 'Нет доступа.',
@@ -17,6 +17,5 @@ export const errorMessages: Record<ErrorCode, string> = {
   FILE_TOO_LARGE: 'Файл слишком большой.',
   FILE_TOO_LONG: 'Запись слишком длинная.',
   BANNED: 'Аккаунт заблокирован администратором.',
-  NOT_READY: 'Эта функция ещё не готова.',
   SERVER_ERROR: 'Что-то пошло не так. Повторите попытку.',
 }

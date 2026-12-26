@@ -1,5 +1,5 @@
-// 001 · Аккаунт и сеанс · Dev 1 · Abdullo
-// Запросы из браузера: формы входа, регистрации, пароля и кнопка выхода.
+// 001 · Аккаунт ва сеанс · Dev 1 · Abdullo
+// Дархостҳо аз браузер: даромадан, регистрация, парол ва баромадан.
 import type { ErrorCode, LoginInput, PasswordInput, RegisterInput } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 

@@ -18,7 +18,7 @@ const loadError = 'Не удалось загрузить сообщения.'
 // Алоқаи ҳамсӯҳбат канда шавад ҳам, «печатает…» баъди 3 сония меравад.
 const typingLifetime = 3_000
 
-interface ChatInput {
+type ChatInput = {
   initialConversation: Conversation
   initialPage: MessagePage | null
   userId: string

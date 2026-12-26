@@ -1,9 +1,9 @@
-// 006 · Публикации и архив · Dev 2 · Murod
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 006 · Пост ва архив · Dev 2 · Murod
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { CreatePostInput, ErrorCode, GridPage, Post, UpdatePostInput } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
-// Строка — код ошибки, объект — готовая запись.
+// Сатр — рамзи хато, объект — сабти тайёр.
 export async function createPost(input: CreatePostInput): Promise<Post | ErrorCode> {
   try {
     const { data } = await api.post<Post>('/posts', input)
@@ -41,7 +41,7 @@ export async function deletePost(postId: string): Promise<ErrorCode | undefined>
   }
 }
 
-// archived — состояние до нажатия.
+// archived — ҳолат пеш аз пахш.
 export async function togglePostArchive(
   postId: string,
   archived: boolean,

@@ -61,7 +61,7 @@ export default function DialogFollowList({
         aria-describedby={undefined}
         className="flex h-dvh max-w-full flex-col gap-0 rounded-none bg-background p-0 md:h-[480px] md:max-w-[450px] md:rounded-2xl"
       >
-        {/* Заголовок */}
+        {/* Сарлавҳа */}
         <DialogTitle asChild>
           <h1
             aria-label={t(followers ? 'Подписчики' : 'Подписки') + ' ' + username}
@@ -81,7 +81,7 @@ export default function DialogFollowList({
             <X className="hidden size-6 md:block" />
           </Button>
         </DialogClose>
-        {/* Список */}
+        {/* Рӯйхат */}
         <div className="flex min-h-0 flex-col overflow-y-auto py-2">
           {items.map((el) => (
             <div key={el.id} className="flex items-center gap-2 pr-4">

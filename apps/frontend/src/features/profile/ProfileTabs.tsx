@@ -48,7 +48,7 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
   }
   return (
     <Tabs value={tab} onValueChange={handleTab} className="gap-0">
-      {/* Вкладки */}
+      {/* Вкладкаҳо */}
       <TabsList
         variant="line"
         aria-label={t('Материалы профиля')}
@@ -61,7 +61,7 @@ export default function ProfileTabs({ username, tab, initialPage }: ProfileTabsP
           <Clapperboard className="size-6" />
         </TabsTrigger>
       </TabsList>
-      {/* Материалы */}
+      {/* Пост ва Reels */}
       <TabsContent value={tab} className="flex flex-col gap-3">
         {items.length > 0 && (
           <div className="grid grid-cols-3 gap-1">

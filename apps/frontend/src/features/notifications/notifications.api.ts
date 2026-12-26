@@ -1,5 +1,5 @@
-// 012 · Уведомления · Dev 3 · Daler
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 012 · Хабарҳо · Dev 3 · Daler
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { ErrorCode, NotificationPage } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 

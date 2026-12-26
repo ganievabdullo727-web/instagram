@@ -14,7 +14,7 @@ export default async function PreferencesScreen() {
 
   return (
     <PreferencesProvider language={await getLanguage()}>
-      {/* Заголовок */}
+      {/* Сарлавҳа */}
       <header className="relative flex h-11 items-center justify-center md:justify-start md:gap-2">
         <Button
           variant="ghost"
@@ -28,7 +28,7 @@ export default async function PreferencesScreen() {
         </Button>
         <h1 className="text-base font-semibold md:text-xl">{t('Язык и тема')}</h1>
       </header>
-      {/* Настройки */}
+      {/* Танзим */}
       <PreferencesForm />
     </PreferencesProvider>
   )

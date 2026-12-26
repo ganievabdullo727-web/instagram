@@ -62,7 +62,8 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
     const acceptedMimes = accept.split(',')
     for (const file of selection) {
       const kind = fileKind(file)
-      const allowed = acceptedMimes.some((mime) => file.type.startsWith(mime.slice(0, -1)))
+      const allowed =
+        acceptedMimes.find((el) => file.type.startsWith(el.slice(0, -1))) !== undefined
       if (!kind || !allowed || file.size === 0) {
         setError(file.name + ' — ' + t(errorMessages.FILE_TYPE))
         return
@@ -131,9 +132,9 @@ export default function MediaPicker({ purpose, onChange, disabled = false }: Med
       )}
       {files.length > 0 && (
         <ol className="grid gap-1 text-sm">
-          {files.map((file, index) => (
-            <li className="truncate" key={file.name + index}>
-              {file.name}
+          {files.map((el, index) => (
+            <li className="truncate" key={el.name + index}>
+              {el.name}
             </li>
           ))}
         </ol>

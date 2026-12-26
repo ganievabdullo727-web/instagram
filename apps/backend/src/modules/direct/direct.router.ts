@@ -17,7 +17,7 @@ const openBody = z.object({ userId: z.uuid() })
 const forWhom = z.object({ for: z.enum(['me', 'all']) })
 const noteBody = z
   .object({ text: z.string().trim().max(60), track: z.enum(noteTracks).nullish() })
-  // Музыка занимает три знака из 60 в той же колонке.
+  // Мусиқӣ аз 60 аломат сетоашро мегирад.
   .refine((data) => (data.track ? data.text.length <= 57 : data.text.length > 0))
 
 export const directRouter = Router()

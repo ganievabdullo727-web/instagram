@@ -8,9 +8,9 @@ datasource db {
   provider = "postgresql"
 }
 
-// После правки: npm run db:migrate, затем npm run db:generate.
+// Иваз кардӣ: npm run db:migrate, баъд npm run db:generate.
 
-// ---------- Dev 1 · Abdullo · 001 Аккаунт, 002 Профиль ----------
+// ---------- Dev 1 · Abdullo · 001 Аккаунт, 002 Профил ----------
 
 enum Role {
   USER
@@ -25,7 +25,7 @@ enum Gender {
 
 model User {
   id           String    @id @default(uuid()) @db.Uuid
-  // email и username храните в нижнем регистре: так работает 001-AC12.
+  // email ва username бо ҳарфи хурд меистанд, 001-AC12.
   email        String    @unique
   username     String    @unique
   fullName     String
@@ -85,7 +85,7 @@ model User {
 }
 
 model Session {
-  // Хеш токена из cookie. Сам токен в базу не пишите.
+  // Хеши токен аз cookie. Худи токенро ба база наменависем.
   tokenHash  String    @id
   userId     String    @db.Uuid
   createdAt  DateTime  @default(now()) @db.Timestamptz(3)
@@ -96,7 +96,7 @@ model Session {
   @@index([userId])
 }
 
-// Только неудачные входы: 10 за 15 минут для пары логин и адрес, 001-AC13.
+// Танҳо даромадани нодуруст: 10 бор дар 15 дақиқа барои як логин ва адрес, 001-AC13.
 model LoginAttempt {
   id        String   @id @default(uuid()) @db.Uuid
   login     String
@@ -106,7 +106,7 @@ model LoginAttempt {
   @@index([login, address, createdAt])
 }
 
-// ---------- Dev 1 · Abdullo · 003 Подписки и доступ ----------
+// ---------- Dev 1 · Abdullo · 003 Обуна ва дастрасӣ ----------
 
 enum FollowStatus {
   PENDING
@@ -128,7 +128,7 @@ model Follow {
   @@index([followerId, status, createdAt, id])
 }
 
-// Запрет писать после отписки от закрытого профиля ownerId.
+// Аз профили пӯшидаи ownerId баромад — дигар ба ӯ навиштан мумкин не.
 model ChatRestriction {
   conversationId String @db.Uuid
   ownerId        String @db.Uuid
@@ -139,7 +139,7 @@ model ChatRestriction {
   @@id([conversationId, ownerId])
 }
 
-// ---------- Dev 1 · Abdullo · 004 Поиск ----------
+// ---------- Dev 1 · Abdullo · 004 Ҷустуҷӯ ----------
 
 model SearchHistory {
   id        String   @id @default(uuid()) @db.Uuid
@@ -153,7 +153,7 @@ model SearchHistory {
   @@index([userId, createdAt])
 }
 
-// ---------- Dev 2 · Murod · 006 Публикации ----------
+// ---------- Dev 2 · Murod · 006 Постҳо ----------
 
 model Post {
   id               String    @id @default(uuid()) @db.Uuid
@@ -161,7 +161,7 @@ model Post {
   caption          String    @default("")
   hideLikes        Boolean   @default(false)
   commentsDisabled Boolean   @default(false)
-  // Пусто — пост активен. Дата — пост в архиве.
+  // Холӣ — пост намоён аст. Сана ҳаст — дар архив аст.
   archivedAt       DateTime? @db.Timestamptz(3)
   createdAt        DateTime  @default(now()) @db.Timestamptz(3)
 
@@ -191,7 +191,7 @@ model PostMedia {
   @@id([postId, position])
 }
 
-// ---------- Dev 2 · Murod · 007 Лента, лайки, комментарии ----------
+// ---------- Dev 2 · Murod · 007 Лента, лайк, комментария ----------
 
 model PostLike {
   userId    String   @db.Uuid
@@ -211,7 +211,7 @@ model Comment {
   postId    String?  @db.Uuid
   reelId    String?  @db.Uuid
   authorId  String   @db.Uuid
-  // Пусто — обычный комментарий. Заполнено — ответ на комментарий того же поста.
+  // Холӣ — комментарияи оддӣ. Пур — ҷавоб ба комментарияи ҳамон пост.
   parentId  String?  @db.Uuid
   text      String
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -243,7 +243,7 @@ model CommentLike {
   @@index([commentId])
 }
 
-// ---------- Dev 2 · Murod · 008 Сохранённое ----------
+// ---------- Dev 2 · Murod · 008 Нигоҳдошта ----------
 
 model SavedPost {
   userId    String   @db.Uuid
@@ -269,9 +269,9 @@ model SavedReel {
   @@index([userId, createdAt])
 }
 
-// ---------- Dev 2 · Murod · 009 Stories и Reels ----------
+// ---------- Dev 2 · Murod · 009 Stories ва Reels ----------
 
-// Активна, пока прошло меньше 24 часов от createdAt. Поля «архив» нет: его даёт время.
+// То 24 соат аз createdAt намоён аст, баъд худаш ба архив меравад.
 model Story {
   id        String   @id @default(uuid()) @db.Uuid
   authorId  String   @db.Uuid
@@ -380,7 +380,7 @@ model Message {
   text           String    @default("")
   // Фото или голос. Вид файла записан в Media.kind. Дар forward якчанд паём як файл дорад.
   mediaId        String?   @db.Uuid
-  // Пост, которым поделились, 006-AC12.
+  // Посте, ки ба чат фиристоданд, 006-AC12.
   postId         String?   @db.Uuid
   reelId         String?   @db.Uuid
   storyId        String?   @db.Uuid
@@ -458,7 +458,7 @@ model HiddenMessage {
   @@id([messageId, userId])
 }
 
-// ---------- Dev 3 · Daler · 012 Уведомления ----------
+// ---------- Dev 3 · Daler · 012 Хабарҳо ----------
 
 enum NotificationKind {
   POST_LIKE
@@ -479,7 +479,7 @@ model Notification {
   recipientId String           @db.Uuid
   actorId     String           @db.Uuid
   kind        NotificationKind
-  // Заполняется одно поле по виду. У подписок все четыре пустые.
+  // Аз рӯи намуд як майдон пур мешавад. Дар обуна ҳар чор холӣ.
   postId      String?          @db.Uuid
   commentId   String?          @db.Uuid
   storyId     String?          @db.Uuid
@@ -498,7 +498,7 @@ model Notification {
   @@index([recipientId, readAt])
 }
 
-// ---------- Dev 3 · Daler · 013 Медиа ----------
+// ---------- Dev 3 · Daler · 013 Файлҳо ----------
 
 enum MediaKind {
   IMAGE
@@ -519,12 +519,12 @@ model Media {
   ownerId   String       @db.Uuid
   purpose   MediaPurpose
   kind      MediaKind
-  // Фактический тип по содержимому, например image/jpeg.
+  // Типи ҳақиқӣ аз даруни файл, мисол image/jpeg.
   mimeType  String
-  // Имя файла в закрытой папке. Его создаёт сервер, клиенту не отдавать.
+  // Номи файл дар папкаи пӯшида. Сервер месозад, ба браузер намедиҳем.
   fileName  String       @unique
   size      Int
-  // Миллисекунды. У фото пусто.
+  // Миллисония. Барои сурат холӣ.
   duration  Int?
   createdAt DateTime     @default(now()) @db.Timestamptz(3)
 
@@ -538,7 +538,7 @@ model Media {
   @@index([ownerId, createdAt])
 }
 
-// Локальные функции демонстрационной сборки.
+// Заметка ва «Актуальное».
 model PreviewNote {
   userId    String   @id @db.Uuid
   text      String   @db.VarChar(60)

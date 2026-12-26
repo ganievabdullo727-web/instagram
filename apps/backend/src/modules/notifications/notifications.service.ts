@@ -6,12 +6,10 @@ import { visibleAuthor } from '../access/access.service.js'
 const pageSize = 20
 const storyLifetime = 24 * 60 * 60 * 1000
 
-// 012 · Уведомления · Dev 3 · Daler
-// Пишите тело функций вместо notReady. Имена, аргументы и ответ уже связаны с router и фронтендом.
-// Порядок работы и общие функции: docs/backend.md
+// 012 · Хабарҳо · Dev 3 · Daler
 
 // GET /api/notifications · 012-AC5, 012-AC6, 012-AC8
-// Мои уведомления и число непрочитанных. Объект больше недоступен — его ID отдать как null.
+// Хабарҳои ман ва чандтоаш нахонда. Пост дигар намоён набошад, ID-аш null меравад.
 export async function getNotifications(userId: string, cursor?: string): Promise<NotificationPage> {
   const rows = await prisma.notification.findMany({
     where: { recipientId: userId, ...olderThan(cursor) },
@@ -30,7 +28,7 @@ export async function getNotifications(userId: string, cursor?: string): Promise
   })
   const page = rows.slice(0, pageSize)
 
-  // Право на пост, Story и Reel проверяется при каждой выдаче.
+  // Ҳақи дидани пост, Story ва Reel-ро ҳар бор месанҷем.
   const author = visibleAuthor(userId)
   const media = { select: { id: true, kind: true } }
   const posts = await prisma.post.findMany({
@@ -79,7 +77,7 @@ export async function getNotifications(userId: string, cursor?: string): Promise
 }
 
 // PATCH /api/notifications/:notificationId/read · 012-AC5, 012-AC9
-// Поставить readAt один раз. Чужое — NOT_FOUND.
+// readAt як бор гузошта мешавад. Хабари бегона — NOT_FOUND.
 export async function readNotification(
   userId: string,
   notificationId: string,

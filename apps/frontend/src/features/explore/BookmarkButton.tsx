@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Bookmark } from 'lucide-react'
 import type { GridItem } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import { errorMessages } from '@/lib/error-messages'
 import { toggleSavedPost, toggleSavedReel } from './explore.api'
@@ -22,6 +23,7 @@ export default function BookmarkButton({
   initialSaved,
   onUnavailable,
 }: BookmarkButtonProps) {
+  const { t } = useText()
   const router = useRouter()
   const [saved, setSaved] = useState(initialSaved)
   const [saving, setSaving] = useState(false)
@@ -52,7 +54,7 @@ export default function BookmarkButton({
         variant="ghost"
         size="icon"
         className="size-11 md:size-9"
-        aria-label={saved ? 'Убрать из сохранённого' : 'Сохранить'}
+        aria-label={t(saved ? 'Убрать из сохранённого' : 'Сохранить')}
         aria-pressed={saved}
         disabled={saving}
         onClick={handleSave}
@@ -61,7 +63,7 @@ export default function BookmarkButton({
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

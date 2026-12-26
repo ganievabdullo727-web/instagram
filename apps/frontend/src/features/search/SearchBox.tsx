@@ -12,7 +12,7 @@ import SearchHistory from './SearchHistory'
 import SearchResults from './SearchResults'
 import { searchUsers } from './search.api'
 
-interface SearchResult {
+type SearchResult = {
   query: string
   users: UserCard[] | null
 }

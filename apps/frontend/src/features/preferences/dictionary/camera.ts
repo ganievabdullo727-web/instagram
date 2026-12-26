@@ -1,6 +1,6 @@
 // Луғати англисӣ. Занг, камера ва заметка.
 export const camera: Record<string, string> = {
-  // Звонки, 011
+  // Занг, 011
   Аудиозвонок: 'Audio call',
   Видеозвонок: 'Video call',
   'Входящий аудиозвонок': 'Incoming audio call',

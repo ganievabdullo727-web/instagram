@@ -15,7 +15,7 @@ interface SnapshotMessageProps {
   onChange: () => void
 }
 
-// Снимок в переписке. Открыть его может только получатель и только один раз.
+// Снимок дар чат. Танҳо гиранда ва танҳо як бор мекушояд.
 export default function SnapshotMessage({ message, isMine, onChange }: SnapshotMessageProps) {
   const { t } = useText()
   const [url, setUrl] = useState('')
@@ -38,7 +38,7 @@ export default function SnapshotMessage({ message, isMine, onChange }: SnapshotM
     setUrl(URL.createObjectURL(result))
   }
 
-  // Список сообщений обновляем после закрытия, чтобы окно со снимком не исчезло раньше времени.
+  // Рӯйхатро баъди пӯшидан нав мекунем, то тиреза пеш аз вақт гум нашавад.
   const handleClose = () => {
     setUrl('')
     onChange()

@@ -15,7 +15,7 @@ export default async function FeaturedCreators() {
     const { data } = await serverApi.get<{ items: UserCard[] }>('/preview/recommendations')
     creators = data.items
   } catch {
-    // Лента остаётся доступна, если рекомендации не загрузились.
+    // Тавсияҳо наоянд ҳам, лента кор мекунад.
   }
 
   return (

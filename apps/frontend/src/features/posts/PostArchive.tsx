@@ -52,7 +52,7 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
         if (value === 'stories') router.push('/archive/stories')
       }}
     >
-      {/* Разделы архива */}
+      {/* Қисмҳои архив */}
       <TabsList variant="line" className="h-11 w-full border-b">
         <TabsTrigger value="posts" className="md:max-w-40">
           {t('Публикации')}
@@ -62,7 +62,7 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
         </TabsTrigger>
       </TabsList>
       <TabsContent value="posts" className="flex flex-col gap-3">
-        {/* Обложки публикаций */}
+        {/* Суратҳои постҳо */}
         <div className="grid grid-cols-3 gap-1">
           {items.map((el) => (
             <Link
@@ -75,7 +75,7 @@ export default function PostArchive({ initialPage }: PostArchiveProps) {
             </Link>
           ))}
         </div>
-        {/* Состояние списка */}
+        {/* Ҳолати рӯйхат */}
         {items.length === 0 && !error && !saving && (
           <div className="flex flex-col items-center gap-4 py-12">
             <Archive className="size-12" aria-hidden />

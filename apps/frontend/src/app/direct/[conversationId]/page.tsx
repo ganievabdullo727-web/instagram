@@ -1,6 +1,8 @@
 import DirectScreen from '@/features/direct/DirectScreen'
 
-type ConversationPageProps = { params: Promise<{ conversationId: string }> }
+interface ConversationPageProps {
+  params: Promise<{ conversationId: string }>
+}
 
 export default async function ConversationPage({ params }: ConversationPageProps) {
   const { conversationId } = await params

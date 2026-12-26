@@ -29,8 +29,8 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
   }
   const handleError = () => setStatus('error')
   const handleLoad = () => setStatus('ready')
-  // Страница приходит с сервера готовой, и файл может загрузиться раньше, чем React начнёт слушать
-  // события. Поэтому при подключении смотрим, в каком состоянии файл уже находится.
+  // Саҳифа аз сервер тайёр меояд, файл метавонад пеш аз React
+  // бор шавад. Барои ҳамин аввал ҳолати ҳозираи файлро мебинем.
   const checkMedia = (el: HTMLMediaElement | null) => {
     if (status !== 'loading' || !el) return
     if (el.error) handleError()

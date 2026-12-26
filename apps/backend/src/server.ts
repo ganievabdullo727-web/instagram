@@ -13,7 +13,7 @@ const io = startEvents(server)
 startDirectEvents(io)
 startLiveEvents(io)
 
-// На Vercel сервер запускает платформа: ей нужен только экспорт.
+// Дар Vercel серверро худи платформа сар мекунад, ба он танҳо export лозим.
 if (!process.env.VERCEL) {
   server.listen(port, '127.0.0.1', () => {
     console.log(`API доступен на http://127.0.0.1:${port}/health`)

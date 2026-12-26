@@ -1,5 +1,5 @@
-// 004 · Поиск · Dev 1 · Abdullo
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 004 · Ҷустуҷӯ · Dev 1 · Abdullo
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { ErrorCode, SearchHistoryItem, UserCard } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 

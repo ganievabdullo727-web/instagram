@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Link as LinkIcon, Share2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,6 +27,7 @@ export default function ShareLinks({ path, initialLink, onCopied }: ShareLinksPr
     const link = await copyLink(path)
     setSaving(false)
     if (link) return setManualLink(link)
+    toast.success(t('Ссылка скопирована'))
     onCopied()
   }
 

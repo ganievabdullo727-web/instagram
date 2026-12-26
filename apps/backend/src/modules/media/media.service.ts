@@ -43,9 +43,9 @@ async function findPath(
 }
 
 // GET /api/media/:mediaId · 013-AC8, 013-AC9
-// До привязки файл видит только загрузивший. После — тот, кто видит аватар, пост, Story или Reel.
-// Файл сообщения видят оба участника диалога, даже после отписки. Нет права — NOT_FOUND.
-// path — полный путь к файлу на диске.
+// То истифода нашавад, файлро танҳо соҳибаш мебинад. Баъд — касе, ки аватар, пост, Story ё Reel-ро мебинад.
+// Файли паёмро аъзоёни чат мебинанд, баъди отписка ҳам. Ҳақ набошад — NOT_FOUND.
+// path — роҳи пурраи файл дар диск.
 export async function getMediaFile(
   userId: string,
   mediaId: string,
@@ -98,7 +98,7 @@ export async function getReportFile(reportId: string) {
   return typeof file === 'string' ? null : file
 }
 
-// Удаляет файл с диска. Вызывает 011 после удаления записи Media, 011-AC15.
+// Файлро аз диск нест мекунад. Баъди нест шудани сабти Media даъват мешавад, 011-AC15.
 export async function deleteMediaFile(fileName: string) {
   await rm(mediaFolder + fileName, { force: true })
   await dropFile('media/' + fileName)
@@ -111,9 +111,9 @@ export async function removeStoredFile(file: { fileName: string; purpose: MediaP
   await dropFile('avatars/' + file.fileName)
 }
 
-// Вызывают 002, 006, 009 и 011 перед привязкой · 013-AC5, 013-AC7, 013-AC10
-// Все файлы мои, с нужным назначением и ещё нигде не использованы. Хотя бы один не подошёл или
-// повторился — NOT_FOUND для всего набора.
+// Пеш аз истифодаи файл даъват мекунем · 013-AC5, 013-AC7, 013-AC10
+// Ҳамаи файлҳо аз худам, барои ҳамин кор ва ҳанӯз истифоданашуда. Якто нагузашт ё
+// такрор шуд — NOT_FOUND барои ҳама.
 export async function checkMedia(
   userId: string,
   mediaIds: string[],

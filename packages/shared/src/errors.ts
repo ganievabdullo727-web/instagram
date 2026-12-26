@@ -1,6 +1,6 @@
-// Общие коды ошибок. Файл меняет Dev 1 · Abdullo.
-// Новый код добавьте в три места: сюда, в apps/backend/src/lib/send-error.ts
-// и в apps/frontend/src/lib/error-messages.ts.
+// Рамзҳои хато барои фронт ва бекенд.
+// Рамзи навро ба се ҷо мемонем: ин ҷо, apps/backend/src/lib/send-error.ts
+// ва apps/frontend/src/lib/error-messages.ts.
 export type ErrorCode =
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
@@ -17,7 +17,6 @@ export type ErrorCode =
   | 'FILE_TOO_LARGE'
   | 'FILE_TOO_LONG'
   | 'BANNED'
-  | 'NOT_READY'
   | 'SERVER_ERROR'
 
 export type ErrorResponse = { code: ErrorCode; field?: string }

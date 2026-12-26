@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ErrorCode, Post, UpdatePostInput } from '@instagram/shared'
+import { toast } from 'sonner'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { copyLink } from '@/features/share/share'
 import { errorMessages } from '@/lib/error-messages'
 import DialogDeletePost from './DialogDeletePost'
@@ -19,6 +21,7 @@ interface PostMenuProps {
 
 // Менюи соҳиби пост. Дар телефон рӯйхат, дар компютер равзана.
 export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
+  const { t } = useText()
   const router = useRouter()
   const [open, setOpen] = useState<'mobile' | 'desktop' | null>(null)
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
@@ -62,7 +65,8 @@ export default function PostMenu({ post, onSave, onShare }: PostMenuProps) {
   const handleCopy = async () => {
     const link = await copyLink('/p/' + post.id)
     setOpen(null)
-    if (link) onShare(link)
+    if (link) return onShare(link)
+    toast.success(t('Ссылка скопирована'))
   }
 
   const actions = [

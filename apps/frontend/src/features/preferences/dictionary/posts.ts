@@ -36,7 +36,7 @@ export const posts: Record<string, string> = {
   'Все Reels': 'All Reels',
   Ролики: 'Videos',
 
-  // Публикации и архив, 006
+  // Пост ва архив, 006
   'Создать публикацию': 'Create post',
   'Создание публикации': 'Create new post',
   'Выберите фото или видео и добавьте описание': 'Choose photos or videos and add a caption',
@@ -88,7 +88,7 @@ export const posts: Record<string, string> = {
   'Меню публикации': 'Post menu',
   'Действия автора': 'Author actions',
 
-  // Лента, лайки и комментарии, 007
+  // Лента, лайк ва комментария, 007
   'Введите текст': 'Enter text',
   'Ваш ответ': 'Your reply',
   'Добавьте комментарий': 'Add a comment',
@@ -107,7 +107,7 @@ export const posts: Record<string, string> = {
   'Кому понравилась публикация': 'People who liked this post',
   'Пока нет отметок «Нравится».': 'No likes yet.',
 
-  // Уведомления, 012
+  // Хабарҳо, 012
   'поставил(-а) «Нравится» вашей публикации.': 'liked your post.',
   'поставил(-а) «Нравится» вашему комментарию.': 'liked your comment.',
   'поставил(-а) «Нравится» вашей истории.': 'liked your story.',
@@ -132,7 +132,7 @@ export const posts: Record<string, string> = {
   '{count} дн.': '{count}d',
   '{count} нед.': '{count}w',
 
-  // Общие страницы, Explore, Stories и Reels
+  // Саҳифаҳои умумӣ, Explore, Stories ва Reels
   'Не удалось загрузить страницу': 'Couldn’t load the page',
   'Страница не найдена': 'Page not found',
   'Убрать из сохранённого': 'Remove from saved',
@@ -161,7 +161,7 @@ export const posts: Record<string, string> = {
   'Зрители вашей истории': 'People who viewed your story',
   'Пока нет просмотров.': 'No views yet.',
 
-  // Reels и истории
+  // Reels ва Stories
   'Нравится: {count}': 'Likes: {count}',
   'упомянул(-а) вас.': 'mentioned you.',
   'сейчас в прямом эфире.': 'is live now.',

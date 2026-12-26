@@ -60,7 +60,7 @@ export async function getStoryArchive(userId: string, cursor?: string): Promise<
   })
   const page = stories.slice(0, pageSize)
   return {
-    items: page.map(storyData),
+    items: page.map((el) => storyData(el)),
     nextCursor: stories.length > pageSize ? makeCursor(page[page.length - 1]) : null,
   }
 }

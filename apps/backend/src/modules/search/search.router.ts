@@ -1,5 +1,4 @@
-// 004 · Поиск · Dev 1 · Abdullo
-// Адреса и проверка входа готовы. Логику пишите в search.service.ts.
+// 004 · Ҷустуҷӯ · Dev 1 · Abdullo
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'

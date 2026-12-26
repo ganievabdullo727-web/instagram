@@ -1,6 +1,6 @@
 // 011 · Direct · Dev 3 · Daler
-// Звонок один на всю вкладку, поэтому он хранится в Zustand: начать его можно из чата, а окно видно
-// на любой странице. Голос и видео идут напрямую между браузерами через WebRTC.
+// Занг барои тамоми вкладка якто аст, барои ҳамин дар Zustand меистад: аз чат сар мешавад, тиреза
+// дар ҳар саҳифа намоён аст. Овоз ва видео бо WebRTC рост байни браузерҳо меравад.
 import { create } from 'zustand'
 import { createPeer, getDescription, stopStream } from '@/lib/webrtc'
 import { getMedia, lost, noMedia, sendCall, type Call, type CallZustand } from './call'
@@ -13,7 +13,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const empty = { call: null, localStream: null, remoteStream: null, micOn: true, cameraOn: true }
 
 export const useCallZustand = create<CallZustand>((set, get) => {
-  // Освобождает камеру, микрофон и соединение.
+  // Камера, микрофон ва пайвастро мепӯшад.
   const finish = (notice = '') => {
     clearTimeout(timer)
     stopStream(get().localStream)
@@ -47,11 +47,11 @@ export const useCallZustand = create<CallZustand>((set, get) => {
     for (const el of stream?.getTracks() ?? []) if (stream) peer.addTrack(el, stream)
   }
 
-  // Мы позвонили, собеседник ответил: предлагаем соединение.
+  // Мо занг задем, ӯ бардошт: пайвастро пешниҳод мекунем.
   const sendOffer = async (call: Call) => {
     const peer = connect(call)
     addTracks(peer)
-    // Своей камеры нет, но собеседника всё равно хотим видеть.
+    // Камераи худамон нест, вале ҳамсӯҳбатро дидан мехоҳем.
     const hasCamera = (get().localStream?.getVideoTracks().length ?? 0) > 0
     if (call.video && !hasCamera) peer.addTransceiver('video', { direction: 'recvonly' })
     await peer.setLocalDescription(await peer.createOffer())
@@ -82,13 +82,13 @@ export const useCallZustand = create<CallZustand>((set, get) => {
 
     startCall: async (conversationId, user, video) => {
       if (get().call) return
-      // Без HTTPS браузер не даёт микрофон.
+      // Бе HTTPS браузер микрофон намедиҳад.
       if (!navigator.mediaDevices) return set({ notice: noMedia })
       const id = crypto.randomUUID()
       const call: Call = { id, conversationId, user, video, status: 'CALLING' }
       set({ call, notice: '' })
       const localStream = await getMedia(video)
-      // Пока браузер спрашивал разрешение, звонок могли отменить.
+      // То браузер иҷозат пурсид, занг бекор шуда метавонист.
       if (!isCurrent(call)) return stopStream(localStream)
       if (!localStream) return finish(noMedia)
       set({ localStream })
@@ -142,7 +142,7 @@ export const useCallZustand = create<CallZustand>((set, get) => {
       if (kind === 'DECLINE') return finish('Собеседник отклонил звонок.')
       if (kind === 'UNAVAILABLE') return finish('Собеседник сейчас не в сети.')
       if (kind === 'BUSY') {
-        // У собеседника могла звонить ещё одна вкладка.
+        // Дар вкладкаи дигари ҳамсӯҳбат ҳам занг рафта метавонист.
         sendCall(call, 'END')
         return finish('Собеседник уже разговаривает.')
       }

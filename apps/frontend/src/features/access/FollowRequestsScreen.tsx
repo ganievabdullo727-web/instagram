@@ -13,7 +13,7 @@ export default async function FollowRequestsScreen() {
   const page = await getFollowRequests()
   return (
     <>
-      {/* Заголовок */}
+      {/* Сарлавҳа */}
       <header className="relative flex h-12 items-center justify-center">
         <Button variant="ghost" size="icon" className="absolute left-1 size-11" asChild>
           <Link href={'/profile/' + user.username}>
@@ -27,7 +27,7 @@ export default async function FollowRequestsScreen() {
           <T text="Запросы на подписку" />
         </h1>
       </header>
-      {/* Входящие заявки */}
+      {/* Заявкаҳои омада */}
       <FollowRequestsList initialPage={page} />
     </>
   )

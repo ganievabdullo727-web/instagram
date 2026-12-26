@@ -6,11 +6,9 @@ import { getGrid, type GridRow } from './grid.js'
 
 const pageSize = 20
 
-interface ExploreRow extends GridRow {
-  score: bigint
-}
+type ExploreRow = GridRow & { score: bigint }
 
-interface ExploreCursor {
+type ExploreCursor = {
   id: string
   userId: string
   expiresAt: number
@@ -30,7 +28,7 @@ export async function getExplore(userId: string, cursor?: string): Promise<GridP
   const postIds = current?.postIds ?? []
   const reelIds = current?.reelIds ?? []
 
-  // Рейтинг меняется. Отбираем только ещё не показанные посты и Reels.
+  // Рейтинг иваз мешавад. Танҳо пост ва Reels-и ҳанӯз нишон надодаро мегирем.
   const rows = await prisma.$queryRaw<ExploreRow[]>`
     SELECT p.id::text AS id, 'POST' AS type, p."createdAt",
       (SELECT count(*) FROM "PostLike" WHERE "postId" = p.id)
@@ -64,7 +62,7 @@ export async function getExplore(userId: string, cursor?: string): Promise<GridP
   const items = await getGrid(page, { author: { ...visibleAuthor(userId), isPrivate: false } })
   if (rows.length <= pageSize) return { items, nextCursor: null }
 
-  // Дата, ID и исходный балл остаются на сервере. Клиент получает только ключ.
+  // Рӯйхати дидашуда дар сервер мемонад. Браузер танҳо калидро мегирад.
   const next: ExploreCursor = {
     id: randomUUID(),
     userId,

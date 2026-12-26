@@ -16,7 +16,7 @@ export default async function NotificationsScreen() {
 
   return (
     <PreferencesProvider language={await getLanguage()}>
-      {/* Заголовок */}
+      {/* Сарлавҳа */}
       <header className="relative flex h-12 items-center justify-center md:justify-start">
         <Button variant="ghost" size="icon" className="absolute left-1 size-11 md:hidden" asChild>
           <Link href="/" aria-label={t('На главную')}>
@@ -25,7 +25,7 @@ export default async function NotificationsScreen() {
         </Button>
         <h1 className="text-base font-semibold md:text-2xl">{t('Уведомления')}</h1>
       </header>
-      {/* Список */}
+      {/* Рӯйхат */}
       <NotificationsList initialPage={page} username={user.username} />
     </PreferencesProvider>
   )

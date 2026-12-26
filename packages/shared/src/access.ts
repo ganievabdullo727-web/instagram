@@ -9,7 +9,7 @@ export type FollowRequest = {
 
 export type FollowRequestPage = { items: FollowRequest[]; nextCursor: string | null }
 
-// Карточка человека для любых списков. Больше полей чужого профиля в списках не отдавайте.
+// Корти одам барои ҳамаи рӯйхатҳо. Аз ин зиёд маълумоти бегонаро намедиҳем.
 export type UserCard = {
   id: string
   username: string

@@ -1,8 +1,8 @@
 // 011 · Direct · Dev 3 · Daler
-// Рисует кадр камеры на canvas: картинка, эффект, текст и коллаж.
+// Кадри камераро дар canvas мекашад: сурат, эффект, матн ва коллаж.
 import { frameHeight, frameWidth, type CameraEffect } from './camera-effects'
 
-// Вписывает источник с обрезкой краёв, как object-cover.
+// Суратро мисли object-cover ҷой мекунад, канораҳо бурида мешаванд.
 export function drawCover(
   picture: CanvasRenderingContext2D,
   source: CanvasImageSource,
@@ -32,7 +32,7 @@ export function createFrame() {
   return canvas
 }
 
-// Текст на тёмной подложке, перенос по словам.
+// Матн дар фони торик, калима ба сатри дигар мегузарад.
 function drawText(picture: CanvasRenderingContext2D, text: string) {
   picture.font = '600 52px sans-serif'
   picture.textAlign = 'center'
@@ -58,7 +58,7 @@ function drawText(picture: CanvasRenderingContext2D, text: string) {
   }
 }
 
-// Считает новый цвет каждой точки. Значения вне 0–255 canvas обрезает сам.
+// Ранги нави ҳар нуқтаро меёбад. Аз 0–255 берунро худи canvas мебурад.
 function paintColors(picture: CanvasRenderingContext2D, colors: number[]) {
   const image = picture.getImageData(0, 0, frameWidth, frameHeight)
   const { data } = image
@@ -74,7 +74,7 @@ function paintColors(picture: CanvasRenderingContext2D, colors: number[]) {
   picture.putImageData(image, 0, 0)
 }
 
-// Один кадр: исходная картинка, эффект и текст.
+// Як кадр: сурат, эффект ва матн.
 export function drawFrame(
   canvas: HTMLCanvasElement,
   source: CanvasImageSource,

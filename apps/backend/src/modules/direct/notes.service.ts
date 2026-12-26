@@ -4,12 +4,12 @@ import { prisma } from '../../lib/prisma.js'
 import { sendToUser } from '../notifications/notifications.events.js'
 import { deleteNote, getNotes, saveNote } from '../preview/preview.service.js'
 
-// Заметки хранит модуль preview · Dev 1. Direct добавляет к ним музыку, упоминания и сигналы.
+// Заметкаҳо дар модули preview меистанд. Direct ба онҳо мусиқӣ, @ном ва сигнал илова мекунад.
 export const noteTracks = ['morning', 'neon', 'rain', 'drive', 'dream', 'party'] as const
 
 type NoteRow = Awaited<ReturnType<typeof saveNote>>
 
-// Музыка записана в конце текста знаком ♫ и номером: отдельной колонки в схеме нет.
+// Мусиқӣ дар охири матн аст: аломати ♫ ва рақам. Дар база сутуни алоҳида надорад.
 function toNote({ text, ...note }: NoteRow) {
   const found = text.match(/^(.*?) ?♫(\d)$/s)
   const track: NoteTrack | null = found ? (noteTracks[Number(found[2])] ?? null) : null
@@ -22,7 +22,7 @@ export async function getMyNotes(userId: string) {
   return { own: own && toNote(own), items: items.map((el) => toNote(el)) }
 }
 
-// Круг тех, кто видит заметку: подписка одобрена в обе стороны, как в getNotes.
+// Заметкаро кӣ мебинад: онҳое, ки ба ҳамдигар обунаанд, мисли getNotes.
 async function sendNoteEvent(userId: string) {
   const friends = await prisma.user.findMany({
     where: {
@@ -36,7 +36,7 @@ async function sendNoteEvent(userId: string) {
 }
 
 // PUT /api/direct/notes
-// Новая заметка заменяет прежнюю и живёт 24 часа. Упомянутый через @ друг получает сигнал.
+// Заметкаи нав ҷои кӯҳнаро мегирад ва 24 соат меистад. Дӯсти @номбаршуда сигнал мегирад.
 export async function saveMyNote(userId: string, { text, track }: NoteInput) {
   const mark = track ? '♫' + noteTracks.indexOf(track) : ''
   const note = await saveNote(userId, (text + ' ' + mark).trim())

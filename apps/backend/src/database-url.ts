@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true })
 
 export function databaseUrl() {
-  // Хостинг отдаёт готовую строку подключения. Локально она собирается из настроек Docker.
+  // Дар хостинг сатри пайваст тайёр аст. Дар компютер аз танзими Docker месозем.
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL
   const password = process.env.POSTGRES_PASSWORD
   if (!password) return undefined

@@ -26,7 +26,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
   const [items, setItems] = useState(initialPage?.items ?? [])
   const [cursor, setCursor] = useState(initialPage?.nextCursor ?? null)
   const [unreadCount, setUnreadCount] = useState(initialPage?.unreadCount ?? 0)
-  // Дата зрителя известна только в браузере, поэтому группы появляются после запуска страницы.
+  // Санаи одамро танҳо браузер медонад, барои ҳамин гурӯҳҳо баъди кушодани саҳифа мебароянд.
   const [now, setNow] = useState<number | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -47,7 +47,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
     setNotifications(unreadCount)
   }, [unreadCount, setNotifications])
 
-  // Новый запрос отменяет ответ прошлого. Записи объединяются по ID, счётчик даёт сервер.
+  // Дархости нав ҷавоби кӯҳнаро бекор мекунад. Сабтҳо аз рӯи ID якҷоя, шумораро сервер медиҳад.
   useEffect(() => {
     let last = 0
     const refresh = async () => {
@@ -60,7 +60,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
       setUnreadCount(page.unreadCount)
       setItems((prev) => {
         const old = prev.filter((el) => page.items.find((item) => item.id === el.id) === undefined)
-        // Ни одной общей записи: пропущено больше страницы, старое догрузится по курсору.
+        // Ягон сабти умумӣ нест: аз як саҳифа зиёд гузаштааст, кӯҳнаҳо бо курсор меоянд.
         if (old.length === prev.length) return page.items
         return [...page.items, ...old]
       })
@@ -108,7 +108,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
 
   return (
     <>
-      {/* Счётчик */}
+      {/* Шумора */}
       {unreadCount > 0 && (
         <Badge
           aria-label={t('Непрочитанных: {count}', { count: unreadCount })}
@@ -117,9 +117,9 @@ export default function NotificationsList({ initialPage, username }: Notificatio
           {unreadCount}
         </Badge>
       )}
-      {/* Загрузка */}
+      {/* Боркунӣ */}
       {now === null && items.length > 0 && <Skeleton className="mx-4 h-14 md:mx-0" />}
-      {/* Записи по датам */}
+      {/* Хабарҳо аз рӯи сана */}
       {now !== null &&
         groups.map((el) => (
           <section
@@ -142,7 +142,7 @@ export default function NotificationsList({ initialPage, username }: Notificatio
             ))}
           </section>
         ))}
-      {/* Пусто */}
+      {/* Холӣ */}
       {items.length === 0 && !cursor && !error && (
         <div role="status" className="flex flex-col items-center gap-2 px-8 py-10 text-center">
           <Heart className="mb-2 size-16 rounded-full border-2 border-foreground p-3" />

@@ -8,12 +8,11 @@ import { visibleAuthor } from '../access/access.service.js'
 import { notifyMentions } from '../notifications/mentions.js'
 import { sendEvent } from '../notifications/notifications.events.js'
 
-// 006 · Публикации и архив · Dev 2 · Murod
-// Порядок работы и общие функции: docs/backend.md
+// 006 · Пост ва архив · Dev 2 · Murod
 
 // POST /api/posts · 006-AC1, 006-AC2, 006-AC3, 006-AC4
-// Проверить все файлы через checkMedia с назначением POST. Пост и PostMedia с позициями
-// записать одной транзакцией.
+// Аввал ҳамаи файлҳоро месанҷем. Пост ва файлҳояш бо тартибашон
+// якҷоя навишта мешаванд.
 export async function createPost(
   userId: string,
   input: CreatePostInput,
@@ -32,7 +31,7 @@ export async function createPost(
         authorId: userId,
         caption,
         media: { create: mediaIds.map((el, index) => ({ mediaId: el, position: index })) },
-        tags: { create: getTags(caption).map((tag) => ({ tag })) },
+        tags: { create: getTags(caption).map((el) => ({ tag: el })) },
       },
       select: {
         id: true,
@@ -69,7 +68,7 @@ export async function createPost(
       archived: false,
     }
   } catch (error) {
-    // Другой запрос мог привязать файл после checkMedia.
+    // Баъди санҷиш дархости дигар ин файлро гирифта метавонист.
     if (typeof error === 'object' && error && 'code' in error && error.code === 'P2002')
       return 'NOT_FOUND'
     throw error
@@ -77,8 +76,8 @@ export async function createPost(
 }
 
 // GET /api/posts/:postId · 006-AC6, 006-AC9, 006-AC11
-// Один пост. Архивный видит только автор. Нет доступа или удалён — NOT_FOUND. Скрытое число
-// лайков зрителю отдавать как null.
+// Як пост. Архивиро танҳо муаллиф мебинад. Ҳақ нест ё нест шудааст — NOT_FOUND. Шумораи пинҳони
+// лайк ба бинанда null меравад.
 export async function getPost(userId: string, postId: string): Promise<Post | ErrorCode> {
   const post = await prisma.post.findFirst({
     where: {
@@ -117,8 +116,8 @@ export async function getPost(userId: string, postId: string): Promise<Post | Er
 }
 
 // PATCH /api/posts/:postId · 006-AC5, 006-AC6, 006-AC7, 006-AC8
-// Изменить подпись, скрыть число лайков, отключить комментарии. Автор стоит в условии
-// updateMany. Чужой пост — NOT_FOUND.
+// Подпись, шумораи лайк ва комментарияро иваз мекунем. Муаллиф дар худи шарти
+// updateMany меистад. Пости бегона — NOT_FOUND.
 export async function updatePost(
   userId: string,
   postId: string,
@@ -133,7 +132,7 @@ export async function updatePost(
   // Подпись иваз шуд — хештегҳоро аз нав менависем.
   await prisma.postTag.deleteMany({ where: { postId } })
   await prisma.postTag.createMany({
-    data: getTags(input.caption).map((tag) => ({ postId, tag })),
+    data: getTags(input.caption).map((el) => ({ postId, tag: el })),
     skipDuplicates: true,
   })
 }
@@ -141,7 +140,7 @@ export async function updatePost(
 // DELETE /api/posts/:postId · 006-AC7, 006-AC11
 export async function deletePost(userId: string, postId: string): Promise<ErrorCode | undefined> {
   return prisma.$transaction(async (tx) => {
-    // При удалении поста база удалит и связи PostMedia. Сначала запоминаем ID файлов.
+    // Пост нест шавад, база PostMedia-ро ҳам нест мекунад. Барои ҳамин аввал ID-и файлҳоро мегирем.
     const files = await tx.postMedia.findMany({
       where: { postId, post: { authorId: userId } },
       select: { mediaId: true },
@@ -149,7 +148,7 @@ export async function deletePost(userId: string, postId: string): Promise<ErrorC
     const { count } = await tx.post.deleteMany({ where: { id: postId, authorId: userId } })
     if (count === 0) return 'NOT_FOUND'
 
-    // Иначе 013 снова откроет автору файл как ещё не прикреплённый к посту.
+    // Набошад файл боз чун файли истифоданашуда кушода мешавад.
     await tx.media.deleteMany({
       where: { id: { in: files.map((el) => el.mediaId) }, ownerId: userId, purpose: 'POST' },
     })

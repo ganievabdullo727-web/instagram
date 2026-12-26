@@ -1,11 +1,11 @@
-// 012 · Уведомления · Dev 3 · Daler
+// 012 · Хабарҳо · Dev 3 · Daler
 import type { TranslateText } from '@/features/preferences/language'
 
 const minute = 60 * 1000
 const hour = 60 * minute
 const day = 24 * hour
 
-// Сколько прошло времени, как на снимках: «3 мин.», «4 ч.», «1 дн.».
+// Чанд вақт гузашт: «3 мин.», «4 ч.», «1 дн.».
 export function getTimeAgo(date: string, now: number, t: TranslateText) {
   const passed = now - new Date(date).getTime()
   if (passed < minute) return t('сейчас')
@@ -15,7 +15,7 @@ export function getTimeAgo(date: string, now: number, t: TranslateText) {
   return t('{count} нед.', { count: Math.floor(passed / (7 * day)) })
 }
 
-// Начало дня в часовом поясе зрителя. daysAgo — сколько дней назад, 012-AC10.
+// Сари рӯз бо вақти одам. daysAgo — чанд рӯз пеш, 012-AC10.
 export function getDayStart(now: number, daysAgo = 0) {
   const date = new Date(now)
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() - daysAgo).getTime()

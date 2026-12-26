@@ -3,7 +3,7 @@ import type { FollowState } from './access.js'
 
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 
-// До одобрения заявки закрытый профиль отдаёт только эти поля, 002-AC4.
+// То қабули заявка профили пӯшида танҳо ҳаминро медиҳад, 002-AC4.
 export type Profile = {
   id: string
   username: string
@@ -14,22 +14,22 @@ export type Profile = {
   postCount: number
   followerCount: number
   followingCount: number
-  // Я подписан на него.
+  // Ман ба ӯ обунаам.
   followState: FollowState
-  // Он подписан на меня: кнопка «Подписаться в ответ», 003-AC15.
+  // Ӯ ба ман обуна аст: тугмаи «Подписаться в ответ», 003-AC15.
   followsMe: boolean
   isOwner: boolean
   // Ман ин одамро блок кардаам.
   blocked: boolean
   // Ӯ дар рӯйхати дӯстони наздики ман аст.
   closeFriend: boolean
-  // false — показать «Это закрытый профиль», списки не запрашивать.
+  // false — «Это закрытый профиль», рӯйхатҳоро намепурсем.
   canSeeContent: boolean
-  // null, пока canSeeContent равно false.
+  // canSeeContent false бошад — null.
   website: string | null
 }
 
-// Форма настроек. Видит только владелец.
+// Формаи танзим. Танҳо соҳиб мебинад.
 export type ProfileSettings = {
   username: string
   fullName: string
@@ -40,13 +40,13 @@ export type ProfileSettings = {
   avatarId: string | null
 }
 
-// Одна клетка сетки: профиль, архив, Explore, сохранённое.
+// Як катаки сетка: профил, архив, Explore, нигоҳдошта.
 export type GridItem = {
   id: string
   type: 'POST' | 'REEL'
   mediaId: string
   mediaKind: 'IMAGE' | 'VIDEO'
-  // Больше одного файла — значок карусели.
+  // Аз як файл зиёд — нишонаи карусел.
   mediaCount: number
   createdAt: string
 }

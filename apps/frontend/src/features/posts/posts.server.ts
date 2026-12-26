@@ -1,5 +1,5 @@
-// 006 · Публикации и архив · Dev 2 · Murod
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// 006 · Пост ва архив · Dev 2 · Murod
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { GridPage, Post } from '@instagram/shared'
 import { getErrorCode } from '@/lib/api'
 import { getServerApi } from '@/lib/server-api'

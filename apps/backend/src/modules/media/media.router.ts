@@ -1,5 +1,4 @@
-// 013 · Медиа · Dev 3 · Daler
-// Адреса и проверка входа готовы. Логику пишите в media.service.ts.
+// 013 · Файлҳо · Dev 3 · Daler
 import { Router } from 'express'
 import { basename, dirname } from 'node:path'
 import { z } from 'zod'
@@ -17,7 +16,7 @@ const mediaIdParams = z.object({ mediaId: z.uuid() })
 
 export const mediaRouter = Router()
 
-// Тело запроса — сам файл, без формы. Поэтому отдельная библиотека для загрузки не нужна.
+// Дархост худи файл аст, бе форма. Барои ҳамин китобхонаи алоҳида лозим не.
 mediaRouter.post('/media', async (request, response) => {
   const query = uploadQuery.safeParse(request.query)
   if (!query.success) return sendError(response, 'VALIDATION', 'purpose')
@@ -27,8 +26,8 @@ mediaRouter.post('/media', async (request, response) => {
   response.status(201).json(result)
 })
 
-// На Vercel тело запроса к серверу ограничено 4,5 МБ, поэтому браузер кладёт файл прямо в Blob
-// (/media/blob выдаёт ему разрешение), а /media/complete проверяет и сохраняет его как обычно.
+// Vercel ба сервер танҳо 4,5 МБ мегузаронад. Барои ҳамин браузер файлро рост ба Blob мемонад
+// (иҷозатро /media/blob медиҳад), баъд /media/complete онро месанҷад ва нигоҳ медорад.
 mediaRouter.post('/media/blob', async (request, response) => {
   if (!blobStorage) return sendError(response, 'NOT_FOUND')
   const result = await handleUpload({
@@ -56,7 +55,7 @@ mediaRouter.post('/media/complete', async (request, response) => {
   }
 })
 
-// sendFile сам отвечает на Range, без него iPhone не проиграет видео.
+// sendFile ба Range худаш ҷавоб медиҳад, бе он iPhone видеоро намемонад.
 mediaRouter.get('/media/:mediaId', async (request, response, next) => {
   const params = mediaIdParams.safeParse(request.params)
   if (!params.success) return sendError(response, 'NOT_FOUND')
@@ -68,9 +67,9 @@ mediaRouter.get('/media/:mediaId', async (request, response, next) => {
   const options = { root: dirname(result.path) }
   response.type(result.mimeType).sendFile(basename(result.path), options, (error) => {
     if (!error || response.headersSent) return
-    // Запись есть, а файл с диска пропал: для зрителя это «не найдено», а не сбой сервера.
+    // Сабт ҳаст, файл гум шудааст: барои бинанда ин «ёфт нашуд» аст, на хатои сервер.
     if ('status' in error && error.status === 404) {
-      // Тип уже выставлен по файлу, а ответ с ошибкой — JSON.
+      // Тип аллакай аз файл гузошта шудааст, ҷавоби хато бошад JSON аст.
       response.type('json')
       return sendError(response, 'NOT_FOUND')
     }

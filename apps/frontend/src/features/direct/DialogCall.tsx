@@ -22,7 +22,7 @@ function getDuration(seconds: number) {
   return Math.floor(seconds / 60) + ':' + rest
 }
 
-// Окно звонка. Стоит один раз в LiveCounters, поэтому входящий виден на любой странице.
+// Тирезаи занг. Як бор дар LiveCounters меистад, барои ҳамин занг дар ҳар саҳифа намоён аст.
 export default function DialogCall() {
   const { t } = useText()
   const { call, localStream, remoteStream, micOn, cameraOn, notice } = useCallZustand()
@@ -34,7 +34,7 @@ export default function DialogCall() {
   const hasRemoteVideo = (remoteStream?.getVideoTracks().length ?? 0) > 0
   const hasCamera = (localStream?.getVideoTracks().length ?? 0) > 0
 
-  // Сигналы собеседника. Закрытая вкладка сразу завершает звонок.
+  // Сигналҳои ҳамсӯҳбат. Вкладка пӯшида шуд — занг дарҳол тамом.
   useEffect(() => {
     socket.on('call', handleEvent)
     window.addEventListener('pagehide', endCall)
@@ -47,7 +47,7 @@ export default function DialogCall() {
 
   useEffect(() => {
     if (!isWaiting) return
-    // Прежние сообщения закрыли бы кнопки ответа.
+    // Набошад хабарҳои пештара тугмаи ҷавобро мепӯшанд.
     toast.dismiss()
     return startRingtone()
   }, [isWaiting])
@@ -82,7 +82,7 @@ export default function DialogCall() {
         showCloseButton={false}
         className="direct flex h-dvh max-w-full flex-col gap-0 overflow-hidden rounded-none bg-[#0c1014] p-0 text-primary-foreground ring-0 sm:h-[min(860px,94dvh)] sm:max-w-[440px] sm:rounded-3xl"
       >
-        {/* Собеседник: видео и звук */}
+        {/* Ҳамсӯҳбат: видео ва овоз */}
         <video
           ref={(el) => attachStream(el, remoteStream)}
           autoPlay
@@ -90,7 +90,7 @@ export default function DialogCall() {
           aria-label={t('Видео собеседника')}
           className={cn('absolute inset-0 size-full object-cover', !hasRemoteVideo && 'opacity-0')}
         />
-        {/* Моя камера */}
+        {/* Камераи ман */}
         {hasCamera && (
           <video
             ref={(el) => attachStream(el, localStream)}
@@ -104,7 +104,7 @@ export default function DialogCall() {
             )}
           />
         )}
-        {/* Имя и состояние */}
+        {/* Ном ва ҳолат */}
         <div
           className={cn(
             'relative flex flex-1 flex-col items-center gap-3 px-6',
@@ -124,7 +124,7 @@ export default function DialogCall() {
             </DialogDescription>
           </div>
         </div>
-        {/* Кнопки */}
+        {/* Тугмаҳо */}
         <footer className="relative flex shrink-0 items-center justify-center gap-5 px-4 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
           {status !== 'RINGING' && (
             <Button

@@ -49,9 +49,9 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
         : await getProfilePosts(profile.username)
   return (
     <>
-      {/* Шапка */}
+      {/* Сарлавҳа */}
       <ProfileHeader profile={profile} tab={activeTab} />
-      {/* Закрытый профиль */}
+      {/* Профили пӯшида */}
       {!profile.canSeeContent && (
         <section className="flex items-center justify-center gap-3 border-t px-4 py-6">
           <Lock
@@ -90,7 +90,7 @@ export default async function ProfileScreen({ username, list, tab }: ProfileScre
       {profile.canSeeContent && (
         <ProfileHighlights key={profile.id} username={profile.username} isOwner={profile.isOwner} />
       )}
-      {/* Вкладки и списки */}
+      {/* Вкладка ва рӯйхатҳо */}
       {profile.canSeeContent && (
         <ProfileTabs
           key={activeTab}

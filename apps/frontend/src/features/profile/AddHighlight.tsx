@@ -106,12 +106,12 @@ export default function AddHighlight({ onAdd }: AddHighlightProps) {
           {stories?.length === 0 && <p>{t('Пока нет историй для подборки.')}</p>}
           {stories && stories.length > 0 && (
             <div className="grid max-h-[42dvh] grid-cols-3 gap-1 overflow-y-auto px-1">
-              {stories.map((story, index) => {
-                const checked = picked.includes(story.id)
-                const date = new Date(story.createdAt).toLocaleDateString(language)
+              {stories.map((el, index) => {
+                const checked = picked.includes(el.id)
+                const date = new Date(el.createdAt).toLocaleDateString(language)
                 return (
                   <Button
-                    key={story.id}
+                    key={el.id}
                     type="button"
                     variant={checked ? 'secondary' : 'ghost'}
                     aria-pressed={checked}
@@ -130,14 +130,14 @@ export default function AddHighlight({ onAdd }: AddHighlightProps) {
                     )}
                     onClick={() =>
                       setPicked((prev) =>
-                        prev.includes(story.id)
-                          ? prev.filter((id) => id !== story.id)
-                          : [...prev, story.id],
+                        prev.includes(el.id)
+                          ? prev.filter((item) => item !== el.id)
+                          : [...prev, el.id],
                       )
                     }
                   >
                     <span className="block aspect-[3/4] w-full overflow-hidden rounded-md bg-muted">
-                      <StoryPreview kind={story.mediaKind} src={getMediaUrl(story.mediaId)} />
+                      <StoryPreview kind={el.mediaKind} src={getMediaUrl(el.mediaId)} />
                     </span>
                     <span className="truncate text-xs">{date}</span>
                   </Button>

@@ -1,5 +1,5 @@
-// 012 · Уведомления · Dev 3 · Daler
-// Счётчики видны в меню и на страницах. Образец: docs/code-rules.md, «Общие счётчики».
+// 012 · Хабарҳо · Dev 3 · Daler
+// Шумораҳо дар меню ва саҳифаҳо намоёнанд, барои ҳамин дар Zustand.
 import { create } from 'zustand'
 
 interface CountersZustand {

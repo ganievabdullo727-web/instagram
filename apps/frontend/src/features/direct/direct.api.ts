@@ -1,5 +1,5 @@
 // 011 · Direct · Dev 3 · Daler
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type {
   Conversation,
   ConversationPage,
@@ -21,7 +21,7 @@ export async function getConversationsPage(cursor?: string) {
   }
 }
 
-// Поиск собеседника во время набора. preview=1 не записывает каждую букву в историю 004.
+// Ҷустуҷӯи одам дар вақти навиштан. preview=1 — ҳар ҳарф ба таърих намеравад.
 export async function searchPartners(q: string) {
   try {
     const { data } = await api.get<UserCard[]>('/search/users', { params: { q, preview: '1' } })
@@ -31,7 +31,7 @@ export async function searchPartners(q: string) {
   }
 }
 
-// Строка — код ошибки, объект — готовая запись.
+// Сатр — рамзи хато, объект — сабти тайёр.
 export async function openConversation(input: {
   userId: string
 }): Promise<Conversation | ErrorCode> {
@@ -43,7 +43,7 @@ export async function openConversation(input: {
   }
 }
 
-// Свежее присутствие и право писать для открытого чата.
+// Барои чати кушода: онлайн аст ва навиштан мумкин ё не.
 export async function getConversationById(conversationId: string) {
   try {
     const { data } = await api.get<Conversation>(`/direct/${conversationId}`)
@@ -64,7 +64,7 @@ export async function getMessagesPage(conversationId: string, cursor?: string) {
   }
 }
 
-// Строка — код ошибки, объект — готовая запись.
+// Сатр — рамзи хато, объект — сабти тайёр.
 export async function sendMessage(
   conversationId: string,
   input: SendMessageInput,
@@ -119,7 +119,7 @@ export async function forwardMessage(
   }
 }
 
-// Снимок сначала загружается в память, затем сервер удаляет файл. Второй раз его не открыть.
+// Снимок аввал ба хотира меояд, баъд сервер файлро нест мекунад. Бори дуюм кушода намешавад.
 export async function openSnapshot(messageId: string, mediaId: string): Promise<Blob | ErrorCode> {
   try {
     const { data } = await api.get<Blob>(`/media/${mediaId}`, { responseType: 'blob' })
@@ -127,7 +127,7 @@ export async function openSnapshot(messageId: string, mediaId: string): Promise<
     return data
   } catch (error) {
     const code = getErrorCode(error)
-    // Ответ с ошибкой для файла тоже приходит как Blob, поэтому кода в нём не видно.
+    // Хато ҳам чун Blob меояд, барои ҳамин рамзаш намоён нест.
     return code === 'SERVER_ERROR' ? 'NOT_FOUND' : code
   }
 }

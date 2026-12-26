@@ -11,13 +11,13 @@ interface NoteTileProps {
   user: UserCard
   text: string
   track?: NoteTrack | null
-  // Подсказка вместо текста, когда своей заметки ещё нет.
+  // Заметкаи худам набошад, ба ҷояш маслиҳат меистад.
   empty?: boolean
   large?: boolean
   links?: boolean
 }
 
-// Облако с заметкой над аватаром, как на снимке списка чатов.
+// Заметка дар болои аватар.
 export default function NoteTile({
   user,
   text,
@@ -28,7 +28,7 @@ export default function NoteTile({
 }: NoteTileProps) {
   const { t } = useText()
   const song = tracks.find((el) => el.id === track)
-  // В окне фон такой же, как у облака, поэтому крупное облако берёт другой цвет темы.
+  // Дар тиреза фон ҳамранг аст, барои ҳамин заметкаи калон ранги дигар мегирад.
   const tail = large ? 'bg-secondary' : 'bg-popover'
   return (
     <span className="flex max-w-full flex-col items-center">
@@ -41,7 +41,7 @@ export default function NoteTile({
           empty && 'text-muted-foreground',
         )}
       >
-        {/* Музыка */}
+        {/* Мусиқӣ */}
         {song && (
           <span className="flex max-w-full items-center gap-1 font-semibold">
             <AudioLines
@@ -50,7 +50,7 @@ export default function NoteTile({
             <span className="truncate">{t(song.title)}</span>
           </span>
         )}
-        {/* Текст */}
+        {/* Матн */}
         {text && (
           <span
             className={cn(
@@ -63,7 +63,7 @@ export default function NoteTile({
             <NoteText text={text} links={links} />
           </span>
         )}
-        {/* Хвостик облака */}
+        {/* Думчаи заметка */}
         <span className={cn('absolute -bottom-1.5 left-5 size-3 rounded-full shadow-sm', tail)} />
         <span className={cn('absolute -bottom-3 left-7 size-1.5 rounded-full shadow-sm', tail)} />
       </span>

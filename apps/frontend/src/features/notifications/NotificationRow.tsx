@@ -21,7 +21,7 @@ const texts = {
   LIVE: 'сейчас в прямом эфире.',
 }
 
-// Куда ведёт запись. Недоступный объект открывает профиль того, кто совершил действие.
+// Хабар ба куҷо мебарад. Пост дастрас набошад, профили одамро мекушояд.
 function getHref(item: Notification, username: string) {
   if (item.kind === 'FOLLOW_REQUEST') return '/follow-requests'
   if (item.kind === 'LIVE') return '/live/' + item.actor.username
@@ -57,16 +57,16 @@ export default function NotificationRow({
           if (!item.read) onRead()
         }}
       >
-        {/* Кто */}
+        {/* Кӣ */}
         <UserAvatar user={actor} className="size-11" />
-        {/* Что сделал */}
+        {/* Чӣ кард */}
         <p className={cn('min-w-0 flex-1 wrap-anywhere', !item.read && 'font-medium')}>
           <span className="font-semibold">{actor.username}</span> {t(texts[item.kind])}{' '}
           <time dateTime={item.createdAt} className="font-normal text-muted-foreground">
             {getTimeAgo(item.createdAt, now, t)}
           </time>
         </p>
-        {/* Файл публикации */}
+        {/* Сурати пост */}
         {media?.kind === 'IMAGE' && (
           <picture className="shrink-0">
             <img
@@ -87,7 +87,7 @@ export default function NotificationRow({
           />
         )}
       </Link>
-      {/* Прочтение */}
+      {/* Хонда шуд ё не */}
       {!item.read && (
         <Button
           type="button"

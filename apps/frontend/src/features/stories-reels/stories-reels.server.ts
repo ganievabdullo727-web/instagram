@@ -1,5 +1,5 @@
-// 009 · Stories и Reels · Dev 2 · Murod
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// 009 · Stories ва Reels · Dev 2 · Murod
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { Reel, ReelPage, Story, StoryAuthor, StoryPage, UserCardPage } from '@instagram/shared'
 import { getErrorCode } from '@/lib/api'
 import { getServerApi } from '@/lib/server-api'

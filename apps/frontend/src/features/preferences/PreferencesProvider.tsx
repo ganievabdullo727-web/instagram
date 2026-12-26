@@ -6,7 +6,7 @@ import { translate, type Language, type TextValues } from './language'
 
 const LanguageContext = createContext<Language>('ru')
 
-// В клиентском компоненте: const { t } = useText()
+// Дар client component: const { t } = useText()
 export function useText() {
   const language = useContext(LanguageContext)
   const t = (text: string, values?: TextValues) => translate(language, text, values)
@@ -15,14 +15,14 @@ export function useText() {
 
 interface PreferencesProviderProps {
   language: Language
-  // true только в app/layout.tsx, где у <html> есть suppressHydrationWarning.
+  // true танҳо дар app/layout.tsx, ки <html> suppressHydrationWarning дорад.
   inLayout?: boolean
   children: ReactNode
 }
 
-// Язык приходит с сервера, тему хранит next-themes. Вложенный ThemeProvider ничего не меняет.
-// Скрипт next-themes красит страницу до первого показа. Вне layout он вызвал бы предупреждение React,
-// поэтому там отключён, и тема включается сразу после запуска страницы.
+// Забон аз сервер меояд, темаро next-themes нигоҳ медорад. ThemeProvider-и дарунӣ чизеро иваз намекунад.
+// next-themes саҳифаро пеш аз нишон додан ранг мекунад. Берун аз layout React огоҳӣ медод,
+// барои ҳамин он ҷо хомӯш аст ва тема баъди кушодани саҳифа меояд.
 export default function PreferencesProvider({
   language,
   inLayout = false,

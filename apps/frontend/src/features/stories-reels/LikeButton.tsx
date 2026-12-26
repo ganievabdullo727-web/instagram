@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Heart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import { errorMessages } from '@/lib/error-messages'
 import { toggleReelLike, toggleStoryLike } from './stories-reels.api'
@@ -23,6 +24,7 @@ export default function LikeButton({
   likeCount,
   onUnavailable,
 }: LikeButtonProps) {
+  const { t } = useText()
   const router = useRouter()
   const [liked, setLiked] = useState(initialLiked)
   const [saving, setSaving] = useState(false)
@@ -55,7 +57,7 @@ export default function LikeButton({
         size="icon"
         className="size-11"
         aria-pressed={liked}
-        aria-label={liked ? 'Убрать отметку «Нравится»' : 'Нравится'}
+        aria-label={t(liked ? 'Убрать отметку «Нравится»' : 'Нравится')}
         disabled={saving}
         onClick={handleLike}
       >
@@ -64,7 +66,7 @@ export default function LikeButton({
       {count !== undefined && <span className="text-xs">{count}</span>}
       {error && (
         <p role="alert" className="text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

@@ -1,4 +1,4 @@
-// Курсор списков из даты и ID, правило R-053. Удаление самой записи его не ломает.
+// Курсори рӯйхат: сана ва ID, R-053. Худи сабт нест шавад ҳам, вайрон намешавад.
 export type Cursor = { createdAt: Date; id: string }
 
 export function makeCursor(item: Cursor) {
@@ -12,7 +12,7 @@ export function readCursor(text: string): Cursor | null {
   return { createdAt, id }
 }
 
-// Условие для Prisma: записи старше курсора. Сортировка: createdAt desc, id desc.
+// Шарт барои Prisma: сабтҳои аз курсор кӯҳнатар. Тартиб: createdAt desc, id desc.
 export function olderThan(text?: string) {
   const cursor = text ? readCursor(text) : null
   if (!cursor) return {}

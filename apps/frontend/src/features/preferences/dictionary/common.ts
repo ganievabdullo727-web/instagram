@@ -1,6 +1,6 @@
 // Луғати англисӣ. Барои ҳама экранҳо: хатоҳо, тугмаҳо, меню.
 export const common: Record<string, string> = {
-  // Ошибки сервера, lib/error-messages.ts
+  // Хатоҳои сервер, lib/error-messages.ts
   'Войдите в аккаунт.': 'Log in to your account.',
   'Нет доступа.': 'Access denied.',
   'Не найдено.': 'Not found.',
@@ -15,10 +15,9 @@ export const common: Record<string, string> = {
   'Этот файл не поддерживается.': 'This file isn’t supported.',
   'Файл слишком большой.': 'The file is too large.',
   'Запись слишком длинная.': 'The recording is too long.',
-  'Эта функция ещё не готова.': 'This feature isn’t ready yet.',
   'Что-то пошло не так. Повторите попытку.': 'Something went wrong. Please try again.',
 
-  // Общие кнопки и состояния
+  // Тугмаҳо ва ҳолатҳои умумӣ
   Повторить: 'Try again',
   'Показать ещё': 'Show more',
   'Загрузка…': 'Loading…',
@@ -38,7 +37,7 @@ export const common: Record<string, string> = {
   Отправить: 'Send',
   из: 'of',
 
-  // Меню, 014
+  // Менюи асосӣ, 014
   'Главное меню': 'Main menu',
   'Поиск и сообщения': 'Search and messages',
   'На главную': 'Go to home',
@@ -63,7 +62,7 @@ export const common: Record<string, string> = {
   'Архив историй': 'Story archive',
   'Видно только вам': 'Only visible to you',
 
-  // Язык и тема, 015
+  // Забон ва тема, 015
   'Язык и тема': 'Language and theme',
   'К настройкам': 'Back to settings',
   'Язык приложения': 'App language',
@@ -77,7 +76,7 @@ export const common: Record<string, string> = {
   Тёмная: 'Dark',
   'Как на устройстве': 'Same as device',
 
-  // Медиа, 013
+  // Файлҳо, 013
   'Загрузка медиа': 'Media upload',
   'Выберите один файл.': 'Choose one file.',
   'Выберите не больше 10 файлов.': 'Choose no more than 10 files.',

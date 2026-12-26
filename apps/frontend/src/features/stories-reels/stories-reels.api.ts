@@ -1,5 +1,5 @@
-// 009 · Stories и Reels · Dev 2 · Murod
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 009 · Stories ва Reels · Dev 2 · Murod
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type {
   CreateReelInput,
   CreateStoryInput,
@@ -12,7 +12,7 @@ import type {
 } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
-// Строка — код ошибки, объект — готовая запись.
+// Сатр — рамзи хато, объект — сабти тайёр.
 export async function createStory(input: CreateStoryInput): Promise<Story | ErrorCode> {
   try {
     const { data } = await api.post<Story>('/stories', input)
@@ -30,7 +30,7 @@ export async function deleteStory(storyId: string): Promise<ErrorCode | undefine
   }
 }
 
-// liked — состояние до нажатия.
+// liked — ҳолат пеш аз пахш.
 export async function toggleStoryLike(
   storyId: string,
   liked: boolean,
@@ -80,7 +80,7 @@ export async function getReelsPage(cursor?: string) {
   }
 }
 
-// Строка — код ошибки, объект — готовая запись.
+// Сатр — рамзи хато, объект — сабти тайёр.
 export async function createReel(input: CreateReelInput): Promise<Reel | ErrorCode> {
   try {
     const { data } = await api.post<Reel>('/reels', input)
@@ -98,7 +98,7 @@ export async function deleteReel(reelId: string): Promise<ErrorCode | undefined>
   }
 }
 
-// liked — состояние до нажатия.
+// liked — ҳолат пеш аз пахш.
 export async function toggleReelLike(
   reelId: string,
   liked: boolean,

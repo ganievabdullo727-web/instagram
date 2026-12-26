@@ -1,5 +1,5 @@
 // 011 · Direct · Dev 3 · Daler
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { Conversation, ConversationPage, MessagePage } from '@instagram/shared'
 import { getErrorCode } from '@/lib/api'
 import { getServerApi } from '@/lib/server-api'

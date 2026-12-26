@@ -17,7 +17,6 @@ const statuses: Record<ErrorCode, number> = {
   FILE_TOO_LARGE: 413,
   FILE_TOO_LONG: 422,
   BANNED: 403,
-  NOT_READY: 501,
   SERVER_ERROR: 500,
 }
 

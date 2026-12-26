@@ -23,7 +23,7 @@ export default function FeedList({ userId, initialPage }: FeedListProps) {
   }
   const [loaded, setLoaded] = useState(initial)
   const [saving, setSaving] = useState(false)
-  // После обновления с сервера не показываем страницы прежней ленты.
+  // Сервер лентаи нав дод — саҳифаҳои кӯҳнаро нишон намедиҳем.
   if (loaded.source !== initialPage) setLoaded(initial)
   const { page, error } = loaded
 

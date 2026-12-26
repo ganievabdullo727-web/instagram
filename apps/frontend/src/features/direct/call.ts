@@ -6,12 +6,12 @@ import { socket } from '@/features/notifications/live-events'
 export const noMedia = 'Нет доступа к микрофону. На телефоне сайт нужно открыть по HTTPS.'
 export const lost = 'Не удалось соединиться.'
 
-export interface Call {
+export type Call = {
   id: string
   conversationId: string
   user: UserCard
   video: boolean
-  // Звоним мы, звонят нам, соединяемся, разговор.
+  // Мо занг мезанем, ба мо занг мезананд, пайваст, гуфтугӯ.
   status: 'CALLING' | 'RINGING' | 'CONNECTING' | 'ACTIVE'
 }
 
@@ -21,7 +21,7 @@ export interface CallZustand {
   remoteStream: MediaStream | null
   micOn: boolean
   cameraOn: boolean
-  // Почему звонок закончился. Окно показывает и убирает это сообщение.
+  // Занг чаро тамом шуд. Тиреза инро нишон медиҳад ва мегирад.
   notice: string
   startCall: (conversationId: string, user: UserCard, video: boolean) => Promise<void>
   acceptCall: () => Promise<void>
@@ -32,7 +32,7 @@ export interface CallZustand {
   clearNotice: () => void
 }
 
-// Нет камеры или она занята — говорим голосом. Нет и микрофона — звонить нельзя.
+// Камера нест ё банд — бо овоз гап мезанем. Микрофон ҳам нест — занг намешавад.
 export async function getMedia(video: boolean) {
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: true, video })

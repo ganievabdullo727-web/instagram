@@ -14,20 +14,18 @@ const settingsFields = {
   gender: true,
 } as const
 
-// 002 · Профиль · Dev 1 · Abdullo
-
-// Порядок работы и общие функции: docs/backend.md
+// 002 · Профил · Dev 1 · Abdullo
 
 // GET /api/me/profile · 002-AC1
-// Данные своего профиля для формы настроек.
+// Профили худам барои формаи танзим.
 export async function getProfileSettings(userId: string): Promise<ProfileSettings | ErrorCode> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: settingsFields })
   return user ?? 'NOT_FOUND'
 }
 
 // PATCH /api/me/profile · 002-AC1, 002-AC2, 002-AC3
-// Сохранить свой профиль. Владелец только из userId. Занятое имя — USERNAME_TAKEN. Аватар
-// проверить через checkMedia. При смене isPrivate вызвать changePrivacy из access.
+// Профили худро нигоҳ медорем. Соҳиб танҳо аз userId. Номи банд — USERNAME_TAKEN. Аватарро
+// checkMedia месанҷад. isPrivate иваз шавад, changePrivacy кор мекунад.
 export async function updateProfile(
   userId: string,
   settings: ProfileSettings,
@@ -83,8 +81,8 @@ export async function profileAccess(userId: string, username: string) {
 }
 
 // GET /api/profiles/:username · 002-AC4, 002-AC5, 002-AC6, 002-AC7
-// Профиль по имени. До одобрения закрытый профиль отдаёт только аватар, имена, биографию и три
-// счётчика: website равен null, canSeeContent равен false.
+// Профил аз рӯи ном. То қабул шудан профили пӯшида танҳо аватар, ном, био ва се шумораро
+// медиҳад: website null, canSeeContent false.
 export async function getProfile(userId: string, username: string): Promise<Profile | ErrorCode> {
   // Ӯ маро блок кардааст — NOT_FOUND. Ман ӯро — профил бо тугмаи «Разблокировать».
   const owner = await prisma.user.findFirst({

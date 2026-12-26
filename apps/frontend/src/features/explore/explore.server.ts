@@ -1,5 +1,5 @@
-// 008 · Explore и сохранённое · Dev 2 · Murod
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// 008 · Explore ва нигоҳдошта · Dev 2 · Murod
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { GridPage } from '@instagram/shared'
 import { getServerApi } from '@/lib/server-api'
 

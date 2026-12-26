@@ -1,4 +1,3 @@
-import { toast } from 'sonner'
 import type { ErrorCode, SendMessageInput } from '@instagram/shared'
 import { forwardMessage, sendMessage } from '@/features/direct/direct.api'
 
@@ -21,7 +20,6 @@ export async function copyLink(path: string) {
   const link = window.location.origin + path
   try {
     await navigator.clipboard.writeText(link)
-    toast.success('Ссылка скопирована')
   } catch {
     return link
   }

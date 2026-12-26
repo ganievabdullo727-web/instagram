@@ -75,7 +75,7 @@ export async function getCommentPage(
   })
   const page = rows.slice(0, pageSize)
   return {
-    items: page.map(toComment),
+    items: page.map((el) => toComment(el)),
     nextCursor: rows.length > pageSize ? makeCursor(page[page.length - 1]) : null,
   }
 }

@@ -43,7 +43,7 @@ export async function isOnline(userId: string) {
 export function startOnline(server: Server) {
   io = server
   const beat = setInterval(() => {
-    const userIds = [...beats.keys()].filter(hasTab)
+    const userIds = [...beats.keys()].filter((el) => hasTab(el))
     if (userIds.length > 0) setOnline(userIds).catch((error) => console.error(error))
   }, beatTime)
   beat.unref()

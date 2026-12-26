@@ -24,7 +24,7 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
   ]
   return (
     <header className="mx-auto grid max-w-[650px] grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 px-4 py-5 md:gap-x-7 md:py-10">
-      {/* Аватар и имя */}
+      {/* Аватар ва ном */}
       <UserAvatar
         user={profile}
         className="row-span-2 size-18 text-2xl md:row-span-3 md:size-36 md:text-4xl"
@@ -51,7 +51,7 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
           </Button>
         )}
       </div>
-      {/* Счётчики */}
+      {/* Шумораҳо */}
       <div className="flex min-w-0 gap-2 md:gap-5">
         {counts.map((el) => {
           const content = (
@@ -81,7 +81,7 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
           )
         })}
       </div>
-      {/* Описание */}
+      {/* Дар бораи худ */}
       <div className="col-span-2 min-w-0 wrap-anywhere md:col-span-1">
         <p className="font-semibold">{profile.fullName}</p>
         {profile.bio && <p className="whitespace-pre-line">{profile.bio}</p>}
@@ -91,7 +91,7 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
           </a>
         )}
       </div>
-      {/* Действия владельца */}
+      {/* Тугмаҳои соҳиб */}
       {profile.isOwner && (
         <div className="col-span-2 flex gap-2 pt-3">
           <Button
@@ -129,7 +129,7 @@ export default function ProfileHeader({ profile, tab }: ProfileHeaderProps) {
           </Link>
         </Button>
       )}
-      {/* Подписка */}
+      {/* Обуна */}
       {!profile.isOwner && !profile.blocked && (
         <div className="col-span-2 flex flex-wrap items-start gap-2 pt-3 *:flex-1">
           <FollowButton

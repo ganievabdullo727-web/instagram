@@ -5,7 +5,7 @@ import { prisma } from '../../lib/prisma.js'
 import { mediaFolder } from '../media/media.files.js'
 import { saveMedia } from '../media/upload.service.js'
 
-// Те же файлы, что в тестах 013 и 007. Тип и длительность проверяет 013.
+// Ҳамон файлҳои тест. Тип ва давомиро модули media месанҷад.
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
@@ -33,7 +33,7 @@ export async function seedMedia(id: string, ownerId: string, purpose: 'POST' | '
   const file = purpose === 'REEL' ? createReadStream(video) : Readable.from([png])
   const result = await saveMedia(ownerId, purpose, file)
   if (typeof result === 'string') throw new Error(result)
-  // 013 выдаёт случайный ID. Закрепляем ключ набора до первой привязки.
+  // media ID-и тасодуфӣ медиҳад. ID-и доимиро пеш аз истифода мемонем.
   await prisma.media.update({ where: { id: result.mediaId }, data: { id } })
   return id
 }

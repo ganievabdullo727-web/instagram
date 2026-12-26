@@ -6,11 +6,11 @@ import { prisma } from '../../lib/prisma.js'
 import { userCard } from '../../lib/user-card.js'
 import { visibleAuthor } from '../access/access.service.js'
 
-// 007 · Лента, лайки, комментарии · Dev 2 · Murod
+// 007 · Лента ва лайк · Dev 2 · Murod
 const pageSize = 20
 
 // GET /api/feed · 007-AC1, 007-AC2, 007-AC3, 007-AC13
-// Активные посты с условием visibleAuthor. По 20, сначала новые, при равном времени по ID.
+// Постҳои намоён, 20-тоӣ, навҳо аввал. Вақт баробар бошад, аз рӯи ID.
 export async function getFeed(userId: string, cursor?: string): Promise<FeedPage> {
   const posts = await prisma.post.findMany({
     where: { archivedAt: null, author: visibleAuthor(userId), ...olderThan(cursor) },
@@ -48,8 +48,8 @@ export async function getFeed(userId: string, cursor?: string): Promise<FeedPage
 }
 
 // PUT /api/posts/:postId/like · 007-AC4, 007-AC5, 007-AC11
-// createMany с skipDuplicates. Новый лайк на чужой пост — уведомление POST_LIKE в той же
-// транзакции.
+// Ду бор пахш кунанд ҳам, як лайк мемонад. Лайки нав ба пости дигарон — хабари POST_LIKE дар ҳамон
+// транзаксия.
 export async function setPostLike(userId: string, postId: string): Promise<ErrorCode | undefined> {
   const result = await prisma.$transaction(async (tx) => {
     const post = await tx.post.findFirst({
@@ -76,7 +76,7 @@ export async function setPostLike(userId: string, postId: string): Promise<Error
 }
 
 // DELETE /api/posts/:postId/like · 007-AC4, 007-AC5, 007-AC11
-// Удалить только свой лайк.
+// Танҳо лайки худро мегирем.
 export async function removePostLike(
   userId: string,
   postId: string,
@@ -92,7 +92,7 @@ export async function removePostLike(
 }
 
 // GET /api/posts/:postId/likes · 007-AC15
-// Кто поставил лайк. Счётчик скрыт, а смотрит не автор — FORBIDDEN.
+// Кӣ лайк мондааст. Шумора пинҳон ва бинанда муаллиф набошад — FORBIDDEN.
 export async function getPostLikes(
   userId: string,
   postId: string,
@@ -109,7 +109,7 @@ export async function getPostLikes(
   if (!post) return 'NOT_FOUND'
   if (post.hideLikes && post.authorId !== userId) return 'FORBIDDEN'
 
-  // В PostLike вместо отдельного id вторым ключом служит userId.
+  // PostLike id надорад, калиди дуюм userId аст.
   const last = cursor ? readCursor(cursor) : null
   const likes = await prisma.postLike.findMany({
     where: {

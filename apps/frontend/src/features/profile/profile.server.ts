@@ -1,5 +1,5 @@
-// 002 · Профиль · Dev 1 · Abdullo
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// 002 · Профил · Dev 1 · Abdullo
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { GridPage, Profile, ProfileSettings, UserCardPage } from '@instagram/shared'
 import { getErrorCode } from '@/lib/api'
 import { getServerApi } from '@/lib/server-api'

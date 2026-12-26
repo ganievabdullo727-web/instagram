@@ -11,7 +11,7 @@ export async function getNotes() {
   }
 }
 
-// Строка — код ошибки, объект — готовая запись.
+// Сатр — рамзи хато, объект — сабти тайёр.
 export async function saveNote(input: NoteInput): Promise<Note | ErrorCode> {
   try {
     const { data } = await api.put<Note>('/direct/notes', input)

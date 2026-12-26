@@ -9,9 +9,9 @@ import { isOnline, setOffline, setOnline } from '../notifications/online.js'
 import { canWrite, findChat, myConversations } from './direct.data.js'
 
 // 011 · Direct · Dev 3 · Daler
-// Присутствие и «печатает…» живут только в Socket.IO, в базу не пишутся.
+// «Печатает…» танҳо дар Socket.IO меравад, ба база навишта намешавад.
 
-// Получают только те, с кем у человека есть диалог, 011-AC12.
+// Танҳо онҳое мегиранд, ки бо ин одам чат доранд, 011-AC12.
 async function sendPresence(userId: string) {
   const event: PresenceEvent = { userId, online: await isOnline(userId) }
   const conversations = await prisma.conversation.findMany({
@@ -24,7 +24,7 @@ async function sendPresence(userId: string) {
   }
 }
 
-// Диалог и право писать проверяются при каждом сигнале, 011-AC16.
+// Чат ва ҳақи навиштанро дар ҳар сигнал месанҷем, 011-AC16.
 async function sendTyping(userId: string, conversationId: string) {
   const chat = await findChat(userId, conversationId)
   if (!chat || !(await canWrite(userId, chat))) return
@@ -41,7 +41,7 @@ const callSignal = z.object({
 })
 const callUser = { select: { id: true, username: true, fullName: true, avatarId: true } }
 
-// Звонок. Сервер проверяет диалог и право писать, затем передаёт сигнал. В базу ничего не пишется.
+// Занг. Сервер чат ва ҳақи навиштанро месанҷад, баъд сигналро мерасонад. Ба база чизе наменависад.
 async function sendCall(socket: Socket, signal: z.infer<typeof callSignal>) {
   const { userId } = socket.data
   const conversation = await prisma.conversation.findFirst({
@@ -57,20 +57,20 @@ async function sendCall(socket: Socket, signal: z.infer<typeof callSignal>) {
   const partner = isFirst ? secondUser : firstUser
   const event: CallEvent = { ...signal, user }
 
-  // Завершить звонок можно всегда, даже если право писать пропало во время разговора.
+  // Зангро ҳамеша тамом кардан мумкин, ҳатто агар ҳақи навиштан гум шуда бошад.
   const allowed = signal.kind === 'END' || (await canSendMessage(userId, partner.id))
   if (!allowed || (signal.kind === 'RING' && !(await isOnline(partner.id)))) {
     socket.emit('call', { ...event, kind: 'UNAVAILABLE', user: partner })
     return
   }
   sendToUser(partner.id, 'call', event)
-  // Остальные вкладки ответившего перестают звонить.
+  // Вкладкаҳои дигари ҷавобдиҳанда занг заданро бас мекунанд.
   if (['ACCEPT', 'DECLINE', 'BUSY'].includes(signal.kind)) {
     socket.to(`user:${userId}`).emit('call', { ...event, kind: 'TAKEN' })
   }
 }
 
-// Вызывает server.ts после startEvents.
+// server.ts баъди startEvents даъват мекунад.
 export function startDirectEvents(io: Server) {
   io.on('connection', async (socket) => {
     const { userId, token } = socket.data

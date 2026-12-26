@@ -1,5 +1,4 @@
-// 003 · Подписки и доступ · Dev 1 · Abdullo
-// Адреса и проверка входа готовы. Логику пишите в access.service.ts.
+// 003 · Обуна ва дастрасӣ · Dev 1 · Abdullo
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'

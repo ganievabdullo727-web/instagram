@@ -8,7 +8,7 @@ interface UnreadBadgeProps {
   kind: 'notifications' | 'chats'
 }
 
-// Число у значка меню. Уведомления и Direct считаются отдельно, 011-AC17.
+// Рақам дар назди нишонаи меню. Хабар ва Direct алоҳида шумурда мешаванд, 011-AC17.
 export default function UnreadBadge({ kind }: UnreadBadgeProps) {
   const { t } = useText()
   const count = useCountersZustand((state) => state[kind])

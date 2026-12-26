@@ -13,7 +13,7 @@ export type Story = {
   closeOnly: boolean
 }
 
-// Один кружок в полосе историй. hasUnseen — цветное кольцо.
+// Як доира дар қатори Stories. hasUnseen — ҳалқаи ранга.
 export type StoryAuthor = { user: UserCard; hasUnseen: boolean }
 
 export type StoryPage = { items: Story[]; nextCursor: string | null }

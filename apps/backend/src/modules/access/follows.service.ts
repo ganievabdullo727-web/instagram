@@ -7,7 +7,7 @@ import { userCard } from '../../lib/user-card.js'
 import { createNotification, sendEvent } from '../notifications/notifications.events.js'
 import { notBlocked, participants } from './access.service.js'
 
-// Блокировка только на время транзакции. Изменение приватности берёт ту же строку через UPDATE.
+// Сатрро танҳо дар вақти транзаксия банд мекунем, то приватность ҳамзамон иваз нашавад.
 async function lockOwner(tx: Prisma.TransactionClient, id: string) {
   const rows = await tx.$queryRaw<
     { isPrivate: boolean }[]
@@ -16,8 +16,8 @@ async function lockOwner(tx: Prisma.TransactionClient, id: string) {
 }
 
 // PUT /api/follows/:userId · 003-AC1, 003-AC2, 003-AC5, 003-AC6, 003-AC7, 003-AC13
-// Открытый профиль — сразу ACCEPTED, закрытый — PENDING. Повтор ничего не меняет. На себя
-// подписаться нельзя. Уведомление FOLLOW или FOLLOW_REQUEST.
+// Профили кушода — дарҳол ACCEPTED, пӯшида — PENDING. Такрор чизеро иваз намекунад. Ба худ
+// обуна шудан мумкин не. Хабар: FOLLOW ё FOLLOW_REQUEST.
 export async function followUser(userId: string, targetId: string): Promise<ErrorCode | undefined> {
   if (userId === targetId.toLowerCase()) return 'VALIDATION'
   // Блок бошад, обуна шудан намешавад.
@@ -75,7 +75,7 @@ async function endFollow(followerId: string, ownerId: string, cancelPending: boo
 }
 
 // DELETE /api/follows/:userId · 003-AC1, 003-AC2, 003-AC5, 003-AC6, 003-AC7, 003-AC13
-// Отписка или отмена своей заявки. Отписка от закрытого профиля при наличии диалога создаёт
+// Аз обуна мебароем ё заявкаро бармегардонем. Аз профили пӯшида баромад ва чат бошад, менависем
 // ChatRestriction.
 export async function unfollowUser(
   userId: string,
@@ -86,7 +86,7 @@ export async function unfollowUser(
 }
 
 // GET /api/follow-requests · 003-AC3, 003-AC4
-// Заявки ко мне со статусом PENDING, новые сверху.
+// Заявкаҳо ба ман (PENDING), навҳо дар боло.
 export async function getFollowRequests(
   userId: string,
   cursor?: string,
@@ -110,7 +110,7 @@ export async function getFollowRequests(
 }
 
 // PUT /api/follow-requests/:requestId · 003-AC3, 003-AC4, 003-AC5, 003-AC12
-// Одобрить может только владелец профиля. Снять ChatRestriction. Уведомления: заявителю
+// Танҳо соҳиби профил қабул мекунад. ChatRestriction нест мешавад. Хабар: ба заявкадиҳанда
 // REQUEST_ACCEPTED.
 export async function acceptFollowRequest(
   userId: string,
@@ -147,7 +147,7 @@ export async function acceptFollowRequest(
 }
 
 // DELETE /api/follow-requests/:requestId · 003-AC3, 003-AC4, 003-AC5, 003-AC12
-// Отклонить: удалить заявку. Чужая заявка — NOT_FOUND.
+// Рад кардан: заявкаро нест мекунем. Заявкаи бегона — NOT_FOUND.
 export async function rejectFollowRequest(
   userId: string,
   requestId: string,
@@ -159,7 +159,7 @@ export async function rejectFollowRequest(
 }
 
 // DELETE /api/me/followers/:userId · 003-AC14
-// Удалить своего подписчика. Дальше действуют правила отписки.
+// Обуначии худро мебарорем. Баъд қоидаи баромадан аз обуна кор мекунад.
 export async function removeFollower(
   userId: string,
   targetId: string,

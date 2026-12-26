@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { drawFrame } from './camera-draw'
 import type { CameraEffect } from './camera-effects'
 
-interface DrawInput {
+type DrawInput = {
   videoRef: RefObject<HTMLVideoElement | null>
   ready: boolean
   // Снимоки тайёр. null — ҳоло видеои зинда.

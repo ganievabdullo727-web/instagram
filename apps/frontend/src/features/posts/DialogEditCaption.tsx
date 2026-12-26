@@ -64,7 +64,7 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
         className="max-h-[94dvh] gap-0 overflow-y-auto rounded-xl p-0 sm:max-w-[calc(100%-2rem)] lg:max-w-[922px]"
       >
         <form onSubmit={handleSubmit(onSubmit)}>
-          {/* Шапка */}
+          {/* Сарлавҳа */}
           <DialogHeader className="sticky top-0 z-10 border-b bg-popover">
             <div className="grid min-h-11 grid-cols-[auto_1fr_auto] items-center px-1 md:px-3">
               <Button
@@ -93,7 +93,7 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-w-0 flex-col md:flex-row">
-            {/* Исходные файлы */}
+            {/* Файлҳои пост */}
             <div className="flex min-w-0 snap-x snap-mandatory overflow-x-auto bg-muted md:flex-1">
               {post.media.map((el) => (
                 <div
@@ -108,7 +108,7 @@ export default function DialogEditCaption({ post, onClose, onSave }: DialogEditC
                 </div>
               ))}
             </div>
-            {/* Автор и описание */}
+            {/* Муаллиф ва подпись */}
             <div className="flex min-w-0 flex-col gap-3 border-t p-4 md:w-[340px] md:border-t-0 md:border-l">
               <div className="flex items-center gap-3">
                 <UserAvatar user={post.author} className="size-8" />

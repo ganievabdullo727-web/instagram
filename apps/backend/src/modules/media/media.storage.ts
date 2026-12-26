@@ -1,5 +1,5 @@
-// 013 · Медиа. На Vercel диск временный: файлы лежат в закрытом Vercel Blob, а /tmp служит копией.
-// Без BLOB_READ_WRITE_TOKEN (локально) файлы остаются на диске, и эти функции ничего не делают.
+// 013 · Файлҳо. Дар Vercel диск муваққатӣ аст: файлҳо дар Vercel Blob, дар /tmp танҳо нусха.
+// Бе BLOB_READ_WRITE_TOKEN (дар компютер) файл дар диск мемонад, ин функсияҳо кор намекунанд.
 import { del, get, put } from '@vercel/blob'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { access, mkdir, rename } from 'node:fs/promises'
@@ -14,7 +14,7 @@ export async function keepFile(name: string, path: string) {
   await put(name, createReadStream(path), { access: 'private', addRandomSuffix: false })
 }
 
-// Поток файла из Blob или null, если его там нет.
+// Файл аз Blob, набошад — null.
 export async function readBlob(name: string) {
   const result = await get(name, { access: 'private' })
   if (result?.statusCode !== 200) return null
@@ -30,7 +30,7 @@ export async function fetchFile(name: string, path: string) {
     const file = await readBlob(name)
     if (!file) return false
     await mkdir(dirname(path), { recursive: true })
-    // Сначала во временный файл: параллельный запрос не увидит половину.
+    // Аввал ба файли муваққатӣ: дархости дигар нимаи файлро намебинад.
     const part = path + '.' + crypto.randomUUID()
     await pipeline(file, createWriteStream(part))
     await rename(part, path)

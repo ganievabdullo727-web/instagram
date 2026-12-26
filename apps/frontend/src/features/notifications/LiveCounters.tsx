@@ -12,8 +12,8 @@ import { listenEvents, socket } from './live-events'
 import { getNotificationsPage } from './notifications.api'
 import { useCountersZustand } from './useCountersZustand'
 
-// Ставится один раз в общую оболочку: держит соединение и обновляет оба счётчика в меню
-// и показывает звонок на любой странице.
+// Як бор дар AppShell меистад: пайвастро нигоҳ медорад, ду шумораи менюро нав мекунад
+// ва зангро дар ҳар саҳифа нишон медиҳад.
 export default function LiveCounters() {
   const setNotifications = useCountersZustand((state) => state.setNotifications)
   const setChats = useCountersZustand((state) => state.setChats)
@@ -21,7 +21,7 @@ export default function LiveCounters() {
   const router = useRouter()
   const { language } = useText()
 
-  // Друг упомянул меня в заметке: короткое сообщение на любой странице.
+  // Дӯст маро дар заметка ном гирифт: хабари кӯтоҳ дар ҳар саҳифа.
   useEffect(() => {
     const handleMention = ({ username }: MentionEvent) => {
       toast(translate(language, '{name} упомянул(-а) вас в заметке', { name: username }), {

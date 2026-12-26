@@ -8,7 +8,7 @@ import { profileAccess } from './profile.service.js'
 const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }]
 
 // GET /api/profiles/:username/followers · 002-AC5, 002-AC6
-// Одобренные подписчики. Нет доступа к профилю — FORBIDDEN.
+// Обуначиёни қабулшуда. Профил пӯшида бошад — FORBIDDEN.
 export async function getFollowers(
   userId: string,
   username: string,
@@ -35,7 +35,7 @@ export async function getFollowers(
 }
 
 // GET /api/profiles/:username/following · 002-AC5, 002-AC6
-// Одобренные подписки. Нет доступа к профилю — FORBIDDEN.
+// Обунаҳои қабулшуда. Профил пӯшида бошад — FORBIDDEN.
 export async function getFollowing(
   userId: string,
   username: string,
@@ -62,7 +62,7 @@ export async function getFollowing(
 }
 
 // GET /api/profiles/:username/posts · 002-AC7, 002-AC8
-// Активные посты автора, новые сверху. Без архива. Нет доступа — FORBIDDEN.
+// Постҳои муаллиф бе архив, навҳо дар боло. Ҳақ нест — FORBIDDEN.
 export async function getProfilePosts(
   userId: string,
   username: string,
@@ -103,7 +103,7 @@ export async function getProfilePosts(
 }
 
 // GET /api/profiles/:username/reels · 002-AC7, 002-AC8
-// Reels автора, новые сверху. Нет доступа — FORBIDDEN.
+// Reels-и муаллиф, навҳо дар боло. Ҳақ нест — FORBIDDEN.
 export async function getProfileReels(
   userId: string,
   username: string,

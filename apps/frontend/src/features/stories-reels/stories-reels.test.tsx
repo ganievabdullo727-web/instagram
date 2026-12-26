@@ -35,7 +35,7 @@ for (const purpose of ['STORY', 'REEL'] as const) {
 }
 
 test('[009-AC2][009-AC5] обновление списка убирает недоступный Reel', async () => {
-  // Автовоспроизведение ReelCard следит за видимостью, в jsdom такого API нет.
+  // ReelCard намоён буданро месанҷад, jsdom ин API-ро надорад.
   vi.stubGlobal(
     'IntersectionObserver',
     vi.fn(function () {

@@ -1,5 +1,4 @@
-// 008 · Explore и сохранённое · Dev 2 · Murod
-// Адреса и проверка входа готовы. Логику пишите в explore.service.ts.
+// 008 · Explore ва нигоҳдошта · Dev 2 · Murod
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'
@@ -10,7 +9,7 @@ import { getSaved, savePost, saveReel, unsavePost, unsaveReel } from './saved.se
 
 const postIdParams = z.object({ postId: z.uuid() })
 const reelIdParams = z.object({ reelId: z.uuid() })
-// У Explore свой курсор: балл популярности, дата и ID.
+// Курсори Explore дигар аст: сервер калид медиҳад.
 const exploreQuery = z.object({ cursor: z.string().max(200).optional() })
 
 export const exploreRouter = Router()

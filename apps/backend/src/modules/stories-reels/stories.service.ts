@@ -80,7 +80,7 @@ export async function getUserStories(
     },
   })
   if (!author) return 'NOT_FOUND'
-  return author.stories.map(storyData)
+  return author.stories.map((el) => storyData(el))
 }
 
 export async function createStory(
@@ -108,7 +108,7 @@ export async function deleteStory(userId: string, storyId: string): Promise<Erro
     const story = await tx.story.findFirst({ where, select: { mediaId: true } })
     if (!story) return 'NOT_FOUND'
     await tx.story.deleteMany({ where })
-    // 013 отдаёт владельцу непривязанный файл. Закрываем и старую ссылку.
+    // Файли истифоданашударо соҳибаш боз кушода метавонад. Линки кӯҳнаро ҳам мепӯшем.
     await tx.media.deleteMany({ where: { id: story.mediaId, ownerId: userId, purpose: 'STORY' } })
   })
 }

@@ -25,12 +25,12 @@ export default function DirectView({
   initialMessages = null,
 }: DirectViewProps) {
   const { t } = useText()
-  // Новый номер заставляет список и чат перечитать данные после своего действия.
+  // Рақами нав — рӯйхат ва чат маълумотро аз нав мехонанд.
   const [version, setVersion] = useState(0)
 
   return (
     <div className="direct direct-chat flex h-[calc(100dvh-94px-env(safe-area-inset-bottom))] md:h-dvh">
-      {/* Список диалогов: на телефоне скрыт, когда чат открыт */}
+      {/* Рӯйхати чатҳо: дар телефон вақти кушода будани чат пинҳон аст */}
       <section
         aria-label={t('Диалоги')}
         className={cn(
@@ -45,7 +45,7 @@ export default function DirectView({
           version={version}
         />
       </section>
-      {/* Чат */}
+      {/* Худи чат */}
       {conversation && (
         <Chat
           key={conversation.id}

@@ -24,7 +24,7 @@ interface DialogNoteProps {
   note: Note
 }
 
-// Заметка друга. Ответить на неё можно обычным сообщением в чате.
+// Заметкаи дӯст. Ба он дар чат ҷавоб медиҳем.
 export default function DialogNote({ note }: DialogNoteProps) {
   const router = useRouter()
   const { t } = useText()
@@ -40,7 +40,7 @@ export default function DialogNote({ note }: DialogNoteProps) {
 
   useEffect(() => stopTrack, [])
 
-  // Нажатие на заметку включает её музыку, закрытие окна выключает.
+  // Заметкаро пахш кунем, мусиқӣ сар мешавад, тирезаро пӯшем — хомӯш.
   const setMusic = (next: boolean) => {
     if (next && track) playTrack(track)
     else stopTrack()

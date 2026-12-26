@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { ErrorCode, ErrorResponse } from '@instagram/shared'
 
-// Запросы из браузера. Cookie сеанса уходит сама.
+// Дархостҳо аз браузер. Cookie-и сеанс худаш меравад.
 export const api = axios.create({ baseURL: '/api' })
 
 export function getErrorCode(error: unknown): ErrorCode {

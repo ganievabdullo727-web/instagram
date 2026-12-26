@@ -27,7 +27,7 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
   }
   return (
     <article aria-label={user.username} className="flex flex-wrap items-center gap-2 px-4 py-2">
-      {/* Профиль */}
+      {/* Профил */}
       <Link
         href={'/profile/' + user.username}
         className="flex min-h-11 min-w-28 flex-1 items-center gap-2"
@@ -38,7 +38,7 @@ export default function FollowRequestRow({ request, onAnswer }: FollowRequestRow
           <p className="truncate text-muted-foreground">{user.fullName}</p>
         </div>
       </Link>
-      {/* Решение */}
+      {/* Қабул ё рад */}
       <div className="ml-auto flex gap-2">
         <Button
           type="button"

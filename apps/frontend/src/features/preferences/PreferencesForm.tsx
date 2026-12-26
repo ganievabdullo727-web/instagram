@@ -8,7 +8,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { languageCookie } from './language'
 import { useText } from './PreferencesProvider'
 
-// Названия языков не переводятся: каждый узнаёт свой.
+// Номи забонҳо тарҷума намешавад: ҳар кас забони худашро мешиносад.
 const languages = [
   { id: 'ru', title: 'Русский' },
   { id: 'en', title: 'English' },
@@ -24,7 +24,7 @@ export default function PreferencesForm() {
   const router = useRouter()
   const { language, t } = useText()
   const { theme, setTheme } = useTheme()
-  // Сохранённая тема известна только в браузере, поэтому отметка появляется после запуска страницы.
+  // Темаро танҳо браузер медонад, барои ҳамин нишона баъди кушодани саҳифа мебарояд.
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function PreferencesForm() {
 
   return (
     <>
-      {/* Язык */}
+      {/* Забон */}
       <section className="flex flex-col gap-2">
         <h2 id="language-title" className="text-base font-semibold">
           {t('Язык приложения')}
@@ -67,7 +67,7 @@ export default function PreferencesForm() {
           ))}
         </RadioGroup>
       </section>
-      {/* Тема */}
+      {/* Ранги экран */}
       <section className="flex flex-col gap-2">
         <h2 id="theme-title" className="text-base font-semibold">
           {t('Тема')}

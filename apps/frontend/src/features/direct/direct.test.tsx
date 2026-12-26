@@ -85,7 +85,7 @@ function setVisibility(state: 'visible' | 'hidden') {
 
 beforeEach(() => {
   vi.mocked(getNotes).mockResolvedValue({ own: null, items: [] })
-  vi.mocked(getSharedPost).mockResolvedValue('NOT_READY')
+  vi.mocked(getSharedPost).mockResolvedValue('SERVER_ERROR')
   Element.prototype.scrollTo = vi.fn()
   vi.mocked(listenEvents).mockReturnValue(() => {})
 })
@@ -177,7 +177,7 @@ test('[011-AC12] запоздавший ответ не возвращает «�
   open([], { online: true })
   await screen.findByText('Напишите первое сообщение.')
   await waitFor(() => expect(getConversationById).toHaveBeenCalled())
-  // Чат перечитывает данные: ответ собран до выхода собеседника, а придёт после сигнала.
+  // Чат маълумотро аз нав мехонад: ҷавоб пеш аз баромадани ҳамсӯҳбат тайёр шуд, баъди сигнал мерасад.
   let answer: (value: Conversation) => void = () => {}
   vi.mocked(getConversationById).mockImplementationOnce(
     () => new Promise((resolve) => (answer = resolve)),

@@ -1,6 +1,6 @@
 // Луғати англисӣ. Аккаунт, профил, обуна ва ҷустуҷӯ.
 export const account: Record<string, string> = {
-  // Аккаунт, 001
+  // Аккаунт ва даромадан, 001
   'Войти в Instagram': 'Log in to Instagram',
   'Создайте аккаунт Instagram': 'Create an Instagram account',
   'Учебный проект. Не вводите пароль от настоящего Instagram. Используйте вымышленные данные.':
@@ -43,7 +43,7 @@ export const account: Record<string, string> = {
   'Не больше 150 символов.': 'No more than 150 characters.',
   'Не больше 200 символов.': 'No more than 200 characters.',
 
-  // Профиль, 002
+  // Профил, 002
   'Редактирование профиля': 'Edit profile',
   'Редактировать профиль': 'Edit profile',
   'Настройки профиля': 'Profile settings',
@@ -91,7 +91,7 @@ export const account: Record<string, string> = {
   'Не удалось скопировать ссылку.': 'Couldn’t copy the link.',
   'Скопировать ссылку на профиль': 'Copy profile link',
 
-  // Подписки и заявки, 003
+  // Обуна ва заявкаҳо, 003
   Подписаться: 'Follow',
   'Подписаться в ответ': 'Follow back',
   Отписаться: 'Unfollow',
@@ -108,7 +108,7 @@ export const account: Record<string, string> = {
   'Загрузка запросов': 'Loading requests',
   'Вернуться в профиль': 'Back to profile',
 
-  // Поиск, 004
+  // Ҷустуҷӯ, 004
   'Поиск по аккаунтам': 'Search accounts',
   'Поиск пользователей': 'Search for people',
   Найти: 'Search',
@@ -132,14 +132,14 @@ export const account: Record<string, string> = {
   'Все недавние запросы будут удалены.': 'All recent searches will be deleted.',
   Очистить: 'Clear',
 
-  // Удаление аккаунта
+  // Нест кардани аккаунт
   'Удаление аккаунта': 'Delete account',
   'Публикации, Reels, истории, сообщения и подписки исчезнут навсегда. Вернуть их нельзя.':
     'Your posts, reels, stories, messages and follows will be gone forever. This can’t be undone.',
   'Ваш пароль': 'Your password',
   'Удалить аккаунт навсегда': 'Delete account forever',
 
-  // Хештеги
+  // Хештегҳо
   'Имя или #хештег': 'Name or #hashtag',
   'Введите хештег, например #горы.': 'Enter a hashtag, for example #mountains.',
   Хештеги: 'Hashtags',

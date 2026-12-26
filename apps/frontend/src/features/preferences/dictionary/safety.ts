@@ -1,6 +1,6 @@
 // Луғати англисӣ. Бехатарӣ, push, эфир ва админка.
 export const safety: Record<string, string> = {
-  // Блокировка, жалоба, близкие друзья
+  // Блок, жалоба, дӯстони наздик
   'Близкие друзья': 'Close friends',
   'Только они увидят истории с зелёной звездой. Список никому не показываем.':
     'Only they see your stories with a green star. We never show this list to anyone.',
@@ -36,7 +36,7 @@ export const safety: Record<string, string> = {
   'Чужой или фальшивый аккаунт': 'Fake or stolen account',
   Другое: 'Something else',
 
-  // Уведомления на устройстве
+  // Push дар телефон
   'Уведомления на этом устройстве': 'Notifications on this device',
   'Приходят, даже когда сайт закрыт. Текст сообщений в них не показываем.':
     'They arrive even when the site is closed. We don’t show message text in them.',
@@ -47,7 +47,7 @@ export const safety: Record<string, string> = {
   'Не удалось включить уведомления.': 'Couldn’t turn on notifications.',
   'Не удалось выключить уведомления.': 'Couldn’t turn off notifications.',
 
-  // Прямой эфир
+  // Эфири зинда
   Эфир: 'Live',
   'Эфир {name}': 'Live by {name}',
   'Видео эфира': 'Live video',
@@ -63,7 +63,7 @@ export const safety: Record<string, string> = {
   'Нет доступа к камере или микрофону.': 'No access to the camera or microphone.',
   'Открыть профиль': 'Open profile',
 
-  // Панель администратора
+  // Админка
   'Панель администратора': 'Admin panel',
   'Разделы панели': 'Panel sections',
   Администратор: 'Administrator',

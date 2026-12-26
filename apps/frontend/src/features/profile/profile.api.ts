@@ -1,5 +1,5 @@
-// 002 · Профиль · Dev 1 · Abdullo
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 002 · Профил · Dev 1 · Abdullo
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { ErrorCode, GridPage, ProfileSettings, UserCardPage } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 

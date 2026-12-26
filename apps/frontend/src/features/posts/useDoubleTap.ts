@@ -2,7 +2,7 @@
 
 import { useState, type PointerEvent } from 'react'
 
-interface Tap {
+type Tap = {
   mediaId: string
   pointerId: number
   pointerType: string

@@ -60,7 +60,7 @@ export const direct: Record<string, string> = {
     'Tap the round button to open your phone’s camera.',
   'Камера телефона': 'Phone camera',
 
-  // Ответ, пересылка, удаление, группы и капсула времени
+  // Ҷавоб, forward, нест кардан, гурӯҳ ва капсулаи вақт
   Переслано: 'Forwarded',
   'Ответ на историю': 'Story reply',
   'Ответ вам': 'Reply to you',

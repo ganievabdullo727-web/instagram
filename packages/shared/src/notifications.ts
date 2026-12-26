@@ -18,11 +18,11 @@ export type Notification = {
   id: string
   kind: NotificationKind
   actor: UserCard
-  // Куда ведёт нажатие. null — объект уже недоступен.
+  // Пахш ба куҷо мебарад. null — дигар дастрас нест.
   postId: string | null
   storyId: string | null
   reelId: string | null
-  // Первый файл поста, Story или Reel для картинки справа. null — объект недоступен или это подписка.
+  // Сурат дар тарафи рост. null — дастрас нест ё ин обуна аст.
   media: { mediaId: string; kind: 'IMAGE' | 'VIDEO' | 'AUDIO' } | null
   createdAt: string
   read: boolean
@@ -34,7 +34,7 @@ export type NotificationPage = {
   unreadCount: number
 }
 
-// Сигнал Socket.IO из ADR 001. Содержимое клиент запрашивает через API.
+// Сигнали Socket.IO. Маълумотро браузер аз API мегирад.
 export type LiveEvent = {
   id: string
   kind:

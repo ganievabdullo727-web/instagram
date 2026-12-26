@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { cookies } from 'next/headers'
 
-// Запросы со страницы на сервере Next.js. Cookie пользователя передаём дальше.
+// Дархост аз саҳифаи сервер. Cookie-и одамро ба backend медиҳем.
 export async function getServerApi() {
   const cookieStore = await cookies()
   return axios.create({

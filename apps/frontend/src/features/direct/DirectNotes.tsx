@@ -20,12 +20,12 @@ export default function DirectNotes({ user }: DirectNotesProps) {
   const [notes, setNotes] = useState<NoteList | null>(null)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  // Стрелки нужны мыши: на телефоне ряд листают пальцем.
+  // Тирчаҳо барои муш: дар телефон бо ангушт мегардонанд.
   const [canGoBack, setCanGoBack] = useState(false)
   const [canGoNext, setCanGoNext] = useState(true)
   const rowRef = useRef<HTMLDivElement>(null)
 
-  // Друг написал или удалил заметку, либо связь восстановилась: читаем список заново.
+  // Дӯст заметка навишт ё нест кард, ё алоқа баргашт: рӯйхатро аз нав мехонем.
   useEffect(() => {
     let last = 0
     const refresh = async () => {
@@ -47,7 +47,7 @@ export default function DirectNotes({ user }: DirectNotesProps) {
     }
   }, [attempt])
 
-  // Когда выходят 24 часа ближайшей заметки, список обновляется сам.
+  // 24 соати заметка тамом шавад, рӯйхат худаш нав мешавад.
   useEffect(() => {
     if (!notes) return
     const all = notes.own ? [notes.own, ...notes.items] : notes.items
@@ -70,7 +70,7 @@ export default function DirectNotes({ user }: DirectNotesProps) {
 
   return (
     <section aria-label={t('Заметки')} className="relative shrink-0">
-      {/* Загрузка */}
+      {/* Боркунӣ */}
       {!notes && !error && (
         <div role="status" aria-label={t('Загрузка…')} className="flex gap-4 px-4 py-3">
           <Skeleton className="size-18 rounded-full" />
@@ -78,7 +78,7 @@ export default function DirectNotes({ user }: DirectNotesProps) {
           <Skeleton className="size-18 rounded-full" />
         </div>
       )}
-      {/* Ошибка */}
+      {/* Хато */}
       {!notes && error && (
         <div className="flex items-center justify-between gap-2 px-4 py-2 text-sm">
           <p role="alert" className="text-destructive">
@@ -94,7 +94,7 @@ export default function DirectNotes({ user }: DirectNotesProps) {
           </Button>
         </div>
       )}
-      {/* Моя заметка и заметки друзей */}
+      {/* Заметкаи ман ва дӯстон */}
       {notes && (
         <div
           ref={rowRef}
@@ -111,7 +111,7 @@ export default function DirectNotes({ user }: DirectNotesProps) {
           ))}
         </div>
       )}
-      {/* Стрелки на компьютере */}
+      {/* Тирчаҳо дар компютер */}
       {notes && notes.items.length > 2 && canGoBack && (
         <Button
           type="button"

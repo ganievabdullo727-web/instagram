@@ -40,7 +40,7 @@ export default function PostCarousel({
     const list = carousel.current
     if (!list || !list.clientWidth) return
     handleCancel()
-    // После свайпа активен файл, который занимает центр карусели.
+    // Баъди свайп файле фаъол аст, ки дар мобайн меистад.
     const center = list.scrollLeft + list.clientWidth / 2
     const current = media.find((el, index) => (index + 1) * list.clientWidth > center)
     if (current) setActiveId(current.mediaId)
@@ -67,13 +67,13 @@ export default function PostCarousel({
             onPointerUp={(event) => handlePointerUp(event, el.mediaId)}
             onPointerCancel={handleCancel}
             onClick={(event) => {
-              // Браузер открывает видео на весь экран до события двойного клика.
+              // Браузер видеоро пеш аз ду бор пахш ба тамоми экран мекушояд.
               if (onDoubleLike && event.detail === 2 && event.target instanceof HTMLVideoElement) {
                 event.preventDefault()
               }
             }}
             className={cn(
-              // Статус загрузки MediaView не должен сдвигать файл между двумя касаниями.
+              // Байни ду пахш навиштаи «Загрузка» набояд файлро ҷунбонад.
               'relative grid w-full shrink-0 snap-center items-center overflow-hidden [&>div>p]:pointer-events-none [&>div>p]:absolute [&>div>p]:top-0',
               inFeed
                 ? 'h-full [&>div]:h-full [&>div]:grid-rows-[minmax(0,1fr)] [&_img]:size-full [&_picture]:min-h-0 [&_[role=status]]:absolute [&_[role=status]]:z-10'
@@ -113,7 +113,7 @@ export default function PostCarousel({
           </div>
         ))}
       </div>
-      {/* Выбор файла в карусели */}
+      {/* Интихоби файл дар карусел */}
       {media.length > 1 && (
         <div role="group" aria-label={t('Выбор файла')} className="flex justify-center">
           {media.map((el, index) => (

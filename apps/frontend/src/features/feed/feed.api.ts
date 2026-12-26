@@ -1,5 +1,5 @@
-// 007 · Лента, лайки, комментарии · Dev 2 · Murod
-// Запросы из браузера: кнопки, формы и догрузка списков.
+// 007 · Лента ва лайк · Dev 2 · Murod
+// Дархостҳо аз браузер: тугма, форма, давоми рӯйхат.
 import type { ErrorCode, FeedPage, UserCardPage } from '@instagram/shared'
 import { api, getErrorCode } from '@/lib/api'
 
@@ -12,7 +12,7 @@ export async function getFeedPage(cursor?: string) {
   }
 }
 
-// liked — состояние до нажатия.
+// liked — ҳолат пеш аз пахш.
 export async function togglePostLike(
   postId: string,
   liked: boolean,

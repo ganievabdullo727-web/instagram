@@ -1,5 +1,4 @@
-// 006 · Публикации и архив · Dev 2 · Murod
-// Адреса и проверка входа готовы. Логику пишите в posts.service.ts.
+// 006 · Пост ва архив · Dev 2 · Murod
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'
@@ -13,7 +12,7 @@ const createBody = z.object({
   mediaIds: z.array(z.uuid()).min(1).max(10),
   caption: z.string().trim().max(2200).optional(),
 })
-// strict отклоняет попытку прислать новый состав файлов, 006-AC7.
+// strict намемонад, ки файлҳои постро иваз кунанд, 006-AC7.
 const updateBody = z.strictObject({
   caption: z.string().trim().max(2200).optional(),
   hideLikes: z.boolean().optional(),

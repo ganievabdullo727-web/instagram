@@ -1,5 +1,4 @@
-// 007 · Лента, лайки, комментарии · Dev 2 · Murod
-// Адреса и проверка входа готовы. Логику пишите в feed.service.ts.
+// 007 · Лента ва лайк · Dev 2 · Murod
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'

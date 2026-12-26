@@ -1,22 +1,22 @@
 // 011 · Direct · Dev 3 · Daler
-// Эффекты камеры. Кадр рисуется на canvas, поэтому в снимок попадает ровно то, что видно.
+// Эффектҳои камера. Кадр дар canvas кашида мешавад: чӣ дар экран бошад, ҳамон дар сурат аст.
 
 export const frameWidth = 720
 export const frameHeight = 1280
 
 type Paint = (picture: CanvasRenderingContext2D, time: number) => void
 
-export interface CameraEffect {
+export type CameraEffect = {
   id: string
   title: string
   icon: string
-  // Цветовой фильтр canvas и рисунок поверх кадра.
+  // Филтри ранг ва расм дар болои кадр.
   filter?: string
-  // Тот же фильтр числами для Safari на iPhone: там у canvas нет filter. По четыре числа на красный,
-  // зелёный и синий: доли трёх исходных цветов и добавка.
+  // Ҳамон филтр бо рақам барои Safari дар iPhone: он ҷо canvas filter надорад. Чор рақам барои сурх,
+  // сабз ва кабуд: ҳиссаи се ранг ва илова.
   colors?: number[]
   paint?: Paint
-  // Размер клетки для мозаики.
+  // Андозаи катаки мозаика.
   pixel?: number
 }
 
@@ -29,7 +29,7 @@ function fillGradient(picture: CanvasRenderingContext2D, colors: string[]) {
   picture.fillRect(0, 0, frameWidth, frameHeight)
 }
 
-// Знаки плывут снизу вверх, каждый со своей скоростью и местом.
+// Аломатҳо аз поён ба боло мераванд, ҳар кадом бо суръати худаш.
 function drawRising(picture: CanvasRenderingContext2D, signs: string[], time: number) {
   picture.textAlign = 'center'
   for (let index = 0; index < 16; index++) {

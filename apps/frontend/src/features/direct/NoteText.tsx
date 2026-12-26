@@ -3,11 +3,11 @@ import Link from 'next/link'
 
 interface NoteTextProps {
   text: string
-  // В окне имя ведёт в профиль. В ряду облако само является кнопкой, вложить в неё ссылку нельзя.
+  // Дар тиреза ном ба профил мебарад. Дар қатор худи заметка тугма аст, дохилаш линк мондан мумкин не.
   links?: boolean
 }
 
-// Выделяет упоминания @имя. Остальной текст остаётся как есть.
+// @номро ҷудо нишон медиҳад. Матни дигар ҳамон хел мемонад.
 export default function NoteText({ text, links = false }: NoteTextProps) {
   const parts = text.split(/(@[A-Za-z0-9._]*[A-Za-z0-9_])/).map((el, index) => ({ id: index, el }))
   return parts.map(({ id, el }) => {

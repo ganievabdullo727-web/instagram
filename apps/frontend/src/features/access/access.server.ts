@@ -1,5 +1,5 @@
-// 003 · Подписки и доступ · Dev 1 · Abdullo
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// 003 · Обуна ва дастрасӣ · Dev 1 · Abdullo
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { FollowRequestPage } from '@instagram/shared'
 import { getServerApi } from '@/lib/server-api'
 

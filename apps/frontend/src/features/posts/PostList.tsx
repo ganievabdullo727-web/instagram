@@ -32,7 +32,7 @@ export default function PostList({
       )}
     >
       {single && <h1 className="sr-only">{t('Публикация')}</h1>}
-      {/* Навигация */}
+      {/* Гузаришҳо */}
       <header className="flex items-center justify-between gap-2 border-b px-3 py-4 sm:px-0">
         {single ? (
           <Button asChild variant="ghost" className="h-11 md:h-9">
@@ -62,7 +62,7 @@ export default function PostList({
           <h2>{t('Пока нет публикаций')}</h2>
         </section>
       )}
-      {/* Публикации */}
+      {/* Постҳо */}
       {posts?.map((el) => (
         <PostCard
           key={el.id}

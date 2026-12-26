@@ -6,7 +6,7 @@ export type RegisterInput = {
   password: string
 }
 
-// login — email или username.
+// login — email ё username.
 export type LoginInput = { login: string; password: string }
 
 export type PasswordInput = { currentPassword: string; newPassword: string }

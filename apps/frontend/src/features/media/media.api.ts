@@ -1,21 +1,21 @@
-// 013 · Медиа · Dev 3 · Daler
-// Этими функциями пользуются аватар, посты, Stories, Reels и чат.
+// 013 · Файлҳо · Dev 3 · Daler
+// Аватар, пост, Stories, Reels ва чат ҳаминро истифода мебаранд.
 import type { ErrorCode, MediaPurpose, UploadedMedia } from '@instagram/shared'
 import { upload } from '@vercel/blob/client'
 import { api, getErrorCode } from '@/lib/api'
 
-// Адрес для <img>, <video> и <audio>.
+// Суроға барои <img>, <video> ва <audio>.
 export function getMediaUrl(mediaId: string) {
   return `/api/media/${mediaId}`
 }
 
-// Один файл за раз. Строка — код ошибки, объект — готовый mediaId.
+// Ҳар бор як файл. Сатр — рамзи хато, объект — mediaId-и тайёр.
 export async function uploadMedia(
   file: Blob,
   purpose: MediaPurpose,
 ): Promise<UploadedMedia | ErrorCode> {
   try {
-    // На Vercel файл идёт прямо в хранилище: запрос к серверу там ограничен 4,5 МБ.
+    // Дар Vercel файл рост ба анбор меравад: ба сервер танҳо 4,5 МБ мумкин.
     if (process.env.NEXT_PUBLIC_DIRECT_UPLOAD === '1') {
       const blob = await upload('incoming/' + crypto.randomUUID(), file, {
         access: 'private',

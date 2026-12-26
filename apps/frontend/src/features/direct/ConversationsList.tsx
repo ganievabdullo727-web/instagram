@@ -39,7 +39,7 @@ export default function ConversationsList({
   const setChats = useCountersZustand((state) => state.setChats)
   const Title = activeId ? 'h2' : 'h1'
 
-  // Сигнал не несёт данных, поэтому все открытые страницы списка читаются заново.
+  // Сигнал маълумот надорад, барои ҳамин рӯйхатро аз нав мехонем.
   useEffect(() => {
     let last = 0
     const refresh = async () => {
@@ -71,7 +71,7 @@ export default function ConversationsList({
       setItems((prev) =>
         prev.map((el) => (el.user.id === event.userId ? { ...el, online: event.online } : el)),
       )
-      // Отменяет чтение, начатое до сигнала: его ответ мог устареть.
+      // Хондани пеш аз сигнал сар шударо бекор мекунад: ҷавобаш кӯҳна аст.
       void refresh()
     }
     const unlisten = listenEvents(() => void refresh())
@@ -86,7 +86,7 @@ export default function ConversationsList({
 
   return (
     <>
-      {/* Шапка */}
+      {/* Сарлавҳа */}
       <header className="relative flex h-14 shrink-0 items-center justify-center px-4 md:h-16 md:justify-between md:px-4">
         <Button variant="ghost" size="icon" className="absolute left-1 size-11 md:hidden" asChild>
           <Link href="/" aria-label={t('На главную')}>
@@ -117,10 +117,10 @@ export default function ConversationsList({
           </DialogNewChat>
         </span>
       </header>
-      {/* Заметки */}
+      {/* Заметкаҳо */}
       <DirectNotes key={user.id} user={user} />
       <Title className="px-4 py-2 text-base font-semibold">{t('Сообщения')}</Title>
-      {/* Диалоги */}
+      {/* Чатҳо */}
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {items.map((el) => (
           <ConversationRow
@@ -131,7 +131,7 @@ export default function ConversationsList({
             now={now}
           />
         ))}
-        {/* Пусто, ошибка, догрузка */}
+        {/* Холӣ, хато, давоми рӯйхат */}
         {items.length === 0 && !error && (
           <p role="status" className="p-6 text-center text-muted-foreground">
             {t('Пока нет сообщений.')}

@@ -3,7 +3,7 @@ import { makeCursor, olderThan } from '../../lib/cursor.js'
 import { prisma } from '../../lib/prisma.js'
 
 // PUT /api/posts/:postId/archive · 006-AC8, 006-AC9, 006-AC10
-// Записать archivedAt. Только автор.
+// Ба архив мебарем. Танҳо муаллиф.
 export async function archivePost(userId: string, postId: string): Promise<ErrorCode | undefined> {
   const { count } = await prisma.post.updateMany({
     where: { id: postId, authorId: userId, archivedAt: null },
@@ -21,7 +21,7 @@ export async function archivePost(userId: string, postId: string): Promise<Error
 }
 
 // DELETE /api/posts/:postId/archive · 006-AC8, 006-AC9, 006-AC10
-// Очистить archivedAt. Дату createdAt, лайки и комментарии не менять.
+// Аз архив мебарорем. Сана, лайк ва комментарияҳо ҳамон мемонанд.
 export async function restorePost(userId: string, postId: string): Promise<ErrorCode | undefined> {
   const { count } = await prisma.post.updateMany({
     where: { id: postId, authorId: userId },
@@ -32,7 +32,7 @@ export async function restorePost(userId: string, postId: string): Promise<Error
 }
 
 // GET /api/me/archive · 006-AC9
-// Мои посты с заполненным archivedAt.
+// Постҳои ман, ки дар архиванд.
 export async function getPostArchive(userId: string, cursor?: string): Promise<GridPage> {
   const posts = await prisma.post.findMany({
     where: {

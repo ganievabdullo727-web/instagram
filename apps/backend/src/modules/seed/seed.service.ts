@@ -3,7 +3,7 @@ import { prisma } from '../../lib/prisma.js'
 import { password } from '../../lib/validation.js'
 import { seedMedia } from './seed-media.js'
 
-// 010 · Dev 2 · Murod. У тестового набора своя группа.
+// 010 · Dev 2 · Murod. Маълумоти намоишӣ гурӯҳи худро дорад.
 type SeedAccount = {
   id: string
   username: string
@@ -77,7 +77,7 @@ export async function fillDatabase(group = 'feed0010') {
       })
     }
 
-    // В паре меньший ID всегда первый, как в 011.
+    // Дар ҷуфт ID-и хурд ҳамеша аввал аст, мисли direct.
     const chats = [
       {
         first: owner.id,
@@ -137,7 +137,7 @@ export async function fillDatabase(group = 'feed0010') {
 
     await prisma.$transaction(async (tx) => {
       const post = { id: postId, authorId, caption }
-      // Совпадения ID недостаточно. Чужие записи не перезаписываем.
+      // Танҳо ID баробар будан кам аст. Сабти дигаронро иваз намекунем.
       const savedPost = await tx.post.upsert({
         where: { id: postId, authorId },
         create: post,

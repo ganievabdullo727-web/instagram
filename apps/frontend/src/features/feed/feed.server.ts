@@ -1,5 +1,5 @@
-// 007 · Лента, лайки, комментарии · Dev 2 · Murod
-// Чтение для страницы на сервере Next.js. null — показать сообщение об ошибке, у одной записи — notFound().
+// 007 · Лента ва лайк · Dev 2 · Murod
+// Хондан барои саҳифа дар сервер. null — хаторо нишон медиҳем, барои як сабт — notFound().
 import type { CommentPage, FeedPage, UserCardPage } from '@instagram/shared'
 import { getServerApi } from '@/lib/server-api'
 

@@ -1,16 +1,16 @@
 // 011 · Direct · Dev 3 · Daler
-// Короткие собственные мелодии для заметок. Их играет сам браузер через Web Audio,
-// поэтому чужих записей и прав на них здесь нет.
+// Оҳангҳои кӯтоҳи худамон барои заметка. Браузер худаш бо Web Audio менавозад,
+// барои ҳамин сабти дигарон ин ҷо нест.
 import type { NoteTrack } from '@instagram/shared'
 
-interface Track {
+type Track = {
   id: NoteTrack
   title: string
   mood: string
-  // Длина одной доли в секундах.
+  // Дарозии як зарба, сония.
   step: number
   wave: OscillatorType
-  // Полутоны от ля малой октавы, null — пауза.
+  // Нотаҳо, null — хомӯшӣ.
   melody: (number | null)[]
   bass: number[]
 }
@@ -75,7 +75,7 @@ export const tracks: Track[] = [
 let context: AudioContext | null = null
 let timer: ReturnType<typeof setInterval> | undefined
 
-// Одна нота с мягким началом и затуханием.
+// Як нота, оҳиста сар ва оҳиста тамом мешавад.
 function playNote(
   audio: AudioContext,
   wave: OscillatorType,
@@ -102,7 +102,7 @@ export function stopTrack() {
   context = null
 }
 
-// Играет мелодию по кругу, пока не вызвали stopTrack. Одновременно звучит только одна.
+// Оҳангро то stopTrack давр мезанонад. Дар як вақт танҳо яктоаш.
 export function playTrack(id: NoteTrack) {
   stopTrack()
   const track = tracks.find((el) => el.id === id)
@@ -111,7 +111,7 @@ export function playTrack(id: NoteTrack) {
   context = audio
   let index = 0
   let next = audio.currentTime + 0.05
-  // Ноты ставятся в очередь немного заранее, иначе ритм сбивался бы.
+  // Нотаҳоро каме пештар ба навбат мемонем, набошад ритм вайрон мешавад.
   const schedule = () => {
     while (next < audio.currentTime + 0.5) {
       const tone = track.melody[index % track.melody.length]

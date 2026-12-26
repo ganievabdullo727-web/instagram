@@ -1,5 +1,4 @@
-// 002 · Профиль · Dev 1 · Abdullo
-// Адреса и проверка входа готовы. Логику пишите в profile.service.ts.
+// 002 · Профил · Dev 1 · Abdullo
 import { Router } from 'express'
 import { z } from 'zod'
 import { getUserId } from '../../lib/require-user.js'

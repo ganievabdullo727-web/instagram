@@ -52,7 +52,7 @@ export async function getReels(userId: string, cursor?: string): Promise<ReelPag
   })
   const page = reels.slice(0, pageSize)
   return {
-    items: page.map(reelData),
+    items: page.map((el) => reelData(el)),
     nextCursor: reels.length > pageSize ? makeCursor(page[page.length - 1]) : null,
   }
 }
@@ -66,7 +66,7 @@ export async function createReel(
   try {
     const { mediaId, caption } = input
     const { reel, notices } = await prisma.$transaction(async (tx) => {
-      const tags = { create: getTags(caption).map((tag) => ({ tag })) }
+      const tags = { create: getTags(caption).map((el) => ({ tag: el })) }
       const reel = await tx.reel.create({
         data: { authorId: userId, mediaId, caption, tags },
         include: reelFields(userId),

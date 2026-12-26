@@ -85,7 +85,7 @@ export async function getHighlights(userId: string, username: string) {
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 20,
   })
-  return { items: items.map(highlightCard).filter((el) => el.stories.length > 0) }
+  return { items: items.map((el) => highlightCard(el)).filter((el) => el.stories.length > 0) }
 }
 
 export async function getHighlightStories(userId: string) {
@@ -95,7 +95,7 @@ export async function getHighlightStories(userId: string) {
     select: storyFields,
     take: 50,
   })
-  return { items: items.map(storyCard) }
+  return { items: items.map((el) => storyCard(el)) }
 }
 
 export async function createHighlight(userId: string, title: string, storyIds: string[]) {
@@ -105,9 +105,9 @@ export async function createHighlight(userId: string, title: string, storyIds: s
         ownerId: userId,
         title,
         stories: {
-          create: storyIds.map((id, position) => ({
+          create: storyIds.map((el, position) => ({
             position,
-            story: { connect: { id, authorId: userId } },
+            story: { connect: { id: el, authorId: userId } },
           })),
         },
       },

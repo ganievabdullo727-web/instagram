@@ -13,7 +13,7 @@ interface NoteMusicProps {
   onSelect: (track: NoteTrack) => void
 }
 
-// Список мелодий: слева прослушать, нажатие на название выбирает.
+// Рӯйхати мусиқӣ: аз чап гӯш мекунем, номро пахш кунем — интихоб мешавад.
 export default function NoteMusic({ selected, onSelect }: NoteMusicProps) {
   const { t } = useText()
   const [playing, setPlaying] = useState<NoteTrack | null>(null)
