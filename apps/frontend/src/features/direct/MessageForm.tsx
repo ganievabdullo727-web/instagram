@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Image as ImageIcon, Mic, Smile, Trash2 } from 'lucide-react'
+import { Camera, Image as ImageIcon, Mic, Smile, Trash2 } from 'lucide-react'
 import type { ErrorCode, Message, SendMessageInput } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +16,7 @@ import { socket } from '@/features/notifications/live-events'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { errorMessages } from '@/lib/error-messages'
 import { sendMessage } from './direct.api'
+import DialogCamera from './DialogCamera'
 import { messageEmojis } from './emoji'
 
 // Сервер принимает до 60 секунд. Секунда запаса — на остановку записи.
@@ -25,11 +26,17 @@ const typingPause = 2_000
 
 interface MessageFormProps {
   conversationId: string
+  partnerName: string
   onSend: (message: Message) => void
   onBlock: () => void
 }
 
-export default function MessageForm({ conversationId, onSend, onBlock }: MessageFormProps) {
+export default function MessageForm({
+  conversationId,
+  partnerName,
+  onSend,
+  onBlock,
+}: MessageFormProps) {
   const { t } = useText()
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
@@ -186,6 +193,31 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
       {/* Текст, эмодзи, голос и фото */}
       {!recording && (
         <div className="flex min-h-12 items-center rounded-3xl border px-2">
+          <DialogCamera chat={{ id: conversationId, name: partnerName }} onSend={onSend}>
+            <Button
+              type="button"
+              size="icon"
+              aria-label={t('Моментальный снимок')}
+              className="size-10 rounded-full"
+              disabled={saving}
+            >
+              <Camera className="size-5" />
+            </Button>
+          </DialogCamera>
+          <Textarea
+            value={text}
+            rows={1}
+            maxLength={5000}
+            aria-label={t('Сообщение')}
+            placeholder={t('Напишите сообщение…')}
+            className="max-h-30 min-h-0 flex-1 placeholder:truncate resize-none border-0 text-base focus-visible:ring-0 md:text-sm dark:bg-transparent"
+            onChange={(event) => handleText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+              event.preventDefault()
+              void onSubmit()
+            }}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -211,20 +243,6 @@ export default function MessageForm({ conversationId, onSend, onBlock }: Message
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Textarea
-            value={text}
-            rows={1}
-            maxLength={5000}
-            aria-label={t('Сообщение')}
-            placeholder={t('Напишите сообщение…')}
-            className="max-h-30 min-h-0 flex-1 resize-none border-0 text-base focus-visible:ring-0 md:text-sm dark:bg-transparent"
-            onChange={(event) => handleText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-              event.preventDefault()
-              void onSubmit()
-            }}
-          />
           {text.trim() && (
             <Button
               type="submit"

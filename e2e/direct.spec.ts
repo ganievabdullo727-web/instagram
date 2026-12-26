@@ -309,3 +309,95 @@ test('[011] заметка появляется у друга сразу и ве
     await friend.context().close()
   }
 })
+
+test('[011] снимок с эффектом открывается один раз', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000)
+  await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  try {
+    const chat = await openChat(page, username)
+    await friend.goto(chat)
+    await page.goto(chat)
+    await page.getByRole('button', { name: 'Моментальный снимок' }).last().click()
+    const camera = page.getByRole('dialog')
+    await expect(camera.getByText('Отправка сообщения ' + username)).toBeVisible()
+    const shoot = camera.getByRole('button', { name: 'Сделать снимок' })
+    await expect(shoot).toBeEnabled({ timeout: 10_000 })
+    // Кадр с эффектом отличается от исходного: чёрно-белый не содержит цвета.
+    const getColor = () =>
+      camera.locator('canvas').evaluate((el: HTMLCanvasElement) => {
+        const { data } = el.getContext('2d')!.getImageData(200, 200, 200, 200)
+        let color = 0
+        for (let index = 0; index < data.length; index += 4) {
+          color = Math.max(color, Math.abs(data[index] - data[index + 1]))
+        }
+        return color
+      })
+    await expect.poll(getColor).toBeGreaterThan(30)
+    await camera.getByRole('button', { name: 'Эффект Чёрно-белый' }).click()
+    await expect.poll(getColor).toBeLessThan(5)
+    await camera.getByRole('button', { name: 'Текст', exact: true }).click()
+    await camera.getByRole('textbox', { name: 'Текст на снимке' }).fill('Привет!')
+    await shoot.click()
+    await camera.getByRole('button', { name: 'Отправить снимок' }).click()
+    await expect(camera).toHaveCount(0)
+    await expect(page.getByText('Снимок отправлен')).toBeVisible()
+
+    await friend.getByRole('button', { name: 'Открыть снимок' }).click({ timeout: 5000 })
+    const photo = friend.getByRole('img', { name: 'Моментальный снимок' })
+    await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(720)
+    await expect(page.getByText('Снимок открыт')).toBeVisible({ timeout: 5000 })
+    await friend.reload()
+    await expect(friend.getByText('Снимок открыт')).toBeVisible()
+    await expect(friend.getByRole('button', { name: 'Открыть снимок' })).toHaveCount(0)
+
+    // «Оставить в чате» отправляет обычное фото. Коллаж собирается из четырёх кадров.
+    await page.getByRole('button', { name: 'Моментальный снимок' }).last().click()
+    await camera.getByRole('button', { name: 'Коллаж' }).click()
+    await expect(shoot).toBeEnabled({ timeout: 10_000 })
+    for (const number of [1, 2, 3, 4]) {
+      await expect(camera.getByText(`Снимок ${number} из 4`)).toBeVisible()
+      await shoot.click()
+    }
+    await camera.getByRole('button', { name: 'Показать один раз' }).click()
+    await camera.getByRole('button', { name: 'Отправить снимок' }).click()
+    await expect(friend.getByRole('img', { name: 'Фото, открыть' })).toBeVisible({ timeout: 5000 })
+  } finally {
+    await friend.context().close()
+  }
+})
+
+test('[011] музыка и упоминание в заметке', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000)
+  const owner = await registerForTest(page.request)
+  const { page: friend, username } = await openPerson(browser, page, baseURL)
+  try {
+    await page.request.put('/api/follows/' + (await getProfileId(page, username)))
+    await friend.request.put('/api/follows/' + (await getProfileId(friend, owner)))
+    await friend.goto('/direct')
+    await friend.waitForLoadState('networkidle')
+    await page.goto('/direct')
+    await page.getByRole('button', { name: 'Добавить заметку' }).click()
+    await page
+      .getByRole('textbox', { name: 'Текст заметки' })
+      .fill('Слушаем с @' + username.slice(0, 5))
+    await page.getByRole('list', { name: 'Кого упомянуть' }).getByRole('button').click()
+    await expect(page.getByRole('textbox')).toHaveValue(`Слушаем с @${username} `)
+    await page.getByRole('button', { name: 'Музыка' }).click()
+    await page.getByRole('button', { name: 'Слушать Неон' }).click()
+    await page.getByRole('button', { name: 'Остановить Неон' }).click()
+    await page.getByRole('button', { name: /^Неон/ }).last().click()
+    await page.getByRole('button', { name: 'Поделиться' }).click()
+    await expect(friend.getByText(owner + ' упомянул(-а) вас в заметке')).toBeVisible({
+      timeout: 5000,
+    })
+    await friend.getByRole('button', { name: /^Заметка от/ }).click()
+    await expect(friend.getByRole('button', { name: 'Остановить Неон' })).toBeVisible()
+    await expect(friend.getByRole('link', { name: '@' + username })).toHaveAttribute(
+      'href',
+      '/profile/' + username,
+    )
+  } finally {
+    await friend.context().close()
+  }
+})

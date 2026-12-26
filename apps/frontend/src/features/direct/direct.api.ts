@@ -7,6 +7,7 @@ import type {
   Message,
   MessagePage,
   Note,
+  NoteInput,
   NoteList,
   Post,
   SendMessageInput,
@@ -105,6 +106,19 @@ export async function deleteMessage(messageId: string): Promise<ErrorCode | unde
   }
 }
 
+// Снимок сначала загружается в память, затем сервер удаляет файл. Второй раз его не открыть.
+export async function openSnapshot(messageId: string, mediaId: string): Promise<Blob | ErrorCode> {
+  try {
+    const { data } = await api.get<Blob>(`/media/${mediaId}`, { responseType: 'blob' })
+    await api.put(`/messages/${messageId}/view`)
+    return data
+  } catch (error) {
+    const code = getErrorCode(error)
+    // Ответ с ошибкой для файла тоже приходит как Blob, поэтому кода в нём не видно.
+    return code === 'SERVER_ERROR' ? 'NOT_FOUND' : code
+  }
+}
+
 export async function setReaction(
   messageId: string,
   input: { emoji: string },
@@ -134,9 +148,9 @@ export async function getNotes() {
 }
 
 // Строка — код ошибки, объект — готовая запись.
-export async function saveNote(text: string): Promise<Note | ErrorCode> {
+export async function saveNote(input: NoteInput): Promise<Note | ErrorCode> {
   try {
-    const { data } = await api.put<Note>('/direct/notes', { text })
+    const { data } = await api.put<Note>('/direct/notes', input)
     return data
   } catch (error) {
     return getErrorCode(error)

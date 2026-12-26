@@ -5,6 +5,8 @@ import type {
   ErrorCode,
   Message,
   MessagePage,
+  NoteInput,
+  NoteTrack,
   SendMessageInput,
 } from '@instagram/shared'
 import type { Prisma } from '../../generated/prisma/client.js'
@@ -20,6 +22,8 @@ import { deleteNote, getNotes, saveNote } from '../preview/preview.service.js'
 // Порядок работы и общие функции: docs/backend.md
 
 const pageSize = 20
+// Отдельной колонки для снимка в схеме нет, поэтому его отмечает невидимый знак в тексте.
+const snapshotMark = '\u2063snapshot'
 const userCard = { id: true, username: true, fullName: true, avatarId: true } as const
 const messageFields = {
   id: true,
@@ -64,9 +68,13 @@ export function myConversations(userId: string): Prisma.ConversationWhereInput {
 // где его доступ проверяется заново, R-052.
 function toMessage(row: MessageRow): Message {
   const { media, createdAt, readAt, ...message } = row
+  const isSnapshot = message.text === snapshotMark
+  const snapshotState = message.mediaId ? 'NEW' : 'VIEWED'
   const fileKind = media?.kind === 'AUDIO' ? 'AUDIO' : 'IMAGE'
   return {
     ...message,
+    text: isSnapshot ? '' : message.text,
+    snapshot: isSnapshot ? snapshotState : null,
     mediaKind: media ? fileKind : null,
     createdAt: createdAt.toISOString(),
     readAt: readAt?.toISOString() ?? null,
@@ -226,10 +234,16 @@ export async function sendMessage(
   const recipientId = firstUserId === userId ? secondUserId : firstUserId
   if (!(await canSendMessage(userId, recipientId))) return 'CHAT_BLOCKED'
 
-  const { text, mediaId, postId } = input
+  const { mediaId, postId, snapshot } = input
+  const text = snapshot ? snapshotMark : input.text
+  if (!snapshot && text === snapshotMark) return 'VALIDATION'
   if (mediaId) {
     const code = await checkMedia(userId, [mediaId], 'MESSAGE')
     if (code) return code
+  }
+  if (snapshot) {
+    const photo = await prisma.media.count({ where: { id: mediaId, kind: 'IMAGE' } })
+    if (photo === 0) return 'VALIDATION'
   }
   if (postId) {
     const post = await prisma.post.findFirst({
@@ -292,6 +306,30 @@ export async function deleteMessage(
   sendMessageEvent('MESSAGE_DELETED', userId, message.partnerId, message.conversationId)
 }
 
+// PUT /api/messages/:messageId/view
+// Собеседник открыл снимок: файл сразу удаляется, второй раз его не получить. Отправитель свой
+// снимок так не открывает.
+export async function viewSnapshot(
+  userId: string,
+  messageId: string,
+): Promise<ErrorCode | undefined> {
+  const message = await findMessage(userId, messageId)
+  if (!message || message.senderId === userId) return 'NOT_FOUND'
+  const { mediaId, media, partnerId, conversationId } = message
+  if (!mediaId || !media) return 'NOT_FOUND'
+  const viewed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.message.updateMany({
+      where: { id: messageId, text: snapshotMark, mediaId },
+      data: { mediaId: null, readAt: new Date() },
+    })
+    if (count > 0) await tx.media.delete({ where: { id: mediaId } })
+    return count > 0
+  })
+  if (!viewed) return 'NOT_FOUND'
+  await deleteMediaFile(media.fileName)
+  sendMessageEvent('MESSAGE_READ', userId, partnerId, conversationId)
+}
+
 // PUT /api/messages/:messageId/reaction · 011-AC11
 // Одна реакция от человека, новая заменяет старую. Потом sendEvent REACTION. Когда писать нельзя,
 // реакция тоже запрещена, иначе она обходила бы запрет 011-AC7.
@@ -324,8 +362,23 @@ export async function removeReaction(
   if (count > 0) sendMessageEvent('REACTION', userId, message.partnerId, message.conversationId)
 }
 
-// Заметки хранит модуль preview · Dev 1. Direct добавляет к ним сигнал открытым страницам.
-export { getNotes }
+// Заметки хранит модуль preview · Dev 1. Direct добавляет к ним музыку, упоминания и сигналы.
+export const noteTracks = ['morning', 'neon', 'rain', 'drive', 'dream', 'party'] as const
+
+type NoteRow = Awaited<ReturnType<typeof saveNote>>
+
+// Музыка записана в конце текста знаком ♫ и номером: отдельной колонки в схеме нет.
+function toNote({ text, ...note }: NoteRow) {
+  const found = text.match(/^(.*?) ?♫(\d)$/s)
+  const track: NoteTrack | null = found ? (noteTracks[Number(found[2])] ?? null) : null
+  return { ...note, text: track && found ? found[1] : text, track }
+}
+
+// GET /api/direct/notes
+export async function getMyNotes(userId: string) {
+  const { own, items } = await getNotes(userId)
+  return { own: own && toNote(own), items: items.map((el) => toNote(el)) }
+}
 
 // Круг тех, кто видит заметку: подписка одобрена в обе стороны, как в getNotes.
 async function sendNoteEvent(userId: string) {
@@ -334,17 +387,26 @@ async function sendNoteEvent(userId: string) {
       followers: { some: { status: 'ACCEPTED', followerId: userId } },
       following: { some: { status: 'ACCEPTED', ownerId: userId } },
     },
-    select: { id: true },
+    select: { id: true, username: true },
   })
   for (const el of friends) sendToUser(el.id, 'note', { userId })
+  return friends
 }
 
 // PUT /api/direct/notes
-// Новая заметка заменяет прежнюю и живёт 24 часа.
-export async function saveMyNote(userId: string, text: string) {
-  const note = await saveNote(userId, text)
-  await sendNoteEvent(userId)
-  return note
+// Новая заметка заменяет прежнюю и живёт 24 часа. Упомянутый через @ друг получает сигнал.
+export async function saveMyNote(userId: string, { text, track }: NoteInput) {
+  const mark = track ? '♫' + noteTracks.indexOf(track) : ''
+  const note = await saveNote(userId, (text + ' ' + mark).trim())
+  const friends = await sendNoteEvent(userId)
+  // Точка в конце предложения не входит в имя.
+  const names = [...text.toLowerCase().matchAll(/@([a-z0-9._]*[a-z0-9_])/g)].map((el) => el[1])
+  for (const el of friends) {
+    if (names.includes(el.username)) {
+      sendToUser(el.id, 'mention', { username: note.user.username })
+    }
+  }
+  return toNote(note)
 }
 
 // DELETE /api/direct/notes

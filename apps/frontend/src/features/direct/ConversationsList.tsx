@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, SquarePen } from 'lucide-react'
+import { Camera, ChevronLeft, SquarePen } from 'lucide-react'
 import type {
   Conversation,
   ConversationPage,
@@ -20,6 +20,7 @@ import type { TranslateText } from '@/features/preferences/language'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { cn } from '@/lib/utils'
 import DialogNewChat from './DialogNewChat'
+import DialogCamera from './DialogCamera'
 import DirectNotes from './DirectNotes'
 import { getConversationsPage } from './direct.api'
 
@@ -30,6 +31,7 @@ function getPreview(message: Message, userId: string, t: TranslateText) {
   let text = message.text
   if (message.mediaKind === 'IMAGE') text = t('Фото')
   if (message.mediaKind === 'AUDIO') text = t('Голосовое сообщение')
+  if (message.snapshot) text = t('Моментальный снимок')
   if (!text) text = t('Публикация')
   return message.senderId === userId ? t('Вы: {text}', { text }) : text
 }
@@ -111,17 +113,29 @@ export default function ConversationsList({
             <ChevronLeft className="size-6" />
           </Link>
         </Button>
-        <p className="min-w-0 truncate px-12 text-xl font-semibold md:px-0">{user.username}</p>
-        <DialogNewChat username={user.username}>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('Новое сообщение')}
-            className="absolute right-1 size-11 md:static md:size-9"
-          >
-            <SquarePen className="size-6" />
-          </Button>
-        </DialogNewChat>
+        <p className="min-w-0 truncate px-24 text-xl font-semibold md:px-0">{user.username}</p>
+        <span className="absolute right-1 flex md:static">
+          <DialogCamera onSend={() => setAttempt((prev) => prev + 1)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('Моментальный снимок')}
+              className="size-11 md:size-9"
+            >
+              <Camera className="size-6" />
+            </Button>
+          </DialogCamera>
+          <DialogNewChat username={user.username}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('Новое сообщение')}
+              className="size-11 md:size-9"
+            >
+              <SquarePen className="size-6" />
+            </Button>
+          </DialogNewChat>
+        </span>
       </header>
       {/* Заметки */}
       <DirectNotes key={user.id} user={user} />

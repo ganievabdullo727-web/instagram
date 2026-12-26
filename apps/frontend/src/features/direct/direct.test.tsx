@@ -8,6 +8,7 @@ import {
   getMessagesPage,
   getNotes,
   getSharedPost,
+  openSnapshot,
   readMessages,
   saveNote,
   sendMessage,
@@ -195,9 +196,34 @@ test('[011] отказ сохраняет текст заметки, успех 
   expect(input.value).toBe('Утро в горах')
 
   const expiresAt = new Date(Date.now() + 60_000).toISOString()
-  vi.mocked(saveNote).mockResolvedValueOnce({ user: partner, text: 'Утро в горах', expiresAt })
+  vi.mocked(saveNote).mockResolvedValueOnce({
+    user: partner,
+    text: 'Утро в горах',
+    track: 'rain',
+    expiresAt,
+  })
   fireEvent.click(share)
   const mine = await screen.findByRole('button', { name: 'Изменить заметку' })
   expect(mine.textContent).toContain('Утро в горах')
+  expect(mine.textContent).toContain('Дождь за окном')
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('[011] снимок открывает только получатель, отправитель видит статус', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:snapshot')
+  URL.revokeObjectURL = vi.fn()
+  const snapshot = { text: '', mediaId: 'photo', mediaKind: 'IMAGE' as const }
+  open([
+    { ...message('c', 'boris'), text: '', snapshot: 'VIEWED' },
+    { ...message('b', 'anna'), ...snapshot, snapshot: 'NEW' },
+    { ...message('a', 'boris'), ...snapshot, snapshot: 'NEW' },
+  ])
+  vi.mocked(openSnapshot).mockResolvedValue(new Blob(['x']))
+  expect(await screen.findByText('Снимок отправлен')).toBeTruthy()
+  expect(screen.getByText('Снимок открыт')).toBeTruthy()
+  expect(screen.queryByRole('img', { name: 'Фото, открыть' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Открыть снимок' }))
+  const image = await screen.findByRole('img', { name: 'Моментальный снимок' })
+  expect(image.getAttribute('src')).toBe('blob:snapshot')
+  expect(openSnapshot).toHaveBeenCalledWith('a', 'photo')
 })

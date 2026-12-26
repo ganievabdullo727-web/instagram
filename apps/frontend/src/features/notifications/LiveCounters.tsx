@@ -1,8 +1,13 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import type { MentionEvent } from '@instagram/shared'
 import { getConversationsPage } from '@/features/direct/direct.api'
-import { listenEvents } from './live-events'
+import { translate } from '@/features/preferences/language'
+import { useText } from '@/features/preferences/PreferencesProvider'
+import { listenEvents, socket } from './live-events'
 import { getNotificationsPage } from './notifications.api'
 import { useCountersZustand } from './useCountersZustand'
 
@@ -10,6 +15,25 @@ import { useCountersZustand } from './useCountersZustand'
 export default function LiveCounters() {
   const setNotifications = useCountersZustand((state) => state.setNotifications)
   const setChats = useCountersZustand((state) => state.setChats)
+
+  const router = useRouter()
+  const { language } = useText()
+
+  // Друг упомянул меня в заметке: короткое сообщение на любой странице.
+  useEffect(() => {
+    const handleMention = ({ username }: MentionEvent) => {
+      toast(translate(language, '{name} упомянул(-а) вас в заметке', { name: username }), {
+        action: {
+          label: translate(language, 'Посмотреть'),
+          onClick: () => router.push('/direct'),
+        },
+      })
+    }
+    socket.on('mention', handleMention)
+    return () => {
+      socket.off('mention', handleMention)
+    }
+  }, [language, router])
 
   useEffect(() => {
     let last = 0

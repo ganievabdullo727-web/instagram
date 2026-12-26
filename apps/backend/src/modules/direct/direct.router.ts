@@ -12,12 +12,14 @@ import {
   getConversations,
   getMessages,
   openConversation,
-  getNotes,
+  getMyNotes,
+  noteTracks,
   readMessages,
   removeReaction,
   saveMyNote,
   sendMessage,
   setReaction,
+  viewSnapshot,
 } from './direct.service.js'
 
 const conversationIdParams = z.object({ conversationId: z.uuid() })
@@ -28,27 +30,37 @@ const messageBody = z
     text: z.string().trim().min(1).max(5000).optional(),
     mediaId: z.uuid().optional(),
     postId: z.uuid().optional(),
+    snapshot: z.boolean().optional(),
   })
   .refine((data) => data.text || data.mediaId || data.postId)
+  .refine((data) => !data.snapshot || (data.mediaId && !data.text && !data.postId))
 // Только эмодзи: реакция не должна заменять текст сообщения.
 const emojiPattern =
   /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*$/u
 const reactionBody = z.object({ emoji: z.string().max(16).regex(emojiPattern) })
 
-const noteBody = z.object({ text: z.string().trim().min(1).max(60) })
+const noteBody = z
+  .object({ text: z.string().trim().max(60), track: z.enum(noteTracks).nullish() })
+  // Музыка занимает три знака из 60 в той же колонке.
+  .refine((data) => (data.track ? data.text.length <= 57 : data.text.length > 0))
 
 export const directRouter = Router()
 
 // Заметки стоят раньше /direct/:conversationId, иначе слово notes считалось бы номером диалога.
 directRouter.get('/direct/notes', async (_request, response) => {
-  response.json(await getNotes(getUserId(response)))
+  response.json(await getMyNotes(getUserId(response)))
 })
 
 directRouter.put('/direct/notes', async (request, response) => {
   const body = noteBody.safeParse(request.body)
   if (!body.success) return sendError(response, 'VALIDATION', getField(body.error))
 
-  response.json(await saveMyNote(getUserId(response), body.data.text))
+  response.json(
+    await saveMyNote(getUserId(response), {
+      text: body.data.text,
+      track: body.data.track ?? null,
+    }),
+  )
 })
 
 directRouter.delete('/direct/notes', async (_request, response) => {
@@ -121,6 +133,15 @@ directRouter.delete('/messages/:messageId', async (request, response) => {
   if (!params.success) return sendError(response, 'NOT_FOUND')
 
   const code = await deleteMessage(getUserId(response), params.data.messageId)
+  if (code) return sendError(response, code)
+  response.status(204).end()
+})
+
+directRouter.put('/messages/:messageId/view', async (request, response) => {
+  const params = messageIdParams.safeParse(request.params)
+  if (!params.success) return sendError(response, 'NOT_FOUND')
+
+  const code = await viewSnapshot(getUserId(response), params.data.messageId)
   if (code) return sendError(response, code)
   response.status(204).end()
 })

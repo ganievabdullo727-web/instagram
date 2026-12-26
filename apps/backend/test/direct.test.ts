@@ -525,4 +525,77 @@ describe('011 direct', () => {
     expect(await getNotes(olga)).toEqual({ own: null, items: [] })
     await vi.waitFor(() => expect(signals).toBe(4), 5000)
   })
+
+  it('[011] заметка хранит музыку и сообщает упомянутому другу', async () => {
+    const [olga, pavel, oneWay] = [
+      await person('song1'),
+      await person('song2'),
+      await person('song3'),
+    ]
+    await pavel.agent.put('/api/follows/' + olga.id).expect(204)
+    await olga.agent.put('/api/follows/' + pavel.id).expect(204)
+    await olga.agent.put('/api/follows/' + oneWay.id).expect(204)
+    const mentions: string[] = []
+    for (const el of [pavel, oneWay]) {
+      const page = await openTab(el)
+      page.socket.on('mention', (event) => mentions.push(el.id + ' ' + event.username))
+    }
+    const save = (body: object) => olga.agent.put('/api/direct/notes').send(body)
+    await save({ text: '', track: 'unknown' }).expect(400)
+    await save({ text: 'а'.repeat(58), track: 'neon' }).expect(400)
+    // Имя без взаимной подписки остаётся текстом: этот человек заметку не видит.
+    const text = '@' + pavel.username + ' привет'
+    expect((await save({ text, track: 'neon' }).expect(200)).body).toMatchObject({
+      text,
+      track: 'neon',
+    })
+    await vi.waitFor(() => expect(mentions).toEqual([pavel.id + ' ' + olga.username]), 5000)
+    await save({ text: '@' + oneWay.username, track: null }).expect(200)
+    const { body } = await save({ text: '', track: 'rain' }).expect(200)
+    expect(body).toMatchObject({ text: '', track: 'rain' })
+    const seen = await pavel.agent.get('/api/direct/notes').expect(200)
+    expect(seen.body.items).toEqual([body])
+    expect(mentions).toHaveLength(1)
+  })
+
+  it('[011] снимок открывается один раз и только собеседником', async () => {
+    const [olga, pavel] = [await person('snap1'), await person('snap2')]
+    const path = await openChat(olga, pavel)
+    const createMedia = (kind: 'IMAGE' | 'AUDIO') =>
+      prisma.media.create({
+        data: {
+          ownerId: olga.id,
+          purpose: 'MESSAGE',
+          kind,
+          mimeType: 'image/png',
+          fileName: randomUUID(),
+          size: 1,
+        },
+      })
+    const send = (body: object) => olga.agent.post(path + '/messages').send(body)
+    await send({ text: 'Привет', snapshot: true }).expect(400)
+    await send({ mediaId: (await createMedia('AUDIO')).id, snapshot: true }).expect(400)
+    const photo = await createMedia('IMAGE')
+    const { body: sent } = await send({ mediaId: photo.id, snapshot: true }).expect(201)
+    expect(sent).toMatchObject({ snapshot: 'NEW', text: '', mediaId: photo.id })
+
+    const view = '/api/messages/' + sent.id + '/view'
+    const page = await openTab(olga)
+    await olga.agent.put(view).expect(404)
+    await stranger.agent.put(view).expect(404)
+    await pavel.agent.put(view).expect(204)
+    await pavel.agent.put(view).expect(404)
+    await vi.waitFor(() => expect(page.received).toHaveLength(1), 5000)
+    for (const el of [olga, pavel]) {
+      const { body } = await el.agent.get(path + '/messages').expect(200)
+      expect(body.items[0]).toMatchObject({ snapshot: 'VIEWED', text: '', mediaId: null })
+      await el.agent.get('/api/media/' + photo.id).expect(404)
+    }
+    expect(await prisma.media.count({ where: { id: photo.id } })).toBe(0)
+
+    // Обычное фото одним просмотром не удаляется.
+    const { body: usual } = await send({ mediaId: (await createMedia('IMAGE')).id }).expect(201)
+    expect(usual.snapshot).toBeNull()
+    await pavel.agent.put('/api/messages/' + usual.id + '/view').expect(404)
+  })
 })

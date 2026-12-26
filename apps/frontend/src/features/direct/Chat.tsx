@@ -264,7 +264,12 @@ export default function Chat({
       </div>
       {/* Ввод или причина запрета */}
       {canSend && (
-        <MessageForm conversationId={id} onSend={handleSend} onBlock={() => setCanSend(false)} />
+        <MessageForm
+          partnerName={partner.username}
+          conversationId={id}
+          onSend={handleSend}
+          onBlock={() => setCanSend(false)}
+        />
       )}
       {!canSend && (
         <p

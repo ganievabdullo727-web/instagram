@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils'
 import { deleteMessage, removeReaction, setReaction } from './direct.api'
 import { isSingleEmoji, reactionEmojis } from './emoji'
 import SharedPost from './SharedPost'
+import SnapshotMessage from './SnapshotMessage'
 
 interface MessageRowProps {
   message: Message
@@ -104,7 +105,10 @@ export default function MessageRow({
             {message.text}
           </p>
         )}
-        {message.mediaId && message.mediaKind === 'IMAGE' && (
+        {message.snapshot && (
+          <SnapshotMessage message={message} isMine={isMine} onChange={onChange} />
+        )}
+        {message.mediaId && message.mediaKind === 'IMAGE' && !message.snapshot && (
           <a
             href={getMediaUrl(message.mediaId)}
             target="_blank"

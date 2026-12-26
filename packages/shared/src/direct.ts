@@ -9,6 +9,8 @@ export type Message = {
   mediaId: string | null
   mediaKind: 'IMAGE' | 'AUDIO' | null
   postId: string | null
+  // Моментальный снимок: собеседник открывает его один раз, потом файл удаляется.
+  snapshot?: 'NEW' | 'VIEWED' | null
   createdAt: string
   readAt: string | null
   reactions: { userId: string; emoji: string }[]
@@ -40,8 +42,17 @@ export type PresenceEvent = { userId: string; online: boolean }
 export type TypingEvent = { conversationId: string; userId: string }
 
 // Хотя бы одно поле должно быть заполнено.
-export type SendMessageInput = { text?: string; mediaId?: string; postId?: string }
+// snapshot — только вместе с фото.
+export type SendMessageInput = {
+  text?: string
+  mediaId?: string
+  postId?: string
+  snapshot?: boolean
+}
 
 // Короткая заметка над списком чатов. Живёт 24 часа, видна взаимным подпискам.
-export type Note = { user: UserCard; text: string; expiresAt: string }
+export type NoteTrack = 'morning' | 'neon' | 'rain' | 'drive' | 'dream' | 'party'
+export type NoteInput = { text: string; track: NoteTrack | null }
+export type Note = NoteInput & { user: UserCard; expiresAt: string }
 export type NoteList = { own: Note | null; items: Note[] }
+export type MentionEvent = { username: string }
