@@ -7,8 +7,8 @@ import { password, username } from './lib/validation.js'
 import { hashPassword } from './modules/account/account.service.js'
 
 // Аз сайт админ шудан мумкин нест, танҳо аз ҳамин ҷо.
-// Одами тайёрро админ мекунем: npm run make-admin -w @instagram/backend -- username
-// Аккаунти нави админ месозем: npm run make-admin -w @instagram/backend -- username email
+// Одами тайёрро админ мекунем, профилаш намоён мемонад: npm run make-admin -w @instagram/backend -- username
+// Аккаунти хизматии пинҳон месозем: npm run make-admin -w @instagram/backend -- username email
 const [name, email] = process.argv.slice(2)
 if (!name) throw new Error('Номро нависед: npm run make-admin -- username email')
 
@@ -37,7 +37,9 @@ async function createAdmin() {
   if (taken > 0) throw new Error('Ин ном ё email аллакай банд аст')
 
   const passwordHash = await hashPassword(input.data.password)
-  await prisma.user.create({ data: { ...data, passwordHash, fullName: 'Admin', role: 'ADMIN' } })
+  await prisma.user.create({
+    data: { ...data, passwordHash, fullName: 'Admin', role: 'ADMIN', isHidden: true },
+  })
 }
 
 // Парол ҳангоми навиштан ба экран намебарояд.

@@ -12,7 +12,7 @@ export default function DiscoveryLayout({
   return (
     <main
       className={cn(
-        'mx-auto w-full max-w-[34rem] lg:mr-auto lg:ml-8 lg:grid lg:w-[calc(100%-4rem)] lg:max-w-[54rem] lg:grid-cols-[minmax(0,34rem)_minmax(12rem,15rem)] lg:items-start lg:gap-6',
+        'mx-auto w-full max-w-[34rem] lg:grid lg:max-w-[57rem] lg:grid-cols-[minmax(0,34rem)_minmax(13rem,19rem)] lg:items-start lg:justify-center lg:gap-10 xl:gap-16',
         className,
       )}
     >

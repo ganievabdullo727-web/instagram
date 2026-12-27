@@ -89,12 +89,11 @@ export default function StoryRail({ user, authors, lives }: StoryRailProps) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'absolute inset-0 rounded-full border-2',
+                  'absolute inset-0 rounded-full',
                   el.hasUnseen
-                    ? 'border-violet-600 dark:border-violet-400'
-                    : 'border-muted-foreground/50',
-                  pending &&
-                    'motion-safe:animate-spin border-violet-300 border-t-violet-700 dark:border-violet-800 dark:border-t-violet-300',
+                    ? 'bg-linear-to-tr from-story-from via-story-via to-story-to'
+                    : 'bg-muted-foreground/40',
+                  pending && 'motion-safe:animate-spin',
                 )}
               />
               <StoryAvatar user={el.user} large />

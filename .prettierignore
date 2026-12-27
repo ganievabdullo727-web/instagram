@@ -17,3 +17,5 @@ apps/backend/src/generated/
 package-lock.json
 
 .github/modernize/.runtime/
+
+docs/defense/

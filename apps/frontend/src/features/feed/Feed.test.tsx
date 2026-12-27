@@ -249,6 +249,13 @@ test('[007-AC1][007-AC2] повтор первой страницы отлича
 for (const kind of ['IMAGE', 'VIDEO'] as const) {
   test('[007-AC4][007-AC14] два нажатия на ' + kind + ' только ставят лайк', async () => {
     vi.mocked(togglePostLike).mockResolvedValue(undefined)
+    // Видео дар лента намоён буданашро месанҷад, jsdom ин API-ро надорад.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      vi.fn(function () {
+        return { observe: vi.fn(), disconnect: vi.fn() }
+      }),
+    )
     const media = [{ mediaId: 'file', kind }]
     render(<PostCard post={{ ...post, media }} single={false} />)
     const file =

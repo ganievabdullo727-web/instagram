@@ -88,7 +88,7 @@ export default function PostCard(props: PostCardProps) {
         'min-w-0 gap-3 bg-background text-foreground ring-0',
         single
           ? 'rounded-none border-b pt-0 pb-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(335px,40%)] md:grid-rows-[auto_1fr_auto] md:gap-0 md:rounded-lg md:border md:pb-0'
-          : 'gap-2 rounded-2xl border p-3',
+          : 'gap-2 rounded-none border-b py-0 pb-4',
       )}
     >
       {/* Автор ва меню */}
@@ -113,7 +113,7 @@ export default function PostCard(props: PostCardProps) {
           'relative min-w-0 bg-muted px-0',
           single
             ? 'md:col-start-1 md:row-span-3 md:row-start-1 md:flex md:flex-col md:justify-center md:border-r md:[&_img]:rounded-none'
-            : 'overflow-hidden rounded-xl',
+            : 'overflow-hidden rounded-lg',
         )}
       >
         <PostMedia

@@ -7,13 +7,9 @@ import { useText } from '@/features/preferences/PreferencesProvider'
 export default function FeedLoading() {
   const { t } = useText()
   return (
-    <div
-      role="status"
-      aria-label={t('Загрузка ленты')}
-      className="grid gap-3 rounded-2xl border p-3"
-    >
+    <div role="status" aria-label={t('Загрузка ленты')} className="grid gap-3">
       <Skeleton className="h-9 w-40" />
-      <Skeleton className="aspect-4/3 w-full rounded-xl" />
+      <Skeleton className="aspect-4/5 w-full rounded-lg" />
     </div>
   )
 }

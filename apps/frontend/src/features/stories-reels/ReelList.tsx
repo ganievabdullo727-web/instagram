@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { Clapperboard, Plus } from 'lucide-react'
 import type { ReelPage } from '@instagram/shared'
 import { Button } from '@/components/ui/button'
 import { errorMessages } from '@/lib/error-messages'
@@ -53,15 +54,22 @@ export default function ReelList({ userId, initialPage }: ReelListProps) {
   }
 
   return (
-    <section aria-label="Reels" className="grid gap-1">
-      <Button asChild variant="ghost" className="h-11 justify-self-end md:h-9">
-        <Link href="/create/reel">{t('Создать Reel')}</Link>
+    <section aria-label="Reels" className="relative">
+      <Button
+        asChild
+        variant="secondary"
+        size="icon"
+        className="absolute top-3 left-3 z-10 size-11 rounded-full md:top-6 md:right-6 md:left-auto"
+      >
+        <Link href="/create/reel" aria-label={t('Создать Reel')}>
+          <Plus className="size-5" />
+        </Link>
       </Button>
       <div
         role="group"
         aria-label={t('Ролики')}
         tabIndex={0}
-        className="h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] min-h-0 snap-y snap-mandatory overflow-y-auto overscroll-contain px-2 focus-visible:ring-2 focus-visible:ring-ring md:h-[calc(100dvh-4.75rem)] md:px-0"
+        className="h-[calc(100dvh-94px-env(safe-area-inset-bottom))] snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring md:h-dvh"
       >
         {items.map((el) => (
           <ReelCard
@@ -73,17 +81,20 @@ export default function ReelList({ userId, initialPage }: ReelListProps) {
           />
         ))}
         {items.length === 0 && !error && (
-          <p className="py-12 text-center">{t('Пока нет Reels.')}</p>
+          <div className="grid h-full place-content-center justify-items-center gap-4 px-4">
+            <Clapperboard aria-hidden="true" className="size-16 rounded-full border p-4" />
+            <p className="text-xl font-bold">{t('Пока нет Reels.')}</p>
+          </div>
         )}
         {error && (
-          <p role="alert" className="snap-start py-4 text-destructive">
+          <p role="alert" className="snap-start py-4 text-center text-destructive">
             {t(errorMessages.SERVER_ERROR)}
           </p>
         )}
         {(cursor || error) && (
           <Button
             variant="ghost"
-            className="snap-start"
+            className="mx-auto flex h-11 snap-start"
             disabled={loading}
             onClick={handleLoadMore}
           >

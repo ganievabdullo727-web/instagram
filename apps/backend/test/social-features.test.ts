@@ -173,8 +173,10 @@ it('эфир: обуначӣ хабар мегирад, танҳо соҳиб м
   await boris.agent.get(path).expect(404)
 })
 
-it('админ дар байни одамон намоён нест: ҷустуҷӯ, профил, обуна, чат ва бинандагони Story', async () => {
+it('аккаунти хизматӣ намоён нест, админи оддӣ намоён аст', async () => {
   const reader = await person('reader')
+  await reader.agent.get('/api/profiles/' + admin.username).expect(200)
+  await prisma.user.update({ where: { id: admin.id }, data: { isHidden: true } })
   const { body: found } = await reader.agent
     .get('/api/search/users')
     .query({ q: admin.username })

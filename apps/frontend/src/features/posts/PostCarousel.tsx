@@ -56,7 +56,7 @@ export default function PostCarousel({
         className={cn(
           'flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]',
           inFeed
-            ? 'aspect-4/3 overflow-y-hidden [&_img]:max-h-none [&_img]:object-contain [&_video]:max-h-full'
+            ? 'aspect-4/5 overflow-y-hidden [&_img]:max-h-none [&_img]:object-cover [&_video]:size-full [&_video]:object-cover'
             : '[&_img]:aspect-square [&_img]:max-h-none [&_video]:aspect-square [&_video]:object-contain',
         )}
       >
@@ -82,7 +82,12 @@ export default function PostCarousel({
             )}
           >
             {el.kind === 'IMAGE' || activeId === el.mediaId ? (
-              <MediaView mediaId={el.mediaId} kind={el.kind} alt={alt} />
+              <MediaView
+                mediaId={el.mediaId}
+                kind={el.kind}
+                alt={alt}
+                autoPlay={inFeed && el.kind === 'VIDEO'}
+              />
             ) : (
               <Skeleton className="size-full rounded-none" />
             )}

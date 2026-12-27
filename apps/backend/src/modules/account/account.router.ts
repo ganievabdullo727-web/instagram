@@ -30,7 +30,7 @@ authRouter.post('/auth/register', async (request, response) => {
   const body = registerBody.safeParse(request.body)
   if (!body.success) return sendError(response, 'VALIDATION', getField(body.error))
 
-  const result = await register(body.data)
+  const result = await register(body.data, request.ip ?? '')
   if (typeof result === 'string') return sendError(response, result)
   setSessionCookie(response, result.token, result.expiresAt)
   response.status(201).json(result.user)
@@ -65,7 +65,8 @@ accountRouter.patch('/auth/password', async (request, response) => {
   const body = passwordBody.safeParse(request.body)
   if (!body.success) return sendError(response, 'VALIDATION', getField(body.error))
 
-  const code = await changePassword(getUserId(response), body.data)
+  const token = getSessionToken(request.headers.cookie) ?? ''
+  const code = await changePassword(getUserId(response), body.data, token)
   if (code) return sendError(response, code)
   response.status(204).end()
 })

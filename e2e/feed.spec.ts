@@ -330,7 +330,7 @@ for (const kind of ['IMAGE', 'VIDEO'] as const) {
   )
 }
 
-test('[007-AC1] медиа в ленте помещается в компактную карточку', async ({ page }) => {
+test('[007-AC1] медиа в ленте показано в формате 4:5', async ({ page }) => {
   const username = await registerForTest(page.request)
   const post = await publish(
     page.request,
@@ -350,7 +350,7 @@ test('[007-AC1] медиа в ленте помещается в компакт�
     .toBeGreaterThan(0)
   const area = await carousel.boundingBox()
   if (!area) throw new Error('Медиа ленты скрыто')
-  expect(area.width / area.height).toBeCloseTo(4 / 3, 1)
+  expect(area.width / area.height).toBeCloseTo(4 / 5, 1)
   await card.getByRole('link', { name: 'Открыть пост' }).click()
   await expect(page).toHaveURL('/p/' + post.id)
 })

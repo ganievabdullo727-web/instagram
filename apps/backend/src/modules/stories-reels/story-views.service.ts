@@ -13,9 +13,9 @@ export async function viewStory(userId: string, storyId: string): Promise<ErrorC
   })
   if (!story) return 'NOT_FOUND'
   if (story.authorId === userId) return
-  // Админ Story-ро дид — дар рӯйхати бинандагон намебарояд.
-  const admin = await prisma.user.count({ where: { id: userId, role: 'ADMIN' } })
-  if (admin > 0) return
+  // Аккаунти хизматӣ дар рӯйхати бинандагон намебарояд.
+  const hidden = await prisma.user.count({ where: { id: userId, isHidden: true } })
+  if (hidden > 0) return
   await prisma.storyView.createMany({ data: [{ userId, storyId }], skipDuplicates: true })
 }
 

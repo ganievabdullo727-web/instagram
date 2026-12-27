@@ -1,7 +1,7 @@
 import type { ErrorCode, Profile, ProfileSettings } from '@instagram/shared'
 import { prisma } from '../../lib/prisma.js'
 import { userCard } from '../../lib/user-card.js'
-import { canSeeContent, changePrivacy, notAdmin, notBlocked } from '../access/access.service.js'
+import { canSeeContent, changePrivacy, notBlocked, notHidden } from '../access/access.service.js'
 import { checkMedia } from '../media/media.service.js'
 
 const settingsFields = {
@@ -90,7 +90,7 @@ export async function getProfile(userId: string, username: string): Promise<Prof
       username,
       bannedAt: null,
       blocks: { none: { blockedId: userId } },
-      ...notAdmin(userId),
+      ...notHidden(userId),
     },
     select: {
       ...userCard,

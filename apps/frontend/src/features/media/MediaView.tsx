@@ -1,24 +1,30 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { MediaKind } from '@instagram/shared'
 import { useText } from '@/features/preferences/PreferencesProvider'
 import { getMediaUrl } from './media.api'
+import { usePlayInView } from './usePlayInView'
 
 interface MediaViewProps {
   mediaId: string
   kind: MediaKind
   alt: string
+  // Дар лента видео худаш бе овоз мехонад.
+  autoPlay?: boolean
 }
 
 interface MediaContentProps {
   src: string
   kind: MediaKind
   alt: string
+  autoPlay?: boolean
 }
 
-export function MediaContent({ src, kind, alt }: MediaContentProps) {
+export function MediaContent({ src, kind, alt, autoPlay = false }: MediaContentProps) {
   const { t } = useText()
+  const media = useRef<HTMLMediaElement>(null)
+  usePlayInView(media, autoPlay)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   if (status === 'error') {
     return (
@@ -32,6 +38,7 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
   // Саҳифа аз сервер тайёр меояд, файл метавонад пеш аз React
   // бор шавад. Барои ҳамин аввал ҳолати ҳозираи файлро мебинем.
   const checkMedia = (el: HTMLMediaElement | null) => {
+    media.current = el
     if (status !== 'loading' || !el) return
     if (el.error) handleError()
     else if (el.readyState >= 1) handleLoad()
@@ -54,6 +61,8 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
           src={src}
           aria-label={alt}
           controls
+          loop={autoPlay}
+          muted={autoPlay}
           playsInline
           preload="metadata"
           onLoadedMetadata={handleLoad}
@@ -90,7 +99,7 @@ export function MediaContent({ src, kind, alt }: MediaContentProps) {
   )
 }
 
-export default function MediaView({ mediaId, kind, alt }: MediaViewProps) {
+export default function MediaView({ mediaId, kind, alt, autoPlay }: MediaViewProps) {
   const src = getMediaUrl(encodeURIComponent(mediaId))
-  return <MediaContent key={src + kind} src={src} kind={kind} alt={alt} />
+  return <MediaContent key={src + kind} src={src} kind={kind} alt={alt} autoPlay={autoPlay} />
 }

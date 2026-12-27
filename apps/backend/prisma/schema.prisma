@@ -31,6 +31,8 @@ model User {
   fullName     String
   passwordHash String
   role         Role      @default(USER)
+  // Аккаунти хизматии админ: дар байни одамон намебарояд.
+  isHidden     Boolean   @default(false)
   // Сана ҳаст — админ аккаунтро бастааст.
   bannedAt     DateTime? @db.Timestamptz(3)
   // То сайт кушода аст, ҳар 25 сония нав мешавад. Холӣ — одам рафтааст.

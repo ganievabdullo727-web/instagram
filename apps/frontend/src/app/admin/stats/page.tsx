@@ -20,13 +20,13 @@ export default async function AdminStatsPage() {
     { label: 'Открытые жалобы', count: stats.openReports },
   ]
   return (
-    <dl className="max-w-md divide-y">
+    <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {rows.map((el) => (
-        <div key={el.label} className="flex items-baseline justify-between gap-4 py-3">
-          <dt className="text-muted-foreground">
+        <div key={el.label} className="flex flex-col justify-between gap-2 rounded-xl border p-4">
+          <dt className="text-sm text-muted-foreground">
             <T text={el.label} />
           </dt>
-          <dd className="text-lg font-semibold tabular-nums">{el.count}</dd>
+          <dd className="text-3xl font-semibold tabular-nums">{el.count}</dd>
         </div>
       ))}
     </dl>

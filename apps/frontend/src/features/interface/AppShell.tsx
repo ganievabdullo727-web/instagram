@@ -33,7 +33,7 @@ export default function AppShell({
       <div
         className={cn(
           'min-h-dvh min-w-0 pt-11 pb-[calc(50px+env(safe-area-inset-bottom))] md:py-0',
-          isDirect ? 'md:flex-1' : 'md:pl-61',
+          isDirect ? 'md:flex-1' : 'md:pl-61 2xl:pl-18',
         )}
       >
         {children}

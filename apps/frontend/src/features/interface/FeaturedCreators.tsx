@@ -1,4 +1,3 @@
-import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getMediaUrl } from '@/features/media/media.api'
@@ -21,11 +20,16 @@ export default async function FeaturedCreators() {
   return (
     <section
       aria-labelledby="featured-creators-title"
-      className="hidden rounded-2xl border bg-card p-3 text-card-foreground lg:block"
+      className="sticky top-6 hidden pt-4 text-sm lg:block"
     >
-      <h2 id="featured-creators-title" className="px-2 pt-1 pb-2 font-semibold">
-        {t('Рекомендации')}
-      </h2>
+      <div className="flex items-center justify-between pb-2">
+        <h2 id="featured-creators-title" className="px-2 font-semibold text-muted-foreground">
+          {t('Рекомендации')}
+        </h2>
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/explore">{t('Интересное')}</Link>
+        </Button>
+      </div>
       {creators === null && (
         <p role="status" className="px-2 text-sm text-muted-foreground">
           {t('Не удалось загрузить рекомендации.')}
@@ -39,24 +43,20 @@ export default async function FeaturedCreators() {
           <li key={username}>
             <Link
               href={`/profile/${username}`}
-              className="flex min-h-12 items-center gap-2 rounded-lg px-2 py-1 hover:bg-accent"
+              className="flex min-h-14 items-center gap-3 rounded-lg px-2 py-1 hover:bg-accent"
             >
-              <Avatar className="size-9">
+              <Avatar className="size-11">
                 {avatarId && <AvatarImage src={getMediaUrl(avatarId)} alt="" />}
                 <AvatarFallback>{username.slice(0, 1).toUpperCase()}</AvatarFallback>
               </Avatar>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{fullName || username}</span>
-                <span className="block truncate text-xs text-muted-foreground">@{username}</span>
+                <span className="block truncate font-semibold">{username}</span>
+                <span className="block truncate text-muted-foreground">{fullName}</span>
               </span>
-              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           </li>
         ))}
       </ul>
-      <Button asChild variant="ghost" className="mt-2 w-full justify-start px-2">
-        <Link href="/explore">{t('Интересное')}</Link>
-      </Button>
     </section>
   )
 }

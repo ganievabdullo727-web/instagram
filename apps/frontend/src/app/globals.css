@@ -7,6 +7,9 @@
 
 @theme inline {
   --color-like: var(--like);
+  --color-story-from: var(--story-from);
+  --color-story-via: var(--story-via);
+  --color-story-to: var(--story-to);
   --color-link: var(--link);
   --color-close-friend: var(--close-friend);
   --font-heading: var(--font-sans);

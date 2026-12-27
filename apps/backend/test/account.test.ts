@@ -3,6 +3,7 @@ import { afterAll, expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { app } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
+import { register as createAccount } from '../src/modules/account/account.service.js'
 
 const prefix = randomUUID().replaceAll('-', '').slice(0, 16)
 function account(suffix: string) {
@@ -143,4 +144,32 @@ it('[001-AC7] истёкший сеанс больше не открывает �
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('парол иваз шуд — браузери дигар мебарояд, ҳамин браузер мемонад', async () => {
+  const input = account('devices')
+  const here = request.agent(app)
+  const other = request.agent(app)
+  await here.post('/api/auth/register').send(input).expect(201)
+  await other
+    .post('/api/auth/login')
+    .send({ login: input.username, password: input.password })
+    .expect(200)
+  const newPassword = randomUUID()
+  await here
+    .patch('/api/auth/password')
+    .send({ currentPassword: input.password, newPassword })
+    .expect(204)
+  await other.get('/api/auth/me').expect(401)
+  await here.get('/api/auth/me').expect(200)
+})
+
+it('дар сайт аз як суроға бисёр аккаунт сохтан мумкин нест', async () => {
+  const address = 'test-' + prefix
+  const data = Array.from({ length: 30 }, () => ({ login: 'register', address }))
+  await prisma.loginAttempt.createMany({ data })
+  vi.stubEnv('VERCEL', '1')
+  expect(await createAccount(account('robot'), address)).toBe('TOO_MANY_ATTEMPTS')
+  vi.unstubAllEnvs()
+  await prisma.loginAttempt.deleteMany({ where: { address } })
 })

@@ -8,6 +8,24 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: '55mb',
   },
+  // Сарлавҳаҳои бехатарӣ барои ҳамаи саҳифаҳо.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          // Сайти моро дар дохили сайти дигар кушодан мумкин нест.
+          { key: 'X-Frame-Options', value: 'DENY' },
+          // Браузер типи файлро худаш тахмин намекунад.
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // Ба сайтҳои дигар суроғаи пурраи саҳифаро намегӯем.
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // Камера ва микрофон танҳо барои худи мо, ҷойи одам ба касе лозим нест.
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
+        ],
+      },
+    ]
+  },
   async redirects() {
     return [
       {

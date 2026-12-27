@@ -18,13 +18,24 @@ import {
 
 export { findUserId } from './sessions.js'
 
+// Аз як суроға дар 15 дақиқа чанд аккаунт сохтан мумкин. Дар сайт робот аккаунти бисёр насозад.
+// Дар компютер лимит нест: тестҳо садҳо аккаунт месозанд.
+function registerLimit() {
+  return process.env.VERCEL ? 30 : Infinity
+}
+
 export function hashPassword(password: string) {
   return argon2.hash(password, { type: argon2.argon2id })
 }
 
 // Аккаунти нав. Email ё ном банд бошад, кодашро мегӯем.
-export async function register(input: RegisterInput): Promise<NewSession | ErrorCode> {
+export async function register(
+  input: RegisterInput,
+  address: string,
+): Promise<NewSession | ErrorCode> {
   const { email, username, fullName, password } = input
+  if (await tooManyAttempts('register', address, registerLimit())) return 'TOO_MANY_ATTEMPTS'
+  await prisma.loginAttempt.create({ data: { login: 'register', address } })
   const passwordHash = await hashPassword(password)
   const { token, expiresAt, tokenHash } = newToken()
   try {
@@ -74,9 +85,11 @@ export async function logout(token: string): Promise<void> {
   await prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } })
 }
 
+// Парол иваз шуд — дигар браузерҳо мебароянд: касе паролро дуздида бошад, намемонад.
 export async function changePassword(
   userId: string,
   input: PasswordInput,
+  token: string,
 ): Promise<ErrorCode | undefined> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -92,4 +105,5 @@ export async function changePassword(
     data: { passwordHash },
   })
   if (!changed.count) return 'WRONG_PASSWORD'
+  await prisma.session.deleteMany({ where: { userId, tokenHash: { not: hashToken(token) } } })
 }

@@ -41,7 +41,7 @@ export async function findUserId(token: string): Promise<string | null> {
 }
 
 // Чанд бор дар 15 дақиқа кӯшиш карданд. Паролро аз интихоби бисёр муҳофизат мекунад.
-export async function tooManyAttempts(login: string, address: string) {
+export async function tooManyAttempts(login: string, address: string, limit = 10) {
   const createdAt = { gt: new Date(Date.now() - 15 * 60 * 1000) }
-  return (await prisma.loginAttempt.count({ where: { login, address, createdAt } })) >= 10
+  return (await prisma.loginAttempt.count({ where: { login, address, createdAt } })) >= limit
 }

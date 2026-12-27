@@ -37,7 +37,7 @@ export default function PostMedia({
           inFeed={!single}
         />
       ) : (
-        <Skeleton className={cn('w-full rounded-none', single ? 'aspect-square' : 'aspect-4/3')} />
+        <Skeleton className={cn('w-full rounded-none', single ? 'aspect-square' : 'aspect-4/5')} />
       )}
       {showHeart && (
         <Heart

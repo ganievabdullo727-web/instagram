@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:demo": "tsx prisma/demo.ts",
     "make-admin": "tsx src/make-admin.ts",
     "db:check": "prisma validate && tsx src/check-db.ts"
   },

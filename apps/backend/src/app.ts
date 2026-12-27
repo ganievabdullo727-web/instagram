@@ -30,6 +30,7 @@ app.disable('x-powered-by')
 if (process.env.VERCEL) app.set('trust proxy', true)
 app.use('/api', (request, response, next) => {
   response.set('Cache-Control', 'no-store')
+  response.set('X-Content-Type-Options', 'nosniff')
   if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return next()
   const origin = request.get('origin')
   if (
